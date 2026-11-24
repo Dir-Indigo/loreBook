@@ -6,7 +6,11 @@ import { useWorkspaceView, WORKSPACE_VIEW_KEYS } from '../../context/WorkspaceVi
 import WorkspaceNavbar from './WorkspaceNavbar';
 import CustomLoading from '../common/CustomLoading';
 
-const ViewLoading = () => <CustomLoading message="Cargando vista..." size={40} />;
+const ViewLoading = () => (
+  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexGrow: 1, width: '100%', height: '100%' }}>
+    <CustomLoading message="Cargando vista..." size={40} />
+  </Box>
+);
 
 // Cada vista se descarga en su propio chunk y solo se monta la primera vez que se visita
 const EventsWorkspaceView = dynamic(() => import('./views/EventsWorkspaceView'), { ssr: false, loading: ViewLoading });

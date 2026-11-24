@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { alpha } from '@mui/material/styles';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
@@ -31,6 +31,8 @@ import MoreVertIcon from '@mui/icons-material/MoreVert';
 import { CHARACTER_ARCHETYPES, DEFAULT_ENTITY_COLOR } from '../../constants/constants';
 import { ApiService } from '../../utils/ApiService';
 import { useWorkspaceView } from '../../context/WorkspaceViewContext';
+import ImageCropModal from '../common/ImageCropModal';
+import { uploadCharacterAvatar } from '../../services/storageService';
 
 // Biografía editable con un clic: se guarda al salir del campo o con Ctrl+Enter, y Esc cancela
 function InlineBiography({ value, onSave, isMedium }) {
@@ -142,6 +144,8 @@ export default function CharacterCard({
   onMakeLocalCopy,
   onRoleChange,
   onBiographyChange,
+  onAvatarChange,
+  onView,
   onMoveToFolder,
   onAssignTags,
   selectable = false,
@@ -199,6 +203,65 @@ export default function CharacterCard({
     } else if (onEdit) {
       onEdit(character);
     }
+  };
+
+  // Cambio rápido de foto: clic en la imagen → elegir archivo → recortar → subir y guardar
+  const avatarFileInputRef = useRef(null);
+  const [cropOpen, setCropOpen] = useState(false);
+  const [rawImageSrc, setRawImageSrc] = useState(null);
+
+  const handleAvatarClick = (event) => {
+    if (!onAvatarChange) return; // sin handler se conserva el comportamiento anterior (clic en la carta)
+    event.stopPropagation();
+    avatarFileInputRef.current?.click();
+  };
+
+  const handleAvatarFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      setRawImageSrc(reader.result);
+      setCropOpen(true);
+      e.target.value = '';
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleAvatarCropComplete = async (optimizedBlob, previewUrl) => {
+    let url = previewUrl;
+    try {
+      const result = await uploadCharacterAvatar(optimizedBlob, character.id);
+      if (result?.url) url = result.url;
+    } catch (err) {
+      console.error('Error uploading avatar:', err);
+    }
+    await onAvatarChange(character.id, url);
+  };
+
+  const renderAvatarPicker = () => (
+    <Box onClick={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()} onContextMenu={(e) => e.stopPropagation()}>
+      <input
+        ref={avatarFileInputRef}
+        type="file"
+        accept="image/png,image/jpeg,image/webp,image/gif"
+        style={{ display: 'none' }}
+        onChange={handleAvatarFileChange}
+      />
+      <ImageCropModal
+        open={cropOpen}
+        imageSrc={rawImageSrc}
+        onClose={() => setCropOpen(false)}
+        onCropComplete={handleAvatarCropComplete}
+      />
+    </Box>
+  );
+
+  // Clic en el nombre: abre la ficha en modo lectura (el resto de la carta conserva su lógica de selección)
+  const handleNameClick = (event) => {
+    if (!onView) return;
+    event.stopPropagation();
+    onView(character);
   };
 
   const handleContextMenu = (event) => {
@@ -668,6 +731,7 @@ export default function CharacterCard({
         >
           <Card
             id={`character-gallery-card-${character.id}`}
+            data-character-card
             elevation={0}
             onClick={handleCardClick}
             onDoubleClick={(e) => {
@@ -718,6 +782,7 @@ export default function CharacterCard({
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
+              onClick={handleAvatarClick}
             >
               {character.avatar_url ? (
                 <Box
@@ -833,6 +898,7 @@ export default function CharacterCard({
             >
               <Typography
                 variant="subtitle2"
+                onClick={handleNameClick}
                 sx={{
                   fontWeight: 800,
                   fontSize: '0.8rem',
@@ -840,6 +906,7 @@ export default function CharacterCard({
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
                   whiteSpace: 'nowrap',
+                  ...(onView ? { cursor: 'pointer', '&:hover': { textDecoration: 'underline' } } : {}),
                 }}
               >
                 {character.name}
@@ -850,6 +917,7 @@ export default function CharacterCard({
 
         {renderMenu()}
         {renderRoleMenu()}
+        {renderAvatarPicker()}
       </>
     );
   }
@@ -896,6 +964,7 @@ export default function CharacterCard({
       }}
       onClick={handleCardClick}
       onContextMenu={handleContextMenu}
+      data-character-card
     >
       {/* Esquina superior derecha: Menú de opciones (Tres puntos) */}
       <Box sx={{ position: 'absolute', top: isCompact ? 6 : 8, right: isCompact ? 6 : 8, zIndex: 1 }}>
@@ -925,7 +994,9 @@ export default function CharacterCard({
         <Avatar
           src={character.avatar_url}
           alt={character.name}
+          onClick={handleAvatarClick}
           sx={{
+            cursor: onAvatarChange ? 'pointer' : undefined,
             width: avatarSize,
             height: avatarSize,
             bgcolor: character.color_tag || 'primary.main',
@@ -942,10 +1013,12 @@ export default function CharacterCard({
         <Box sx={{ flexGrow: 1, minWidth: 0 }}>
           <Typography
             variant="subtitle2"
+            onClick={handleNameClick}
             sx={{
               fontWeight: 800,
               fontSize: isCompact ? '0.84rem' : '0.95rem',
               lineHeight: 1.25,
+              ...(onView ? { display: 'inline-block', maxWidth: '100%', verticalAlign: 'top', cursor: 'pointer', '&:hover': { textDecoration: 'underline' } } : {}),
             }}
             noWrap
           >
@@ -1059,6 +1132,7 @@ export default function CharacterCard({
           {character.biography}
         </Typography>
       )}
+      {renderAvatarPicker()}
     </Card>
   );
 }

@@ -33,6 +33,7 @@ import CustomModal from '../../common/CustomModal';
 import SelectionActionBar from '../../common/SelectionActionBar';
 import CharacterModal from '../../characters/CharacterModal';
 import CharacterCard from '../../characters/CharacterCard';
+import CharacterReadModal from '../../characters/CharacterReadModal';
 import CharacterExportModal from '../../characters/CharacterExportModal';
 import CopyGlobalConfirmModal from '../../characters/CopyGlobalConfirmModal';
 import CharacterFolderTreeItem, { InlineFolderInput } from '../../characters/CharacterFolderTree';
@@ -119,6 +120,7 @@ export default function CharactersWorkspaceView({ storyId = null }) {
   const [moveToFolderOpen, setMoveToFolderOpen] = useState(false);
   const [batchTagModalOpen, setBatchTagModalOpen] = useState(false);
   const [selectedCharacter, setSelectedCharacter] = useState(null);
+  const [readCharacterId, setReadCharacterId] = useState(null); // ficha abierta en modo lectura
   const [isCloneCharMode, setIsCloneCharMode] = useState(false);
   const [selectedCharacterIds, setSelectedCharacterIds] = useState([]);
   const [targetCharsForBatch, setTargetCharsForBatch] = useState([]);
@@ -368,6 +370,21 @@ export default function CharactersWorkspaceView({ storyId = null }) {
     if (result.error) {
       setCharacters(previousCharacters);
       notify.error('No se pudo guardar la biografía.');
+    }
+  };
+
+  // Cambio rápido de foto desde la carta: se ve al instante y se revierte si el servidor falla
+  const handleAvatarChange = async (charId, avatarUrl) => {
+    if (typeof charId === 'string' && charId.startsWith('temp-')) return; // aún se está creando
+    const previousCharacters = characters;
+    setCharacters((current) =>
+      current.map((char) => (char.id === charId ? { ...char, avatar_url: avatarUrl } : char))
+    );
+
+    const result = await ApiService.characters.update(charId, { avatar_url: avatarUrl }, null);
+    if (result.error) {
+      setCharacters(previousCharacters);
+      notify.error('No se pudo cambiar la foto del personaje.');
     }
   };
 
@@ -832,7 +849,16 @@ export default function CharactersWorkspaceView({ storyId = null }) {
     <>
       <Box sx={{ display: 'flex', flexGrow: 1, height: '100%', overflow: 'hidden', bgcolor: 'background.default' }}>
         {/* ─── CONTENIDO PRINCIPAL: GESTOR DE PERSONAJES ─── */}
-        <Box sx={{ flexGrow: 1, height: '100%', overflowY: 'auto', p: { xs: 1, sm: 2.5 }, minWidth: 0 }}>
+        <Box
+          onClick={(event) => {
+            // Clic fuera de las cartas y de cualquier control: limpia la selección
+            if (!selectedCharacterIds.length) return;
+            if (!event.currentTarget.contains(event.target)) return; // ignora portales (menús / diálogos)
+            if (event.target.closest('[data-character-card], button, a, input, textarea, [role="button"], [role="menuitem"], .MuiChip-root')) return;
+            setSelectedCharacterIds([]);
+          }}
+          sx={{ flexGrow: 1, height: '100%', overflowY: 'auto', p: { xs: 1, sm: 2.5 }, minWidth: 0 }}
+        >
           <Container maxWidth="xl" disableGutters sx={{ px: { xs: 0.5, sm: 2 } }}>
             
             {/* Con navbar solo se muestra la carpeta activa; el título lo da la pestaña */}
@@ -1049,6 +1075,8 @@ export default function CharactersWorkspaceView({ storyId = null }) {
                           onMakeLocalCopy={(c) => handleRequestCopyAsLocal([c])}
                           onRoleChange={handleRoleChange}
                           onBiographyChange={handleBiographyChange}
+                          onAvatarChange={handleAvatarChange}
+                          onView={(c) => setReadCharacterId(c.id)}
                           onMoveToFolder={(c) => handleOpenMoveToFolder([c])}
                           onAssignTags={(c) => handleOpenBatchTagAssign([c])}
                         />
@@ -1087,6 +1115,8 @@ export default function CharactersWorkspaceView({ storyId = null }) {
                     onMakeLocalCopy={(c) => handleRequestCopyAsLocal([c])}
                     onRoleChange={handleRoleChange}
                     onBiographyChange={handleBiographyChange}
+                    onAvatarChange={handleAvatarChange}
+                    onView={(c) => setReadCharacterId(c.id)}
                     onMoveToFolder={(c) => handleOpenMoveToFolder([c])}
                     onAssignTags={(c) => handleOpenBatchTagAssign([c])}
                   />
@@ -1153,15 +1183,29 @@ export default function CharactersWorkspaceView({ storyId = null }) {
         customArchetypes={customArchetypes}
         defaultFolderId={activeFolderId !== 'all' ? activeFolderId : defaultFolder?.id}
         onOpenTagManager={() => {
-          setCharModalOpen(false);
+          // El modal de personaje se mantiene abierto debajo para no perder lo ya escrito
           setTagManagerOpen(true);
         }}
         onOpenArchetypeManager={() => {
-          setCharModalOpen(false);
           setArchetypeManagerOpen(true);
         }}
         onSave={handleSaveCharacter}
         onClone={handleCloneCharacter}
+      />
+
+      <CharacterReadModal
+        open={Boolean(readCharacterId)}
+        onClose={() => setReadCharacterId(null)}
+        character={characters.find((c) => c.id === readCharacterId) || null}
+        availableTags={tags}
+        availableFolders={folders}
+        customArchetypes={customArchetypes}
+        onEdit={(c) => {
+          setReadCharacterId(null);
+          setSelectedCharacter(c);
+          setIsCloneCharMode(false);
+          setCharModalOpen(true);
+        }}
       />
 
       <CharacterExportModal

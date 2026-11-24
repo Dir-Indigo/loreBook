@@ -50,6 +50,7 @@ import CustomLoading from '../../common/CustomLoading';
 import CustomButton from '../../common/CustomButton';
 import IconAction from '../../common/IconAction';
 import IdeasToolbar from '../toolbars/IdeasToolbar';
+import { useIdeaCelebration, ideaBounceSx, TypingMirror } from '../../common/IdeaSendBurst';
 
 
 // ─── Idea Management Card with Story Tagging ──────────────────────────────────
@@ -496,6 +497,9 @@ function CentralizedIdeaCard({ note, stories = [], onUpdate, onDelete, onToggleP
   );
 }
 
+// Memoizada para que escribir en el input de captura no re-renderice todas las tarjetas
+const MemoIdeaCard = React.memo(CentralizedIdeaCard);
+
 // ─── Centralized Ideas Page ───────────────────────────────────────────────────
 export default function CentralizedIdeasPage() {
   const router = useRouter();
@@ -516,6 +520,8 @@ export default function CentralizedIdeasPage() {
 
   // Fast note creation
   const [quickInput, setQuickInput] = useState('');
+  const { celebration, celebrate } = useIdeaCelebration();
+  const mirrorRef = useRef(null);
   const [newColor, setNewColor] = useState(NOTE_COLORS[0]);
   const [targetStoryId, setTargetStoryId] = useState(activeStory?.id || '');
 
@@ -546,14 +552,22 @@ export default function CentralizedIdeasPage() {
     const text = quickInput.trim();
     if (!text) return;
 
-    await createNote({
-      content: text,
-      color: newColor,
-      story_id: targetStoryId ? targetStoryId : null,
-      status: 'idea',
-    });
-
     setQuickInput('');
+    celebrate();
+    let ok = false;
+    try {
+      const result = await createNote({
+        content: text,
+        color: newColor,
+        story_id: targetStoryId ? targetStoryId : null,
+        status: 'idea',
+      });
+      ok = Boolean(result && !result.error && result.data);
+    } catch (err) {
+      ok = false;
+    }
+    // Si el servicio falla, se devuelve lo escrito (antes de lo que se haya tecleado mientras tanto)
+    if (!ok) setQuickInput((current) => (current.trim() ? `${text}\n${current}` : text));
   };
 
   const filteredNotes = useMemo(() => {
@@ -648,11 +662,20 @@ export default function CentralizedIdeasPage() {
               flexDirection: { xs: 'column', md: 'row' },
               gap: 1,
               alignItems: { xs: 'stretch', md: 'center' },
+              position: 'relative',
+              ...ideaBounceSx(celebration),
             }}
           >
             <TextField
               value={quickInput}
               onChange={(e) => setQuickInput(e.target.value)}
+              multiline
+              maxRows={4}
+              inputProps={{
+                onScroll: (e) => {
+                  if (mirrorRef.current) mirrorRef.current.scrollTop = e.target.scrollTop;
+                },
+              }}
               placeholder="Capturar idea instantánea y presiona Enter..."
               fullWidth
               size="small"
@@ -664,11 +687,20 @@ export default function CentralizedIdeasPage() {
               }}
               InputProps={{
                 startAdornment: (
-                  <InputAdornment position="start">
-                    <LightbulbOutlinedIcon fontSize="small" color="primary" />
-                  </InputAdornment>
+                  <>
+                    <InputAdornment position="start">
+                      <LightbulbOutlinedIcon fontSize="small" color="primary" />
+                    </InputAdornment>
+                    <TypingMirror ref={mirrorRef} value={quickInput} left={42} />
+                  </>
                 ),
-                sx: { borderRadius: 2, bgcolor: 'background.subtle', fontSize: '0.88rem' },
+                sx: {
+                  borderRadius: 2,
+                  bgcolor: 'background.subtle',
+                  fontSize: '0.88rem',
+                  '& textarea': { color: 'transparent', caretColor: (t) => t.palette.text.primary },
+                  '& textarea::placeholder': { color: 'text.secondary', opacity: 0.75 },
+                },
               }}
             />
 
@@ -729,6 +761,8 @@ export default function CentralizedIdeasPage() {
                   bgcolor: 'primary.main',
                   color: '#fff',
                   flexShrink: 0,
+                  transition: 'transform 0.2s ease-out',
+                  transform: quickInput.trim() ? 'scale(1.06)' : 'none',
                   '&:hover': { bgcolor: 'primary.dark' },
                   '&.Mui-disabled': {
                     bgcolor: 'action.disabledBackground',
@@ -791,7 +825,7 @@ export default function CentralizedIdeasPage() {
             >
               {filteredNotes.map((note) => (
                 <Box key={note.id}>
-                  <CentralizedIdeaCard
+                  <MemoIdeaCard
                     note={note}
                     stories={stories}
                     onUpdate={updateNote}
@@ -833,7 +867,7 @@ export default function CentralizedIdeasPage() {
 
                       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, flex: 1, overflowY: 'auto' }}>
                         {columnNotes.map((note) => (
-                          <CentralizedIdeaCard
+                          <MemoIdeaCard
                             key={note.id}
                             note={note}
                             stories={stories}

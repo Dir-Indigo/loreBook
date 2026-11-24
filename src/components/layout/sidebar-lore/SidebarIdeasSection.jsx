@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useRef } from 'react';
 import { useRouter } from 'next/router';
 import {
   Box,
@@ -8,14 +8,14 @@ import {
   Button,
   Chip,
   Paper,
-  Divider,
+  TextField,
 } from '@mui/material';
+import SendIcon from '@mui/icons-material/Send';
 import LightbulbOutlinedIcon from '@mui/icons-material/LightbulbOutlined';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import PushPinIcon from '@mui/icons-material/PushPin';
-import AddIcon from '@mui/icons-material/Add';
-import CustomButton from '../../common/CustomButton';
+import { useIdeaCelebration, ideaBounceSx, TypingMirror } from '../../common/IdeaSendBurst';
 import { useSidebarDetail, DETAIL_VIEWS } from '../../../context/SidebarDetailContext';
 import { useQuickNotes, NOTE_STATUSES } from '../../../context/QuickNotesContext';
 import { useWorkspaceView, WORKSPACE_VIEW_KEYS } from '../../../context/WorkspaceViewContext';
@@ -24,7 +24,26 @@ export default function SidebarIdeasSection({ story, storyNotes = [] }) {
   const router = useRouter();
   const { activeView, isOpen, openDetail, closeDetail } = useSidebarDetail();
   const { setActiveView } = useWorkspaceView();
-  const { notes, setStatusFilter, setScopeFilter } = useQuickNotes();
+  const { notes, setStatusFilter, setScopeFilter, createNote } = useQuickNotes();
+  const [quickText, setQuickText] = useState('');
+  const mirrorRef = useRef(null);
+  const { celebration, celebrate } = useIdeaCelebration();
+
+  const handleQuickCreate = async () => {
+    const text = quickText.trim();
+    if (!text) return;
+    setQuickText('');
+    celebrate();
+    let ok = false;
+    try {
+      const result = await createNote({ content: text, story_id: story?.id || null, status: 'idea' });
+      ok = Boolean(result && !result.error && result.data);
+    } catch (e) {
+      ok = false;
+    }
+    // Si el servicio falla, se devuelve lo escrito (antes de lo que se haya tecleado mientras tanto)
+    if (!ok) setQuickText((current) => (current.trim() ? `${text}\n${current}` : text));
+  };
 
   const isDetailOpen = isOpen && activeView === DETAIL_VIEWS.NOTES;
 
@@ -98,6 +117,53 @@ export default function SidebarIdeasSection({ story, storyNotes = [] }) {
 
       {/* ─── Body: Structural Overview & Metrics ──────────────────────────── */}
       <Box sx={{ flexGrow: 1, overflowY: 'auto', p: 1.8, display: 'flex', flexDirection: 'column', gap: 1.8 }}>
+        {/* Captura rápida de idea */}
+        <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 0.6, position: 'relative', flexShrink: 0, ...ideaBounceSx(celebration) }}>
+          <TextField
+            value={quickText}
+            onChange={(e) => setQuickText(e.target.value)}
+            placeholder="Escribe una idea… (Enter para guardar, Shift+Enter para salto de línea)"
+            multiline
+            minRows={2}
+            maxRows={10}
+            fullWidth
+            size="small"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                handleQuickCreate();
+              }
+            }}
+            inputProps={{
+              onScroll: (e) => {
+                if (mirrorRef.current) mirrorRef.current.scrollTop = e.target.scrollTop;
+              },
+            }}
+            InputProps={{
+              startAdornment: <TypingMirror ref={mirrorRef} value={quickText} />,
+              sx: {
+                borderRadius: 2,
+                fontSize: '0.84rem',
+                '& textarea': { color: 'transparent', caretColor: (t) => t.palette.text.primary },
+                '& textarea::placeholder': { color: 'text.secondary', opacity: 0.75 },
+              },
+            }}
+          />
+          <Tooltip title="Guardar idea">
+            <span>
+              <IconButton
+                size="small"
+                color="primary"
+                disabled={!quickText.trim()}
+                onClick={handleQuickCreate}
+                sx={{ transition: 'transform 0.2s ease-out', transform: quickText.trim() ? 'scale(1.06)' : 'none' }}
+              >
+                <SendIcon fontSize="small" />
+              </IconButton>
+            </span>
+          </Tooltip>
+        </Box>
+
         {/* Detail Link Banner */}
         <Paper
           variant="outlined"
@@ -264,20 +330,6 @@ export default function SidebarIdeasSection({ story, storyNotes = [] }) {
         )}
       </Box>
 
-      {/* ─── Footer Action ───────────────────────────────────────────────── */}
-      <Divider />
-      <Box sx={{ p: 1.2 }}>
-        <CustomButton
-          variant="contained"
-          size="small"
-          fullWidth
-          startIcon={<AddIcon fontSize="small" />}
-          onClick={() => openDetail(DETAIL_VIEWS.NOTES)}
-          sx={{ fontSize: '0.75rem', py: 0.5 }}
-        >
-          Capturar Idea en Detalle
-        </CustomButton>
-      </Box>
     </Box>
   );
 }
