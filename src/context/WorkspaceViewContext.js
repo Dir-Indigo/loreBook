@@ -1,5 +1,6 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useRouter } from 'next/router';
+import { useStory } from './StoryContext';
 import AccountTreeOutlinedIcon from '@mui/icons-material/AccountTreeOutlined';
 import PeopleOutlineIcon from '@mui/icons-material/PeopleOutline';
 import LightbulbOutlinedIcon from '@mui/icons-material/LightbulbOutlined';
@@ -134,7 +135,16 @@ export function WorkspaceViewProvider({ children }) {
   const [charactersToolbar, setCharactersToolbar] = useState(null);
   const [ideasSearch, setIdeasSearch] = useState('');
   const [ideasStatus, setIdeasStatus] = useState('all');
-  const [ideasStoryFilter, setIdeasStoryFilter] = useState('all'); // 'all' | 'global' | story_id
+  // El filtro de ideas sigue a la historia seleccionada (null) hasta que se elige otro
+  const { activeStoryId } = useStory();
+  const [storyFilterChoice, setIdeasStoryFilter] = useState(null);
+  const ideasStoryFilter = storyFilterChoice ?? activeStoryId ?? 'all'; // 'all' | 'global' | story_id
+  const previousStoryRef = useRef(activeStoryId);
+  useEffect(() => {
+    // Solo al cambiar de historia (no en la primera carga, que respeta ?story_id=)
+    if (previousStoryRef.current && previousStoryRef.current !== activeStoryId) setIdeasStoryFilter(null);
+    previousStoryRef.current = activeStoryId;
+  }, [activeStoryId]);
   const [ideasViewMode, setIdeasViewMode] = useState('grid'); // 'grid' | 'kanban'
   const [eventsCompact, setEventsCompact] = useState(false);
   // Indica si el WorkspaceNavbar está montado (si no, las vistas muestran su propia barra)

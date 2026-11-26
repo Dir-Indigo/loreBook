@@ -1,6 +1,8 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { ApiService } from '../utils/ApiService';
 import { useAuth } from './AuthContext';
+import { useStory } from './StoryContext';
+import { useWorkspaceView } from './WorkspaceViewContext';
 
 const QuickNotesContext = createContext(null);
 
@@ -24,11 +26,66 @@ export const NOTE_STATUSES = [
   { value: 'discarded', label: 'Descartada', color: '#9e9e9e' },
 ];
 
+// `field` es la columna por la que el servidor puede paginar; sin ella el orden exige cargar todas
+export const NOTE_SORT_OPTIONS = [
+  { value: 'created_desc', label: 'Creación: más recientes', field: 'created_at', ascending: false },
+  { value: 'created_asc',  label: 'Creación: más antiguas',  field: 'created_at', ascending: true },
+  { value: 'updated_desc', label: 'Edición: más recientes',  field: 'updated_at', ascending: false },
+  { value: 'updated_asc',  label: 'Edición: más antiguas',   field: 'updated_at', ascending: true },
+  { value: 'alpha_asc',    label: 'Texto: A → Z',            field: null },
+  { value: 'alpha_desc',   label: 'Texto: Z → A',            field: null },
+  { value: 'status',       label: 'Por estado',              field: null },
+  { value: 'story',        label: 'Por historia',            field: null },
+];
+
+const DEFAULT_NOTE_SORT = 'created_desc';
+const SORT_STORAGE_KEY = 'lorebook_ideas_sort';
+const SHOW_ALL_STORAGE_KEY = 'lorebook_ideas_show_all';
+const ALL_NOTES_BATCH = 1000; // máximo de filas por consulta en Supabase (valor por defecto)
+
+const getSortOption = (value) => NOTE_SORT_OPTIONS.find((o) => o.value === value) || NOTE_SORT_OPTIONS[0];
+
+const toTime = (value) => new Date(value || 0).getTime();
+const byCreated = (a, b) => toTime(a.created_at) - toTime(b.created_at);
+const byUpdated = (a, b) => toTime(a.updated_at || a.created_at) - toTime(b.updated_at || b.created_at);
+const byText = (a, b) =>
+  (a.content || '').trim().localeCompare((b.content || '').trim(), 'es', { sensitivity: 'base', numeric: true });
+const statusPosition = (note) => Math.max(0, NOTE_STATUSES.findIndex((s) => s.value === note.status));
+
+// Comparador único de ideas: fijadas primero; los empates se resuelven por creación (más recientes antes)
+export const compareNotes = (sortBy = DEFAULT_NOTE_SORT, stories = []) => {
+  const storyName = (note) => String(stories.find((s) => s.id === note.story_id)?.title || note.story_id || '');
+  const comparators = {
+    created_desc: (a, b) => byCreated(b, a),
+    created_asc: byCreated,
+    updated_desc: (a, b) => byUpdated(b, a),
+    updated_asc: byUpdated,
+    alpha_asc: byText,
+    alpha_desc: (a, b) => byText(b, a),
+    status: (a, b) => statusPosition(a) - statusPosition(b),
+    // Las ideas globales (sin historia) van al final
+    story: (a, b) => (Number(!a.story_id) - Number(!b.story_id)) || storyName(a).localeCompare(storyName(b), 'es'),
+  };
+  const primary = comparators[sortBy] || comparators[DEFAULT_NOTE_SORT];
+
+  return (a, b) => {
+    if (a.is_pinned !== b.is_pinned) return a.is_pinned ? -1 : 1;
+    return primary(a, b) || byCreated(b, a);
+  };
+};
+
 export const QuickNotesProvider = ({ children }) => {
   const { user } = useAuth();
   const [notes, setNotes] = useState([]);
   const [notesLoading, setNotesLoading] = useState(false);
   const [totalCount, setTotalCount] = useState(0);
+
+  const { activeStoryId, storiesLoading } = useStory();
+  const { ideasStoryFilter } = useWorkspaceView();
+  // Hasta saber qué historia está seleccionada no se pide nada filtrado por historia
+  const storyReady = Boolean(activeStoryId) || !storiesLoading;
+  // El muro con otro filtro (otra historia, globales o todas) necesita el workspace completo
+  const wholeWorkspace = Boolean(activeStoryId) && ideasStoryFilter !== activeStoryId;
 
   // Pagination & Filter States
   const [page, setPage] = useState(1);
@@ -36,6 +93,12 @@ export const QuickNotesProvider = ({ children }) => {
   const [scopeFilter, setScopeFilter] = useState('story'); // 'story' | 'global' | 'all'
   const [statusFilter, setStatusFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
+
+  // Orden y modo de carga ("todas" o por páginas); el ref permite que loadNotes lea el valor vigente
+  const [noteSort, setNoteSortState] = useState(DEFAULT_NOTE_SORT);
+  const [showAll, setShowAllState] = useState(false);
+  const viewPrefsRef = useRef({ sort: DEFAULT_NOTE_SORT, showAll: false });
+  const loadRequestRef = useRef(0);
 
   // Panel open and pinned (docked) state
   const [isOpen, setIsOpen] = useState(false);
@@ -80,7 +143,6 @@ export const QuickNotesProvider = ({ children }) => {
   // Centralized, optimized note fetcher with pagination & filtering
   const loadNotes = useCallback(async (optionsArg = null) => {
     if (!user?.id) return;
-    setNotesLoading(true);
 
     let opts = {};
     let targetStoryId = null;
@@ -98,39 +160,91 @@ export const QuickNotesProvider = ({ children }) => {
     const currentStatus = opts.status ?? statusFilter;
     const currentSearch = opts.search ?? searchQuery;
 
-    try {
-      const result = await ApiService.quickNotes.getAll(user.id, targetStoryId, {
-        page: currentPage,
-        pageSize: currentPageSize,
+    // El ámbito 'story' se refiere a la historia seleccionada
+    if (currentScope === 'story') {
+      if (!storyReady) return;
+      targetStoryId = targetStoryId || activeStoryId;
+    }
+
+    const requestId = ++loadRequestRef.current;
+    setNotesLoading(true);
+
+    const sortOption = getSortOption(viewPrefsRef.current.sort);
+    const loadAll =
+      viewPrefsRef.current.showAll ||
+      !sortOption.field ||
+      (currentScope === 'all' && viewPrefsRef.current.wholeWorkspace);
+
+    const fetchPage = (pageNumber, size) =>
+      ApiService.quickNotes.getAll(user.id, targetStoryId, {
+        page: pageNumber,
+        pageSize: size,
         scope: currentScope,
         status: currentStatus,
         search: currentSearch,
+        orderBy: sortOption.field || 'created_at',
+        ascending: Boolean(sortOption.ascending),
       });
 
-      if (result?.data) {
-        setNotes(result.data);
+    try {
+      const result = await fetchPage(
+        loadAll ? 1 : currentPage,
+        loadAll ? ALL_NOTES_BATCH : currentPageSize
+      );
+      let data = result?.data;
+
+      // "Cargar todas": se piden los lotes restantes hasta completar el total
+      if (loadAll && data) {
+        for (let batch = 2; data.length < result.count; batch += 1) {
+          const next = await fetchPage(batch, ALL_NOTES_BATCH);
+          if (!next?.data?.length) break;
+          data = data.concat(next.data);
+        }
+      }
+
+      // Si mientras tanto se lanzó otra carga, esta respuesta ya no vale
+      if (requestId !== loadRequestRef.current) return;
+
+      if (data) {
+        setNotes(data);
         if (typeof result.count === 'number') {
           setTotalCount(result.count);
         } else {
-          setTotalCount(result.data.length);
+          setTotalCount(data.length);
         }
       }
     } catch (err) {
       console.error('[QuickNotesContext] Error loading notes:', err);
     } finally {
-      setNotesLoading(false);
+      if (requestId === loadRequestRef.current) setNotesLoading(false);
     }
-  }, [user?.id, page, pageSize, scopeFilter, statusFilter, searchQuery]);
+  }, [user?.id, page, pageSize, scopeFilter, statusFilter, searchQuery, activeStoryId, storyReady]);
 
-  // Load notes initially or when user signs in
+  // Preferencias guardadas: este efecto debe ir antes del de la carga inicial
   useEffect(() => {
-    if (user?.id) {
-      loadNotes();
-    } else {
+    try {
+      const sort = getSortOption(localStorage.getItem(SORT_STORAGE_KEY)).value;
+      const all = localStorage.getItem(SHOW_ALL_STORAGE_KEY) === 'true';
+      viewPrefsRef.current = { sort, showAll: all };
+      setNoteSortState(sort);
+      setShowAllState(all);
+    } catch (e) { /* almacenamiento no disponible */ }
+  }, []);
+
+  // Carga inicial y recarga al cambiar de historia o de filtro: por defecto, la historia seleccionada
+  useEffect(() => {
+    if (!user?.id) {
       setNotes([]);
       setTotalCount(0);
+      return;
     }
-  }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!storyReady) return;
+    const scope = wholeWorkspace ? 'all' : 'story';
+    viewPrefsRef.current = { ...viewPrefsRef.current, wholeWorkspace };
+    setScopeFilter(scope);
+    setPage(1);
+    loadNotes({ scope, page: 1 });
+  }, [user?.id, storyReady, activeStoryId, wholeWorkspace]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Pagination Actions
   const handleSetPage = useCallback((newPage) => {
@@ -169,7 +283,23 @@ export const QuickNotesProvider = ({ children }) => {
     loadNotes({ search, page: 1 });
   }, [loadNotes]);
 
-  const createNote = useCallback(async ({ content = '', color = '#f5e6c8', storyId = null, story_id = null, status = 'idea' }) => {
+  const setNoteSort = useCallback((sort) => {
+    viewPrefsRef.current = { ...viewPrefsRef.current, sort };
+    setNoteSortState(sort);
+    try { localStorage.setItem(SORT_STORAGE_KEY, sort); } catch (e) { /* ignorar */ }
+    setPage(1);
+    loadNotes({ page: 1 });
+  }, [loadNotes]);
+
+  const setShowAll = useCallback((value) => {
+    viewPrefsRef.current = { ...viewPrefsRef.current, showAll: value };
+    setShowAllState(value);
+    try { localStorage.setItem(SHOW_ALL_STORAGE_KEY, String(value)); } catch (e) { /* ignorar */ }
+    setPage(1);
+    loadNotes({ page: 1 });
+  }, [loadNotes]);
+
+  const createNote = useCallback(async({ content = '', color = '#f5e6c8', storyId = null, story_id = null, status = 'idea' }) => {
     if (!user?.id) return { data: null, error: new Error('Not authenticated') };
 
     const targetStoryId = storyId || story_id || null;
@@ -242,22 +372,32 @@ export const QuickNotesProvider = ({ children }) => {
     if (note) updateNote(id, { is_pinned: !note.is_pinned });
   }, [notes, updateNote]);
 
-  // Sort: pinned first, then by updated_at descending
-  const sortedNotes = useMemo(() => [...notes].sort((a, b) => {
-    if (a.is_pinned !== b.is_pinned) return a.is_pinned ? -1 : 1;
-    return new Date(b.updated_at) - new Date(a.updated_at);
-  }), [notes]);
+  // Orden: fijadas primero y luego según el criterio elegido (por defecto, fecha de creación)
+  const sortedNotes = useMemo(() => [...notes].sort(compareNotes(noteSort)), [notes, noteSort]);
 
-  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
-  const hasMore = page < totalPages;
+  // Al cargar todas hay una sola "página", así los paginadores existentes quedan coherentes
+  const sortRequiresAll = !getSortOption(noteSort).field;
+  const loadsAllForced = sortRequiresAll || (wholeWorkspace && scopeFilter === 'all');
+  const loadsAll = showAll || loadsAllForced;
+  const effectivePage = loadsAll ? 1 : page;
+  const effectivePageSize = loadsAll ? Math.max(ALL_NOTES_BATCH, totalCount) : pageSize;
+
+  const totalPages = Math.max(1, Math.ceil(totalCount / effectivePageSize));
+  const hasMore = effectivePage < totalPages;
 
   const value = useMemo(() => ({
     notes: sortedNotes,
     notesLoading,
     totalCount,
-    page,
-    pageSize,
+    page: effectivePage,
+    pageSize: effectivePageSize,
     totalPages,
+    noteSort,
+    setNoteSort,
+    setShowAll,
+    loadsAll,
+    loadsAllForced,
+    sortRequiresAll,
     hasMore,
     setPage: handleSetPage,
     nextPage,
@@ -283,9 +423,15 @@ export const QuickNotesProvider = ({ children }) => {
     sortedNotes,
     notesLoading,
     totalCount,
-    page,
-    pageSize,
+    effectivePage,
+    effectivePageSize,
     totalPages,
+    noteSort,
+    setNoteSort,
+    setShowAll,
+    loadsAll,
+    loadsAllForced,
+    sortRequiresAll,
     hasMore,
     handleSetPage,
     nextPage,

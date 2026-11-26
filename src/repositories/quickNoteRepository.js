@@ -8,6 +8,8 @@ export const quickNoteRepository = {
       status = null,
       search = '',
       scope = null, // 'story' | 'global' | 'all'
+      orderBy = 'updated_at', // columna de orden (las fijadas siempre van primero)
+      ascending = false,
     } = options;
 
     let query = supabase
@@ -15,7 +17,7 @@ export const quickNoteRepository = {
       .select('*', { count: 'exact' })
       .eq('user_id', userId)
       .order('is_pinned', { ascending: false })
-      .order('updated_at', { ascending: false });
+      .order(orderBy, { ascending });
 
     if (scope === 'global') {
       query = query.is('story_id', null);

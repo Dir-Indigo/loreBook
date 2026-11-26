@@ -6,11 +6,16 @@ import {
   Chip,
   Divider,
   FormControl,
+  FormControlLabel,
   InputAdornment,
   MenuItem,
   Select,
+  Switch,
   TextField,
+  Tooltip,
+  Typography,
 } from '@mui/material';
+import SortIcon from '@mui/icons-material/Sort';
 import SearchIcon from '@mui/icons-material/Search';
 import ClearIcon from '@mui/icons-material/Clear';
 import FilterListIcon from '@mui/icons-material/FilterList';
@@ -20,7 +25,7 @@ import ViewModuleIcon from '@mui/icons-material/ViewModule';
 import ViewColumnIcon from '@mui/icons-material/ViewColumn';
 
 import { useWorkspaceView } from '../../../context/WorkspaceViewContext';
-import { useQuickNotes, NOTE_STATUSES } from '../../../context/QuickNotesContext';
+import { useQuickNotes, NOTE_STATUSES, NOTE_SORT_OPTIONS } from '../../../context/QuickNotesContext';
 import { useStory } from '../../../context/StoryContext';
 import IconAction from '../../common/IconAction';
 
@@ -39,8 +44,27 @@ export default function IdeasToolbar() {
     ideasViewMode,
     setIdeasViewMode,
   } = useWorkspaceView();
-  const { notes = [] } = useQuickNotes();
-  const { stories = [] } = useStory();
+  const {
+    notes = [],
+    totalCount,
+    noteSort,
+    setNoteSort,
+    setShowAll,
+    loadsAll,
+    loadsAllForced,
+    sortRequiresAll,
+    scopeFilter,
+  } = useQuickNotes();
+  const { stories = [], activeStoryId } = useStory();
+
+  // Solo se muestran contadores de las ideas que están cargadas
+  const countLabel = (filter, count) => {
+    const isLoaded =
+      scopeFilter === 'all' ||
+      (scopeFilter === 'global' && filter === 'global') ||
+      (scopeFilter === 'story' && filter === activeStoryId);
+    return isLoaded ? ` (${count})` : '';
+  };
 
   // Conteos por estado dentro de la historia seleccionada
   const scoped =
@@ -84,13 +108,13 @@ export default function IdeasToolbar() {
             startAdornment={<FilterListIcon sx={{ fontSize: 16, mr: 0.5, color: 'text.secondary' }} />}
             sx={{ borderRadius: 1.8, fontSize: '0.75rem', fontWeight: 600, height: 28, bgcolor: 'background.paper', '& .MuiSelect-select': { py: 0 } }}
           >
-            <MenuItem value="all">Todas las historias ({notes.length})</MenuItem>
+            <MenuItem value="all">Todas las historias{countLabel('all', notes.length)}</MenuItem>
             <MenuItem value="global">
-              <PublicIcon fontSize="small" sx={{ mr: 1 }} /> Globales ({notes.filter((n) => !n.story_id).length})
+              <PublicIcon fontSize="small" sx={{ mr: 1 }} /> Globales{countLabel('global', notes.filter((n) => !n.story_id).length)}
             </MenuItem>
             {stories.map((s) => (
               <MenuItem key={s.id} value={s.id}>
-                <BookmarkBorderIcon fontSize="small" sx={{ mr: 1 }} /> {s.title} ({notes.filter((n) => n.story_id === s.id).length})
+                <BookmarkBorderIcon fontSize="small" sx={{ mr: 1 }} /> {s.title}{countLabel(s.id, notes.filter((n) => n.story_id === s.id).length)}
               </MenuItem>
             ))}
           </Select>
@@ -122,7 +146,51 @@ export default function IdeasToolbar() {
         />
       </Box>
 
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, ml: 'auto' }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, ml: 'auto', flexWrap: 'wrap' }}>
+        <FormControl size="small" sx={{ minWidth: 215 }}>
+          <Select
+            value={noteSort}
+            onChange={(e) => setNoteSort(e.target.value)}
+            SelectDisplayProps={{ 'aria-label': 'Ordenar ideas' }}
+            startAdornment={<SortIcon sx={{ fontSize: 16, mr: 0.5, color: 'text.secondary' }} />}
+            sx={{ borderRadius: 1.8, fontSize: '0.75rem', fontWeight: 600, height: 28, bgcolor: 'background.paper', '& .MuiSelect-select': { py: 0 } }}
+          >
+            {NOTE_SORT_OPTIONS.map((option) => (
+              <MenuItem key={option.value} value={option.value} sx={{ fontSize: '0.8rem' }}>
+                {option.label}
+              </MenuItem>
+            ))}
+          </Select>
+        </FormControl>
+
+        <Tooltip
+          title={
+            sortRequiresAll
+              ? 'Este orden necesita todas las ideas cargadas'
+              : loadsAllForced
+              ? 'Para ver este filtro se cargan todas las ideas'
+              : 'Cargar todas las ideas en lugar de solo la primera página'
+          }
+        >
+          <FormControlLabel
+            control={
+              <Switch
+                size="small"
+                color="secondary"
+                checked={Boolean(loadsAll)}
+                disabled={loadsAllForced}
+                onChange={(e) => setShowAll(e.target.checked)}
+              />
+            }
+            label={
+              <Typography variant="caption" sx={{ fontSize: '0.75rem', fontWeight: 600, color: 'text.secondary', whiteSpace: 'nowrap' }}>
+                Cargar todas ({totalCount})
+              </Typography>
+            }
+            sx={{ m: 0 }}
+          />
+        </Tooltip>
+
         <ButtonGroup size="small" variant="outlined">
           <Button
             variant={ideasViewMode === 'grid' ? 'contained' : 'outlined'}

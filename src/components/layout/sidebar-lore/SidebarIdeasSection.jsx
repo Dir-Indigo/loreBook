@@ -24,7 +24,7 @@ export default function SidebarIdeasSection({ story, storyNotes = [] }) {
   const router = useRouter();
   const { activeView, isOpen, openDetail, closeDetail } = useSidebarDetail();
   const { setActiveView } = useWorkspaceView();
-  const { notes, setStatusFilter, setScopeFilter, createNote } = useQuickNotes();
+  const { notes, scopeFilter, setStatusFilter, setScopeFilter, createNote } = useQuickNotes();
   const [quickText, setQuickText] = useState('');
   const mirrorRef = useRef(null);
   const { celebration, celebrate } = useIdeaCelebration();
@@ -285,7 +285,8 @@ export default function SidebarIdeasSection({ story, storyNotes = [] }) {
               }}
             >
               <Typography variant="subtitle2" sx={{ fontWeight: 800, fontSize: '0.8rem', color: 'secondary.main' }}>
-                {notes.filter((n) => !n.story_id).length}
+                {/* Con solo la historia cargada no se conoce el total de globales */}
+                {scopeFilter === 'story' ? '—' : notes.filter((n) => !n.story_id).length}
               </Typography>
               <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.68rem' }}>
                 Globales
