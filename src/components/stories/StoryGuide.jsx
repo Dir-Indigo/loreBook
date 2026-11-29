@@ -21,7 +21,7 @@ const STEPS = [
   {
     Icon: SwapHorizIcon,
     title: 'Cambia de historia cuando quieras',
-    text: 'Haz clic en una tarjeta para trabajar en ella. La marcada como «Activa» es la que estás viendo.',
+    text: 'Haz clic en una portada para trabajar en esa historia. La marcada como «Abierta» es la que estás viendo.',
   },
   {
     Icon: LayersOutlinedIcon,

@@ -12,78 +12,28 @@ import {
   ButtonBase,
   Collapse,
   CircularProgress,
+  Dialog,
+  Fade,
+  InputAdornment,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
-import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
-import AutoStoriesIcon from '@mui/icons-material/AutoStories';
+import CloseIcon from '@mui/icons-material/Close';
+import SearchIcon from '@mui/icons-material/Search';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import HelpOutlineIcon from '@mui/icons-material/HelpOutline';
 import FileUploadOutlinedIcon from '@mui/icons-material/FileUploadOutlined';
 import LinkIcon from '@mui/icons-material/Link';
-import CustomModal from '../common/CustomModal';
 import CustomButton from '../common/CustomButton';
 import ImageCropModal from '../common/ImageCropModal';
 import IconAction from '../common/IconAction';
 import Illustration from '../common/Illustration';
 import StoryGuide from './StoryGuide';
+import StoryGallery, { StoryCover, FEW_STORIES } from './StoryGallery';
 import { useStoryGuide } from '../../hooks/useStoryGuide';
 import { uploadStoryCover } from '../../services/storageService';
 import { useConfirm } from '../../context/FeedbackContext';
-
-// Portadas sin imagen: un color liso y estable por historia, con sus iniciales
-const COVER_COLORS = ['#8a5a3b', '#3b6b61', '#51607f', '#7a4f68', '#80682f'];
-
-const colorFor = (key) =>
-  COVER_COLORS[Array.from(String(key)).reduce((sum, char) => sum + char.charCodeAt(0), 0) % COVER_COLORS.length];
-
-const initialsOf = (title = '') =>
-  title.trim().split(/\s+/).slice(0, 2).map((word) => word.charAt(0)).join('').toUpperCase() || '?';
-
-const formatDate = (date) =>
-  (date ? new Date(date).toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
-
-// Las portadas se recortan en proporción 2:1; se muestran igual para no cortarlas
-function StoryCover({ url, title, seed, children }) {
-  return (
-    <Box
-      sx={{
-        position: 'relative',
-        width: '100%',
-        aspectRatio: '2 / 1',
-        display: 'flex',
-        alignItems: 'flex-end',
-        justifyContent: 'flex-start',
-        background: url ? `center / cover no-repeat url(${JSON.stringify(url)})` : colorFor(seed),
-      }}
-    >
-      {!url && (
-        <Box
-          aria-hidden
-          sx={{
-            m: 1.5,
-            minWidth: 40,
-            height: 40,
-            px: 0.8,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            borderRadius: 1.5,
-            border: '1px solid rgba(255,255,255,0.45)',
-            color: '#fff',
-            fontSize: '0.95rem',
-            fontWeight: 800,
-            letterSpacing: '0.04em',
-          }}
-        >
-          {initialsOf(title)}
-        </Box>
-      )}
-      {children}
-    </Box>
-  );
-}
 
 export default function StoryModal({
   open,
@@ -117,6 +67,8 @@ export default function StoryModal({
   const [rawCoverImageSrc, setRawCoverImageSrc] = useState(null);
   const [uploadingCover, setUploadingCover] = useState(false);
   const coverFileInputRef = useRef(null);
+
+  const [query, setQuery] = useState('');
 
   // Progressive disclosure
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -244,8 +196,6 @@ export default function StoryModal({
     (s) => s.id !== editingStoryId && (s.is_universe_root || !s.belongs_to_universe_id)
   );
 
-  // La historia activa encabeza la biblioteca; el resto conserva su orden
-  const libraryStories = [...stories].sort((a, b) => Number(b.id === activeStoryId) - Number(a.id === activeStoryId));
   const showGuide = needsGuide || replayGuide;
   const universeTitle = (id) => stories.find((s) => s.id === id)?.title;
   const universeSummary = isUniverseRoot
@@ -254,19 +204,95 @@ export default function StoryModal({
     ? `Parte de ${universeTitle(belongsToUniverseId)}`
     : 'Historia independiente';
 
+  const handleClose = () => {
+    resetForm();
+    setReplayGuide(false);
+    setQuery('');
+    onClose();
+  };
+  const handleOpenStory = (story) => {
+    onSelectStory(story.id);
+    setQuery('');
+    onClose();
+  };
+  // La ventana se ajusta a lo que muestra; el formulario siempre necesita el ancho completo
+  const width = isCreating || stories.length > FEW_STORIES ? 960 : stories.length === FEW_STORIES ? 880 : 640;
+
   return (
-    <CustomModal
+    <Dialog
       open={open}
-      onClose={() => {
-        resetForm();
-        setReplayGuide(false);
-        onClose();
+      onClose={handleClose}
+      maxWidth={false}
+      fullWidth
+      TransitionComponent={Fade}
+      transitionDuration={220}
+      aria-labelledby="story-selector-title"
+      PaperProps={{
+        sx: {
+          maxWidth: width,
+          transition: 'max-width 0.25s ease !important',
+          m: { xs: 1, sm: 3 },
+          width: { xs: 'calc(100% - 16px)', sm: 'calc(100% - 48px)' },
+          maxHeight: { xs: 'calc(100dvh - 16px)', sm: 'calc(100vh - 64px)' },
+          display: 'flex',
+          flexDirection: 'column',
+          overflow: 'hidden',
+          borderRadius: '12px',
+          backgroundImage: 'none',
+          boxShadow: '0 28px 64px -24px rgba(43,30,18,0.6)',
+          // Controles de esquinas contenidas en toda la ventana
+          '& .MuiButton-root, & .MuiOutlinedInput-root': { borderRadius: '8px' },
+        },
       }}
-      title="Historias y proyectos"
-      subtitle="Elige en qué trabajar, crea una historia nueva u organiza tus sagas"
-      icon={AutoStoriesIcon}
-      maxWidth="md"
+      BackdropProps={{ sx: { backgroundColor: 'rgba(43,30,18,0.55)' } }}
     >
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.5, flexShrink: 0, px: { xs: 2, sm: 3.5 }, py: 2, borderBottom: 1, borderColor: 'divider' }}>
+        <Box sx={{ flex: '1 1 150px', minWidth: 0 }}>
+          <Typography id="story-selector-title" component="h2" sx={{ m: 0, fontSize: '1.125rem', fontWeight: 600, letterSpacing: '-0.01em', lineHeight: 1.35 }}>
+            Historias
+          </Typography>
+          <Typography sx={{ fontSize: '0.81rem', color: 'text.secondary' }}>
+            {stories.length} {stories.length === 1 ? 'proyecto' : 'proyectos'}
+          </Typography>
+        </Box>
+
+        {!isCreating && (
+          <>
+            {stories.length > FEW_STORIES && (
+              <TextField
+                size="small"
+                placeholder="Buscar"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                inputProps={{ 'aria-label': 'Buscar historia' }}
+                InputProps={{
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <SearchIcon sx={{ fontSize: 18, color: 'text.secondary' }} />
+                    </InputAdornment>
+                  ),
+                  sx: { height: 40, fontSize: '0.875rem' },
+                }}
+                // En el teléfono el buscador baja a su propia línea
+                sx={{ width: { xs: '100%', sm: 240 }, order: { xs: 3, sm: 0 } }}
+              />
+            )}
+            {!showGuide && (
+              <IconAction label="¿Cómo funciona?" onClick={() => setReplayGuide(true)} sx={{ color: 'text.secondary' }}>
+                <HelpOutlineIcon fontSize="small" />
+              </IconAction>
+            )}
+            <CustomButton startIcon={<AddIcon fontSize="small" />} onClick={handleStartCreate} sx={{ height: 40, px: 2 }}>
+              Nueva historia
+            </CustomButton>
+          </>
+        )}
+        <IconAction label="Cerrar" onClick={handleClose} sx={{ color: 'text.secondary' }}>
+          <CloseIcon fontSize="small" />
+        </IconAction>
+      </Box>
+
+      <Box sx={{ flexGrow: 1, minHeight: 0, overflowY: 'auto' }}>
       {/* Hidden File Input for Story Cover Selection */}
       <input
         ref={coverFileInputRef}
@@ -292,7 +318,7 @@ export default function StoryModal({
           key="form"
           component="form"
           onSubmit={handleSubmit}
-          sx={{ display: 'flex', flexDirection: 'column', gap: 2.5, animation: 'detail-panel-in 260ms cubic-bezier(0.2, 0, 0, 1)' }}
+          sx={{ display: 'flex', flexDirection: 'column', gap: 2.5, p: { xs: 2, sm: 3.5 }, animation: 'detail-panel-in 260ms cubic-bezier(0.2, 0, 0, 1)' }}
         >
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.2 }}>
             <IconAction label="Volver a tus historias" size="small" onClick={resetForm} sx={{ border: 1, borderColor: 'divider', borderRadius: 1.5 }}>
@@ -306,8 +332,8 @@ export default function StoryModal({
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '320px 1fr' }, gap: 2.5, alignItems: 'start' }}>
             {/* Portada */}
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.2 }}>
-              <Box sx={{ borderRadius: '10px', overflow: 'hidden', border: 1, borderColor: 'divider' }}>
-                <StoryCover url={coverUrl} title={title || 'Tu historia'} seed={editingStoryId || 'nueva'}>
+              <Box>
+                <StoryCover url={coverUrl}>
                   {coverUrl && (
                     <Tooltip title="Quitar portada">
                       <IconButton
@@ -506,32 +532,17 @@ export default function StoryModal({
         </Box>
       ) : (
         /* ─── BIBLIOTECA DE HISTORIAS ─────────────────────────────────── */
-        <Box key="library" sx={{ display: 'flex', flexDirection: 'column', gap: 2, animation: 'detail-fade-in 240ms ease-out' }}>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
-            <Typography component="h3" sx={{ m: 0, fontWeight: 800, fontSize: '1.05rem' }}>
-              Tu biblioteca
-              <Box component="span" sx={{ ml: 1, px: 1, borderRadius: '10px', fontSize: '0.75rem', lineHeight: '20px', display: 'inline-block', verticalAlign: 'middle', bgcolor: 'action.hover', color: 'text.secondary' }}>
-                {stories.length}
-              </Box>
-            </Typography>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, ml: 'auto' }}>
-              {!showGuide && (
-                <Button size="small" color="inherit" startIcon={<HelpOutlineIcon />} onClick={() => setReplayGuide(true)} sx={{ color: 'text.secondary' }}>
-                  ¿Cómo funciona?
-                </Button>
-              )}
-              <CustomButton size="small" startIcon={<AddIcon fontSize="small" />} onClick={handleStartCreate}>
-                Nueva historia
-              </CustomButton>
+        <Box key="library" sx={{ animation: 'detail-fade-in 240ms ease-out' }}>
+          {showGuide && (
+            <Box sx={{ px: { xs: 2, sm: 3.5 }, pt: { xs: 2, sm: 2.5 } }}>
+              <StoryGuide hasStories={stories.length > 0} onFinish={finishGuide} onCreate={handleStartCreate} />
             </Box>
-          </Box>
-
-          {showGuide && <StoryGuide hasStories={stories.length > 0} onFinish={finishGuide} onCreate={handleStartCreate} />}
+          )}
 
           {stories.length === 0 ? (
-            <Box sx={{ p: { xs: 3, sm: 5 }, textAlign: 'center', borderRadius: '12px', border: '2px dashed', borderColor: 'divider' }}>
+            <Box sx={{ m: { xs: 2, sm: 3.5 }, p: { xs: 3, sm: 5 }, textAlign: 'center', borderRadius: '8px', border: '1px dashed', borderColor: 'divider' }}>
               <Illustration name="library" width={{ xs: 190, sm: 240 }} sx={{ mb: 1.5 }} />
-              <Typography variant="h6" sx={{ fontWeight: 700, mb: 0.5 }}>
+              <Typography variant="h6" sx={{ fontWeight: 600, mb: 0.5 }}>
                 Aún no tienes historias
               </Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mb: 2.5, maxWidth: 320, mx: 'auto' }}>
@@ -542,99 +553,11 @@ export default function StoryModal({
               </CustomButton>
             </Box>
           ) : (
-            <Box
-              sx={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))',
-                gap: 2,
-                maxHeight: { xs: '58vh', sm: showGuide ? '38vh' : '54vh' },
-                overflowY: 'auto',
-                p: 0.5,
-              }}
-            >
-              {libraryStories.map((story) => {
-                const isActive = story.id === activeStoryId;
-                const universe = universeTitle(story.belongs_to_universe_id);
-                // Una sola línea bajo el título: género y lugar dentro de la saga
-                const meta = [story.genre, story.is_universe_root ? 'Saga' : universe && `Parte de ${universe}`]
-                  .filter(Boolean)
-                  .join(' · ');
-                const updated = formatDate(story.updated_at || story.created_at);
-
-                return (
-                  <Box
-                    key={story.id}
-                    sx={{
-                      display: 'flex',
-                      flexDirection: 'column',
-                      borderRadius: '10px',
-                      overflow: 'hidden',
-                      border: 1,
-                      borderColor: isActive ? 'primary.main' : 'divider',
-                      boxShadow: isActive ? (t) => `0 0 0 1px ${t.palette.primary.main}` : '0 1px 3px rgba(40,25,10,0.08)',
-                      bgcolor: 'background.paper',
-                      transition: 'box-shadow 0.2s ease, border-color 0.2s ease',
-                      '&:hover': {
-                        borderColor: 'primary.main',
-                        boxShadow: isActive
-                          ? (t) => `0 0 0 1px ${t.palette.primary.main}, 0 10px 22px -14px rgba(40,25,10,0.55)`
-                          : '0 10px 22px -14px rgba(40,25,10,0.55)',
-                      },
-                    }}
-                  >
-                    <ButtonBase
-                      aria-label={`Abrir ${story.title}`}
-                      onClick={() => { onSelectStory(story.id); onClose(); }}
-                      sx={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', justifyContent: 'flex-start', flexGrow: 1, textAlign: 'left', fontFamily: 'inherit' }}
-                    >
-                      <StoryCover url={story.cover_url} title={story.title} seed={story.id} />
-                      <Box sx={{ px: 1.6, pt: 1.3, pb: 1.4 }}>
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8 }}>
-                          <Typography noWrap sx={{ flexGrow: 1, minWidth: 0, fontWeight: 800, fontSize: '0.95rem', lineHeight: 1.35 }}>
-                            {story.title}
-                          </Typography>
-                          {isActive && (
-                            <Box component="span" sx={{ flexShrink: 0, px: 0.9, borderRadius: '10px', fontSize: '0.66rem', fontWeight: 800, lineHeight: '20px', bgcolor: 'primary.main', color: 'primary.contrastText' }}>
-                              Activa
-                            </Box>
-                          )}
-                        </Box>
-                        <Typography noWrap sx={{ fontSize: '0.72rem', fontWeight: 700, color: 'primary.main', minHeight: '1.5em', lineHeight: 1.5 }}>
-                          {meta}
-                        </Typography>
-                        <Typography
-                          sx={{
-                            display: '-webkit-box',
-                            WebkitLineClamp: 2,
-                            WebkitBoxOrient: 'vertical',
-                            overflow: 'hidden',
-                            minHeight: '3em',
-                            mt: 0.6,
-                            fontSize: '0.78rem',
-                            lineHeight: 1.5,
-                            color: story.synopsis ? 'text.secondary' : 'text.disabled',
-                          }}
-                        >
-                          {story.synopsis || 'Sin sinopsis'}
-                        </Typography>
-                      </Box>
-                    </ButtonBase>
-
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8, pl: 1.6, pr: 0.8, minHeight: 42, borderTop: 1, borderColor: 'divider' }}>
-                      <Typography noWrap sx={{ minWidth: 0, fontSize: '0.7rem', color: 'text.secondary' }}>
-                        {updated && `Actualizada ${updated}`}
-                      </Typography>
-                      <IconAction label="Editar historia" size="small" onClick={() => handleStartEdit(story)} sx={{ ml: 'auto', flexShrink: 0 }}>
-                        <EditOutlinedIcon sx={{ fontSize: 18 }} />
-                      </IconAction>
-                    </Box>
-                  </Box>
-                );
-              })}
-            </Box>
+            <StoryGallery stories={stories} activeStoryId={activeStoryId} query={query} onOpen={handleOpenStory} onEdit={handleStartEdit} />
           )}
         </Box>
       )}
-    </CustomModal>
+      </Box>
+    </Dialog>
   );
 }
