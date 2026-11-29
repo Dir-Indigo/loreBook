@@ -1,7 +1,5 @@
 import React, { useEffect } from 'react';
 import { useRouter } from 'next/router';
-import { Box } from '@mui/material';
-import LinearProgress from '@mui/material/LinearProgress';
 import { useAuth } from '../context/AuthContext';
 import { useStory } from '../context/StoryContext';
 import { useStorySelector } from '../context/StorySelectorContext';
@@ -13,7 +11,7 @@ export default function DashboardPage() {
   const router = useRouter();
   const onOpenStorySelector = useStorySelector();
   const { user, loading: authLoading } = useAuth();
-  const { activeStoryId, storiesLoading } = useStory();
+  const { activeStory, activeStoryId, storiesLoading } = useStory();
   // WorkspaceProvider es el único responsable de cargar los datos de la historia activa
   const { dataLoading, settledStoryId } = useWorkspaceData();
 
@@ -27,12 +25,7 @@ export default function DashboardPage() {
   const storyPending = Boolean(activeStoryId) && settledStoryId !== activeStoryId;
 
   if (authLoading || storiesLoading || dataLoading || storyPending) {
-    return (
-      <Box sx={{ position: 'relative', width: '100%', height: '100%' }}>
-        <LinearProgress sx={{ position: 'absolute', top: 0, left: 0, right: 0, height: 3 }} />
-        <WorkspaceSkeleton />
-      </Box>
-    );
+    return <WorkspaceSkeleton storyTitle={activeStory?.title} />;
   }
 
   return (

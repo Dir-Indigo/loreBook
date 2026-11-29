@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/router';
-import { darken } from '@mui/material/styles';
+import { darken, useTheme } from '@mui/material/styles';
 import {
   AppBar,
   Toolbar,
@@ -14,49 +15,128 @@ import {
   Divider,
   ListItemIcon,
   ListItemText,
+  ButtonBase,
 } from '@mui/material';
-import AutoStoriesIcon from '@mui/icons-material/AutoStories';
-import PaletteIcon from '@mui/icons-material/Palette';
 import AdminPanelSettingsIcon from '@mui/icons-material/AdminPanelSettings';
 import LogoutIcon from '@mui/icons-material/Logout';
 import AccountCircleIcon from '@mui/icons-material/AccountCircle';
-import CheckIcon from '@mui/icons-material/Check';
 import DashboardIcon from '@mui/icons-material/Dashboard';
 import PeopleOutlineIcon from '@mui/icons-material/PeopleOutline';
 import LightbulbOutlinedIcon from '@mui/icons-material/LightbulbOutlined';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import LayersIcon from '@mui/icons-material/Layers';
 import HelpOutlineIcon from '@mui/icons-material/HelpOutline';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
 import RefreshIcon from '@mui/icons-material/Refresh';
-import { useLoreTheme } from '../../context/ThemeContext';
+import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
+import ExtensionOutlinedIcon from '@mui/icons-material/ExtensionOutlined';
 import { useAuth } from '../../context/AuthContext';
 import { useWorkspaceView, WORKSPACE_VIEW_KEYS } from '../../context/WorkspaceViewContext';
 import CustomButton from '../common/CustomButton';
+import BrandMark, { BrandName } from '../common/BrandMark';
 import IconAction from '../common/IconAction';
+import { rememberOrigin } from '../../modules/dynamics/navigation';
 
-function Navbar({ activeStory, onOpenStorySelector }) {
+// Se descarga solo la primera vez que se abre
+const PreferencesModal = dynamic(() => import('../preferences/PreferencesModal'), { ssr: false });
+
+// Adapta los controles cuando la barra es oscura. Los menús van en un portal y no heredan estos estilos.
+const darkBarSx = (bar) => ({
+  '& .MuiDivider-root': { borderColor: bar.border },
+  '& .MuiButton-outlined': {
+    color: bar.text,
+    borderColor: bar.border,
+    bgcolor: 'transparent',
+    '&:hover': { borderColor: bar.accent, bgcolor: bar.hover },
+  },
+  '& .MuiButton-containedSecondary': {
+    color: bar.bg,
+    bgcolor: bar.secondary,
+    '&:hover': { bgcolor: bar.secondary },
+  },
+  '& .MuiIconButton-root': {
+    color: bar.text,
+    borderColor: bar.border,
+    '&:hover': { bgcolor: bar.hover },
+  },
+  '& .MuiIconButton-root .MuiSvgIcon-colorAction': { color: bar.text },
+  '& .MuiIconButton-root .MuiSvgIcon-colorPrimary': { color: bar.accent },
+  '& .MuiChip-outlined': {
+    color: bar.accent,
+    borderColor: bar.border,
+    '& .MuiChip-icon': { color: 'inherit' },
+  },
+  '& .MuiChip-filled.MuiChip-colorDefault': {
+    color: bar.text,
+    bgcolor: bar.hover,
+    '& .MuiChip-avatar': { color: bar.text },
+    '&:hover': { bgcolor: bar.border },
+  },
+  '& .MuiChip-filled.MuiChip-colorSecondary': {
+    color: bar.bg,
+    bgcolor: bar.secondary,
+    '& .MuiChip-avatar': { color: bar.bg },
+    '&:hover': { bgcolor: bar.secondary },
+  },
+});
+
+// Título de la historia activa, al centro de la barra; al pulsarlo se cambia de historia
+function ActiveStoryTitle({ story, onClick }) {
+  return (
+    <Tooltip title="Cambiar de historia">
+      <ButtonBase
+        onClick={onClick}
+        aria-label={story ? `Historia activa: ${story.title}. Cambiar de historia` : 'Seleccionar historia'}
+        sx={{
+          justifySelf: 'center',
+          display: 'flex',
+          alignItems: 'center',
+          gap: 0.6,
+          minWidth: 0,
+          maxWidth: { xs: '100%', md: '30vw', lg: 520 },
+          px: 1.5,
+          py: 0.5,
+          borderRadius: 1.5,
+          fontFamily: 'inherit',
+          '&:hover': { bgcolor: (t) => t.palette.custom.topbar?.hover || t.palette.action.hover },
+          '&.Mui-focusVisible': { outline: '2px solid currentColor' },
+        }}
+      >
+        <Typography
+          component="span"
+          noWrap
+          sx={{ display: 'block', minWidth: 0, fontSize: { xs: '0.95rem', sm: '1.15rem' }, fontWeight: 700, lineHeight: 1.4 }}
+        >
+          {story ? story.title : 'Seleccionar historia'}
+        </Typography>
+
+        <ExpandMoreIcon sx={{ fontSize: 18, flexShrink: 0, opacity: 0.65 }} />
+      </ButtonBase>
+    </Tooltip>
+  );
+}
+
+function Navbar({ activeStory, onOpenStorySelector, onShowStoryGuide }) {
   const router = useRouter();
+  const { topbar } = useTheme().palette.custom;
   const { activeView, setActiveView } = useWorkspaceView();
-  const { activeThemeKey, setThemeKey, themes } = useLoreTheme();
   const { user, profile, isSuperAdmin, signOut } = useAuth();
 
-  const [themeAnchorEl, setThemeAnchorEl] = useState(null);
   const [userAnchorEl, setUserAnchorEl] = useState(null);
   const [mobileMenuAnchorEl, setMobileMenuAnchorEl] = useState(null);
-
-  const handleOpenThemeMenu = (event) => setThemeAnchorEl(event.currentTarget);
-  const handleCloseThemeMenu = () => setThemeAnchorEl(null);
+  // `null` hasta la primera apertura; así el menú no se descarga si nunca se usa
+  const [preferencesOpen, setPreferencesOpen] = useState(null);
+  const handleOpenPreferences = () => {
+    setUserAnchorEl(null);
+    setMobileMenuAnchorEl(null);
+    setPreferencesOpen(true);
+  };
 
   const handleOpenUserMenu = (event) => setUserAnchorEl(event.currentTarget);
   const handleCloseUserMenu = () => setUserAnchorEl(null);
 
   const handleOpenMobileMenu = (event) => setMobileMenuAnchorEl(event.currentTarget);
   const handleCloseMobileMenu = () => setMobileMenuAnchorEl(null);
-
-  const handleSelectTheme = (key) => {
-    setThemeKey(key);
-    handleCloseThemeMenu();
-  };
 
   const handleSignOut = async () => {
     handleCloseUserMenu();
@@ -66,6 +146,11 @@ function Navbar({ activeStory, onOpenStorySelector }) {
   };
 
   const isAdminPage = router.pathname.startsWith('/admin');
+  const isDynamicsPage = router.pathname === '/dinamicas';
+  const handleOpenDynamics = () => {
+    rememberOrigin(); // para el botón «Volver» del módulo
+    router.push('/dinamicas');
+  };
 
   return (
     <AppBar
@@ -73,100 +158,95 @@ function Navbar({ activeStory, onOpenStorySelector }) {
       elevation={0}
       sx={{
         // Más oscuro que el sidebar para jerarquizar la barra superior
-        bgcolor: (t) => darken(t.palette.custom.sidebar, t.palette.mode === 'dark' ? 0.3 : 0.07),
-        color: 'text.primary',
+        bgcolor: topbar ? topbar.bg : (t) => darken(t.palette.custom.sidebar, t.palette.mode === 'dark' ? 0.3 : 0.07),
+        color: topbar ? topbar.text : 'text.primary',
         // Borde inferior un tono más oscuro + sombra suave para asentar la barra sobre el resto
         borderBottom: '1px solid',
-        borderColor: (t) => darken(t.palette.custom.sidebar, t.palette.mode === 'dark' ? 0.5 : 0.2),
+        borderColor: topbar ? topbar.bg : (t) => darken(t.palette.custom.sidebar, t.palette.mode === 'dark' ? 0.5 : 0.2),
         boxShadow: '0 2px 6px rgba(0,0,0,0.08)',
         zIndex: (theme) => theme.zIndex.drawer + 1,
+        ...(topbar && darkBarSx(topbar)),
       }}
     >
-      <Toolbar variant="dense" sx={{ minHeight: 52, px: { xs: 1, sm: 2 }, display: 'flex', gap: { xs: 1, sm: 1.5 } }}>
-        {/* Brand */}
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 1.2,
-            cursor: 'pointer',
-            userSelect: 'none',
-            flexShrink: 0,
-          }}
-          onClick={() => router.push('/dashboard')}
-        >
+      <Toolbar
+        variant="dense"
+        sx={{
+          minHeight: 52,
+          px: { xs: 1, sm: 2 },
+          display: 'grid',
+          // En escritorio las columnas laterales miden lo mismo: la historia queda en el centro real
+          gridTemplateColumns: { xs: 'auto minmax(0, 1fr) auto', md: 'minmax(max-content, 1fr) auto minmax(max-content, 1fr)' },
+          alignItems: 'center',
+          columnGap: { xs: 1, sm: 1.5 },
+        }}
+      >
+        <Box sx={{ justifySelf: 'start', display: 'flex', alignItems: 'center', gap: { xs: 1, sm: 1.5 }, minWidth: 0 }}>
+          {/* Brand */}
           <Box
             sx={{
               display: 'flex',
               alignItems: 'center',
-              justifyContent: 'center',
-              width: 32,
-              height: 32,
-              borderRadius: 1.5,
-              bgcolor: 'primary.main',
-              color: 'primary.contrastText',
+              gap: 1.2,
+              cursor: 'pointer',
+              userSelect: 'none',
+              flexShrink: 0,
             }}
+            onClick={() => router.push('/dashboard')}
           >
-            <AutoStoriesIcon fontSize="small" />
-          </Box>
-          <Typography
-            variant="subtitle1"
-            sx={{
-              fontWeight: 700,
-              letterSpacing: '-0.01em',
-              display: { xs: 'none', sm: 'block' },
-            }}
-          >
-            Lorebook Studio
-          </Typography>
-        </Box>
-
-        <Divider orientation="vertical" flexItem sx={{ my: 1, display: { xs: 'none', sm: 'block' } }} />
-
-        {/* Story / Universe Context Button */}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0, flexShrink: 1 }}>
-          <CustomButton
-            variant="outlined"
-            color="primary"
-            size="small"
-            startIcon={<LayersIcon fontSize="small" />}
-            onClick={onOpenStorySelector}
-            sx={{
-              py: 0.5,
-              px: { xs: 1, sm: 1.5 },
-              bgcolor: 'background.subtle',
-              borderColor: 'divider',
-              color: 'text.primary',
-              maxWidth: { xs: 135, sm: 220, md: 320 },
-              minWidth: 0,
-            }}
-          >
-            <Typography variant="body2" noWrap sx={{ fontWeight: 600, fontSize: { xs: '0.8rem', sm: '0.875rem' } }}>
-              {activeStory ? activeStory.title : 'Seleccionar'}
-            </Typography>
-          </CustomButton>
-
-          {activeStory?.universe && (
-            <Chip
-              size="small"
-              icon={<LayersIcon fontSize="inherit" />}
-              label={`Universo: ${activeStory.universe.title}`}
-              variant="outlined"
+            <BrandMark size={32} />
+            <Typography
+              variant="subtitle1"
               sx={{
-                fontSize: '0.75rem',
-                height: 24,
-                borderColor: 'primary.light',
-                color: 'primary.main',
-                display: { xs: 'none', md: 'flex' },
+                fontWeight: 700,
+                letterSpacing: '-0.01em',
+                display: { xs: 'none', sm: 'block' },
               }}
-            />
+            >
+              <BrandName />
+            </Typography>
+          </Box>
+
+          {/* Universe Context */}
+          {activeStory?.universe && (
+            <>
+              <Divider orientation="vertical" sx={{ height: 36, display: { xs: 'none', md: 'block' } }} />
+              <Chip
+                size="small"
+                icon={<LayersIcon fontSize="inherit" />}
+                label={`Universo: ${activeStory.universe.title}`}
+                variant="outlined"
+                sx={{
+                  fontSize: '0.75rem',
+                  height: 24,
+                  maxWidth: { md: 200, lg: 280 },
+                  borderColor: 'primary.light',
+                  color: 'primary.main',
+                  display: { xs: 'none', md: 'flex' },
+                }}
+              />
+            </>
           )}
         </Box>
 
-        <Box sx={{ flexGrow: 1 }} />
+        <ActiveStoryTitle story={activeStory} onClick={onOpenStorySelector} />
 
         {/* Desktop Action Controls (sm and up) */}
-        <Box sx={{ display: { xs: 'none', sm: 'flex' }, alignItems: 'center', gap: 1, flexShrink: 0 }}>
+        <Box sx={{ justifySelf: 'end', display: { xs: 'none', sm: 'flex' }, alignItems: 'center', gap: 1 }}>
+          {/* Módulo de dinámicas; el nombre se muestra cuando hay ancho de sobra */}
+          <Tooltip title="Dinámicas creativas con tu historia">
+            <CustomButton
+              variant={isDynamicsPage ? 'contained' : 'outlined'}
+              color="secondary"
+              size="small"
+              aria-label="Dinámicas"
+              startIcon={<ExtensionOutlinedIcon fontSize="small" />}
+              onClick={handleOpenDynamics}
+              sx={{ py: 0.5, px: { xs: 1, lg: 1.5 }, minWidth: 0, '& .MuiButton-startIcon': { ml: 0, mr: { xs: 0, lg: 0.8 } } }}
+            >
+              <Box component="span" sx={{ display: { xs: 'none', lg: 'inline' } }}>Dinámicas</Box>
+            </CustomButton>
+          </Tooltip>
+
           {/* Admin Switcher */}
           {isSuperAdmin && (
             <Tooltip title={isAdminPage ? 'Ir al Lienzo' : 'Panel de Administración (SuperAdmin)'}>
@@ -200,10 +280,12 @@ function Navbar({ activeStory, onOpenStorySelector }) {
             </IconButton>
           </Tooltip>
 
-          <Tooltip title="Cambiar Paleta de Color Mate">
+          <Tooltip title="Preferencias">
             <IconButton
-              onClick={handleOpenThemeMenu}
+              onClick={handleOpenPreferences}
               size="small"
+              aria-label="Preferencias"
+              aria-haspopup="dialog"
               sx={{
                 border: 1,
                 borderColor: 'divider',
@@ -211,7 +293,7 @@ function Navbar({ activeStory, onOpenStorySelector }) {
                 p: 0.8,
               }}
             >
-              <PaletteIcon fontSize="small" color="action" />
+              <SettingsOutlinedIcon fontSize="small" color="action" />
             </IconButton>
           </Tooltip>
 
@@ -232,21 +314,7 @@ function Navbar({ activeStory, onOpenStorySelector }) {
         </Box>
 
         {/* Mobile Action Controls (xs only) */}
-        <Box sx={{ display: { xs: 'flex', sm: 'none' }, alignItems: 'center', gap: 0.6, flexShrink: 0 }}>
-          {/* Quick Palette button */}
-          <IconAction label="Cambiar tema"
-            onClick={handleOpenThemeMenu}
-            size="small"
-            sx={{
-              border: 1,
-              borderColor: 'divider',
-              borderRadius: 1.5,
-              p: 0.6,
-            }}
-          >
-            <PaletteIcon fontSize="small" color="action" />
-          </IconAction>
-
+        <Box sx={{ justifySelf: 'end', display: { xs: 'flex', sm: 'none' }, alignItems: 'center', gap: 0.6 }}>
           {/* Mobile Menu Dropdown */}
           <IconAction label="Abrir menú de navegación"
             onClick={handleOpenMobileMenu}
@@ -307,6 +375,13 @@ function Navbar({ activeStory, onOpenStorySelector }) {
             </MenuItem>
           )}
 
+          <MenuItem onClick={() => { handleCloseMobileMenu(); handleOpenDynamics(); }} selected={isDynamicsPage}>
+            <ListItemIcon>
+              <ExtensionOutlinedIcon fontSize="small" color={isDynamicsPage ? 'primary' : 'inherit'} />
+            </ListItemIcon>
+            <ListItemText primary="Dinámicas" />
+          </MenuItem>
+
           <MenuItem onClick={() => { handleCloseMobileMenu(); router.push('/help'); }} selected={router.pathname === '/help'}>
             <ListItemIcon>
               <HelpOutlineIcon fontSize="small" color={router.pathname === '/help' ? 'primary' : 'inherit'} />
@@ -325,63 +400,19 @@ function Navbar({ activeStory, onOpenStorySelector }) {
 
           <Divider sx={{ my: 0.5 }} />
 
+          <MenuItem onClick={handleOpenPreferences}>
+            <ListItemIcon>
+              <SettingsOutlinedIcon fontSize="small" />
+            </ListItemIcon>
+            <ListItemText primary="Preferencias" />
+          </MenuItem>
+
           <MenuItem onClick={handleSignOut} sx={{ color: 'error.main' }}>
             <ListItemIcon sx={{ color: 'inherit' }}>
               <LogoutIcon fontSize="small" />
             </ListItemIcon>
             <ListItemText primary="Cerrar Sesión" />
           </MenuItem>
-        </Menu>
-
-        {/* Theme Selector Menu */}
-        <Menu
-          anchorEl={themeAnchorEl}
-          open={Boolean(themeAnchorEl)}
-          onClose={handleCloseThemeMenu}
-          transformOrigin={{ horizontal: 'right', vertical: 'top' }}
-          anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
-          PaperProps={{
-            sx: { minWidth: 220, borderRadius: 2, p: 0.5 },
-          }}
-        >
-          <Typography
-            variant="caption"
-            color="text.secondary"
-            sx={{ px: 2, py: 1, display: 'block', fontWeight: 600, textTransform: 'uppercase' }}
-          >
-            Temas
-          </Typography>
-          <Divider sx={{ my: 0.5 }} />
-          {Object.values(themes).map((t) => {
-            const isSelected = activeThemeKey === t.id;
-            return (
-              <MenuItem
-                key={t.id}
-                onClick={() => handleSelectTheme(t.id)}
-                selected={isSelected}
-                sx={{ borderRadius: 1, my: 0.3 }}
-              >
-                <Box
-                  sx={{
-                    width: 14,
-                    height: 14,
-                    borderRadius: '50%',
-                    bgcolor: t.palette.primary.main,
-                    border: '2px solid',
-                    borderColor: t.palette.background.canvas,
-                    mr: 1.5,
-                  }}
-                />
-                <ListItemText
-                  primary={t.name}
-                  secondary={t.mode === 'dark' ? 'Modo Oscuro' : 'Modo Claro'}
-                  primaryTypographyProps={{ variant: 'body2', fontWeight: isSelected ? 600 : 400 }}
-                  secondaryTypographyProps={{ variant: 'caption', fontSize: '0.7rem' }}
-                />
-                {isSelected && <CheckIcon fontSize="small" color="primary" />}
-              </MenuItem>
-            );
-          })}
         </Menu>
 
         {/* Desktop User Profile Menu */}
@@ -404,6 +435,12 @@ function Navbar({ activeStory, onOpenStorySelector }) {
             </Typography>
           </Box>
           <Divider sx={{ my: 0.5 }} />
+          <MenuItem onClick={handleOpenPreferences}>
+            <ListItemIcon>
+              <SettingsOutlinedIcon fontSize="small" />
+            </ListItemIcon>
+            <ListItemText primary="Preferencias" />
+          </MenuItem>
           {isSuperAdmin && (
             <MenuItem onClick={() => { handleCloseUserMenu(); router.push('/admin'); }}>
               <ListItemIcon>
@@ -419,6 +456,17 @@ function Navbar({ activeStory, onOpenStorySelector }) {
             <ListItemText primary="Cerrar Sesión" />
           </MenuItem>
         </Menu>
+
+        {preferencesOpen !== null && (
+          <PreferencesModal
+            open={preferencesOpen}
+            onClose={() => setPreferencesOpen(false)}
+            onShowStoryGuide={onShowStoryGuide && (() => {
+              setPreferencesOpen(false);
+              onShowStoryGuide();
+            })}
+          />
+        )}
       </Toolbar>
     </AppBar>
   );

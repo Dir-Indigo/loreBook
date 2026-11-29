@@ -23,12 +23,26 @@ const ManuscriptWorkspaceView = dynamic(() => import('./views/ManuscriptWorkspac
  * Integra el nuevo WorkspaceNavbar dedicado de 2 pisos sobre el área de trabajo / lienzo.
  */
 export default function WorkspaceContainer({ onOpenStorySelector }) {
-  const { activeView } = useWorkspaceView();
+  const { activeView, views } = useWorkspaceView();
 
   // Vistas ya visitadas: se mantienen montadas (keep-alive) para conservar zoom/pan y evitar re-fetches
   const visitedRef = useRef(new Set());
   visitedRef.current.add(activeView);
   const visited = visitedRef.current;
+
+  // Transición: al cargar la historia la vista sube; al cambiar de pestaña entra desde el lado correspondiente.
+  // La animación CSS se repite sola cuando una vista pasa de display:none a visible.
+  const transitionRef = useRef({ view: activeView, name: 'rise-in' });
+  if (transitionRef.current.view !== activeView) {
+    const order = views.map((view) => view.id);
+    const forward = order.indexOf(activeView) > order.indexOf(transitionRef.current.view);
+    transitionRef.current = { view: activeView, name: forward ? 'view-from-right' : 'view-from-left' };
+  }
+  const viewEnterSx = {
+    animation: `${transitionRef.current.name} 420ms cubic-bezier(0.22, 1, 0.36, 1)`,
+    // El contenido que llega después (descarga de la vista) aparece con un fundido
+    '& > *': { animation: 'soft-fade-in 320ms ease-out' },
+  };
 
   return (
     <Box
@@ -44,7 +58,9 @@ export default function WorkspaceContainer({ onOpenStorySelector }) {
       }}
     >
       {/* ─── Navbar Dedicado a la Pizarra (Piso 1: Tabs & CTA | Piso 2: Sub-toolbar Contextual) ─── */}
-      <WorkspaceNavbar />
+      <Box sx={{ flexShrink: 0, minWidth: 0, position: 'relative', zIndex: 4, animation: 'drop-in 380ms ease-out' }}>
+        <WorkspaceNavbar />
+      </Box>
 
       {/* ─── Área de Lienzo / Vistas Keep-Alive ─────────────────────── */}
       <Box
@@ -67,6 +83,7 @@ export default function WorkspaceContainer({ onOpenStorySelector }) {
           width: '100%',
           minWidth: 0,
           position: 'relative',
+          ...viewEnterSx,
         }}
       >
         {visited.has(WORKSPACE_VIEW_KEYS.EVENTS) && <EventsWorkspaceView onOpenStorySelector={onOpenStorySelector} />}
@@ -82,6 +99,7 @@ export default function WorkspaceContainer({ onOpenStorySelector }) {
           overflowY: 'auto',
           minWidth: 0,
           flexDirection: 'column',
+          ...viewEnterSx,
         }}
       >
         {visited.has(WORKSPACE_VIEW_KEYS.CHARACTERS) && <CharactersWorkspaceView />}
@@ -97,6 +115,7 @@ export default function WorkspaceContainer({ onOpenStorySelector }) {
           overflowY: 'auto',
           minWidth: 0,
           flexDirection: 'column',
+          ...viewEnterSx,
         }}
       >
         {visited.has(WORKSPACE_VIEW_KEYS.IDEAS) && <IdeasWorkspaceView />}
@@ -111,6 +130,7 @@ export default function WorkspaceContainer({ onOpenStorySelector }) {
           width: '100%',
           minWidth: 0,
           position: 'relative',
+          ...viewEnterSx,
         }}
       >
         {visited.has(WORKSPACE_VIEW_KEYS.MANUSCRIPT) && <ManuscriptWorkspaceView />}

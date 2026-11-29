@@ -25,7 +25,7 @@ import AccountTreeOutlinedIcon from '@mui/icons-material/AccountTreeOutlined';
 import FlareIcon from '@mui/icons-material/Flare';
 import PostAddOutlinedIcon from '@mui/icons-material/PostAddOutlined';
 import IconAction from '../common/IconAction';
-import { DEFAULT_ENTITY_COLOR } from '../../constants/constants';
+import { APP_CONFIG, DEFAULT_ENTITY_COLOR, normalizeImportance } from '../../constants/constants';
 
 const BOARD_COLORS = [
   '#8c6d53', '#6d7a8c', '#5a8c6d', '#8c5a6d',
@@ -111,8 +111,25 @@ export default function BoardTreeItem({
   onChangeColor,
   onOpenCreateEventForBoard,
   onOpenEditEvent,
+  onRenameEvent,
   onDeleteEvent,
 }) {
+  // Renombrado de un evento en su propia fila: { id, title }
+  const [eventDraft, setEventDraft] = useState(null);
+  const eventDraftRef = useRef(null);
+  const updateEventDraft = (draft) => {
+    eventDraftRef.current = draft;
+    setEventDraft(draft);
+  };
+  // La referencia evita que, tras cancelar con Escape, la pérdida de foco guarde igualmente
+  const finishEventRename = (ev, save) => {
+    const draft = eventDraftRef.current;
+    if (!draft || draft.id !== ev.id) return;
+    updateEventDraft(null);
+    const title = draft.title.trim();
+    if (save && title && title !== ev.title) onRenameEvent && onRenameEvent(ev.id, title);
+  };
+
   const [open, setOpen] = useState(true);
   const [menuAnchor, setMenuAnchor] = useState(null);
   const [editingName, setEditingName] = useState(false);
@@ -439,6 +456,7 @@ export default function BoardTreeItem({
               onChangeColor={onChangeColor}
               onOpenCreateEventForBoard={onOpenCreateEventForBoard}
               onOpenEditEvent={onOpenEditEvent}
+              onRenameEvent={onRenameEvent}
               onDeleteEvent={onDeleteEvent}
             />
           ))}
@@ -448,6 +466,7 @@ export default function BoardTreeItem({
         {boardEvents.map((ev) => (
           <Box
             key={ev.id}
+            // Clic: muestra la ficha del evento en el panel. El lápiz renombra aquí mismo
             onClick={() => {
               if (activeBoardId !== board.id) {
                 onSelect && onSelect(board);
@@ -496,22 +515,46 @@ export default function BoardTreeItem({
               #{eventOrderMap.get(ev.id) ?? Math.round(Number(ev.order_index) || 1)}
             </Typography>
 
-            {/* Event Title */}
-            <Typography
-              noWrap
-              sx={{
-                flexGrow: 1,
-                fontSize: '0.78rem',
-                fontWeight: 500,
-                color: 'text.secondary',
-                lineHeight: 1.25,
-              }}
-            >
-              {ev.title}
-            </Typography>
+            {/* Event Title (or Inline Renaming) */}
+            {eventDraft?.id === ev.id ? (
+              <TextField
+                autoFocus
+                value={eventDraft.title}
+                onChange={(e) => updateEventDraft({ id: ev.id, title: e.target.value })}
+                onFocus={(e) => e.target.select()}
+                onBlur={() => finishEventRename(ev, true)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') finishEventRename(ev, true);
+                  if (e.key === 'Escape') finishEventRename(ev, false);
+                  e.stopPropagation();
+                }}
+                onClick={(e) => e.stopPropagation()}
+                size="small"
+                variant="standard"
+                sx={{ flexGrow: 1 }}
+                inputProps={{
+                  'aria-label': 'Nombre del evento',
+                  maxLength: APP_CONFIG.EVENT_TITLE_MAX_LENGTH,
+                  style: { fontSize: '0.78rem', fontWeight: 600, padding: '1px 0' },
+                }}
+              />
+            ) : (
+              <Typography
+                noWrap
+                sx={{
+                  flexGrow: 1,
+                  fontSize: '0.78rem',
+                  fontWeight: 500,
+                  color: 'text.secondary',
+                  lineHeight: 1.25,
+                }}
+              >
+                {ev.title}
+              </Typography>
+            )}
 
             {/* Legendary / Major Event Icon */}
-            {ev.importance_level === 'legendary' && (
+            {normalizeImportance(ev.importance_level) === 'high' && (
               <FlareIcon sx={{ fontSize: 13, color: 'secondary.main', flexShrink: 0 }} />
             )}
 
@@ -533,38 +576,38 @@ export default function BoardTreeItem({
             )}
 
             {/* Hover Actions for Event */}
-            <Box
-              className="ev-actions"
-              sx={{ display: 'flex', opacity: 0, transition: 'opacity 0.15s', flexShrink: 0 }}
-            >
-              <Tooltip title="Editar evento">
-                <IconButton
-                  size="small"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    if (activeBoardId !== board.id) {
-                      onSelect && onSelect(board);
-                    }
-                    onOpenEditEvent && onOpenEditEvent(ev);
-                  }}
-                  sx={{ p: 0.2, color: 'text.secondary', '&:hover': { color: 'primary.main' } }}
-                >
-                  <EditOutlinedIcon sx={{ fontSize: 13 }} />
-                </IconButton>
-              </Tooltip>
-              <Tooltip title="Eliminar evento">
-                <IconButton
-                  size="small"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onDeleteEvent && onDeleteEvent(ev.id);
-                  }}
-                  sx={{ p: 0.2, color: 'text.secondary', '&:hover': { color: 'error.main' } }}
-                >
-                  <DeleteOutlineIcon sx={{ fontSize: 13 }} />
-                </IconButton>
-              </Tooltip>
-            </Box>
+            {eventDraft?.id !== ev.id && (
+              <Box
+                className="ev-actions"
+                sx={{ display: 'flex', opacity: 0, transition: 'opacity 0.15s', flexShrink: 0 }}
+              >
+                <Tooltip title="Renombrar evento">
+                  <IconButton
+                    size="small"
+                    aria-label="Renombrar evento"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      updateEventDraft({ id: ev.id, title: ev.title || '' });
+                    }}
+                    sx={{ p: 0.2, color: 'text.secondary', '&:hover': { color: 'primary.main' } }}
+                  >
+                    <EditOutlinedIcon sx={{ fontSize: 13 }} />
+                  </IconButton>
+                </Tooltip>
+                <Tooltip title="Eliminar evento">
+                  <IconButton
+                    size="small"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onDeleteEvent && onDeleteEvent(ev.id);
+                    }}
+                    sx={{ p: 0.2, color: 'text.secondary', '&:hover': { color: 'error.main' } }}
+                  >
+                    <DeleteOutlineIcon sx={{ fontSize: 13 }} />
+                  </IconButton>
+                </Tooltip>
+              </Box>
+            )}
           </Box>
         ))}
       </Collapse>

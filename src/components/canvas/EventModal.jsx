@@ -1,11 +1,10 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Box,
   Typography,
   TextField,
   MenuItem,
-  Checkbox,
-  ListItemText,
   OutlinedInput,
   Select,
   InputLabel,
@@ -14,27 +13,30 @@ import {
   Avatar,
   FormControlLabel,
   Switch,
-  Grid,
-  Button,
-  Collapse,
   Divider,
   Tooltip,
   IconButton,
   Menu,
   Badge,
+  ButtonBase,
+  Collapse,
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import EventIcon from '@mui/icons-material/Event';
 import BookmarkBorderIcon from '@mui/icons-material/BookmarkBorder';
-import TuneIcon from '@mui/icons-material/Tune';
-import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
-import CustomModal from '../common/CustomModal';
+import EventPanelFrame from './EventPanelFrame';
+import EventColorSelector from './EventColorSelector';
 import CustomButton from '../common/CustomButton';
-import { APP_CONFIG, EVENT_IMPORTANCE } from '../../constants/constants';
+import CharacterPicker from '../characters/CharacterPicker';
+import { APP_CONFIG, EVENT_IMPORTANCE, normalizeImportance } from '../../constants/constants';
+import { characterAvatarSx } from '../../constants/characterAvatarStyles';
 import { useLoreTheme } from '../../context/ThemeContext';
+import { useWorkspaceView } from '../../context/WorkspaceViewContext';
+import { useConfirm } from '../../context/FeedbackContext';
 import { useEventOrder } from '../../hooks/useEventOrder';
 
 // ─── Swipe Hook ───────────────────────────────────────────────────────────────
@@ -108,7 +110,7 @@ function HeaderConnectionNav({ connectedEvents, computedOrderMap, allEvents, onN
         alignItems: 'center',
         borderRadius: 2,
         p: '2px',
-        bgcolor: (theme) => alpha(theme.palette.text.primary, 0.04),
+        bgcolor: 'background.paper',
         border: 1,
         borderColor: 'divider',
       }}
@@ -501,6 +503,22 @@ function SlideContainer({ children, slideKey, direction = 'next' }) {
   );
 }
 
+// Valores del formulario a partir de un evento (o vacíos para uno nuevo)
+const formValuesFrom = (source, fallbackColor) => ({
+  title: source?.title || '',
+  summary: source?.summary || '',
+  details: source?.details || '',
+  importanceLevel: normalizeImportance(source?.importance_level),
+  colorTag: source?.color_tag || fallbackColor,
+  characterIds: (source?.event_characters?.map((ec) => ec.character?.id || ec.character_id) || []).filter(Boolean),
+});
+
+const sameValue = (a, b) => (Array.isArray(a) ? a.join('|') === (b || []).join('|') : a === b);
+
+/**
+ * Formulario para crear o editar un evento. Se monta en `portalTarget` (el panel de detalles);
+ * el borrador se conserva aunque el panel se cierre o cambie de vista.
+ */
 export default function EventModal({
   open,
   onClose,
@@ -512,7 +530,11 @@ export default function EventModal({
   onSave,
   onNavigateToEvent,
   loading = false,
+  portalTarget = null,
+  onDirtyChange,
+  boardName = '',
 }) {
+  const confirm = useConfirm();
   const { currentThemeConfig } = useLoreTheme();
   const tagColorPalette = currentThemeConfig.palette.tagColors || [
     '#8c6d53',
@@ -523,17 +545,21 @@ export default function EventModal({
     '#4e342e',
   ];
 
+  // Color con el que nacen los eventos nuevos: el elegido en preferencias o el primero del tema
+  const { defaultEventColor, setDefaultEventColor } = useWorkspaceView();
+  const newEventColor = defaultEventColor || tagColorPalette[0];
+
   const [title, setTitle] = useState('');
   const [summary, setSummary] = useState('');
   const [details, setDetails] = useState('');
   const [orderIndex, setOrderIndex] = useState(nextOrderIndex);
   const [importanceLevel, setImportanceLevel] = useState('medium');
-  const [colorTag, setColorTag] = useState(tagColorPalette[0]);
+  const [colorTag, setColorTag] = useState(newEventColor);
   const [selectedCharacterIds, setSelectedCharacterIds] = useState([]);
+  const [characterPickerAnchor, setCharacterPickerAnchor] = useState(null);
+  const characterFieldRef = useRef(null);
   const [createBackup, setCreateBackup] = useState(true);
-  const [backupNote, setBackupNote] = useState('');
-
-  // Progressive disclosure toggle
+  // Notas extras y versión anterior quedan plegadas hasta que se pidan
   const [showAdvanced, setShowAdvanced] = useState(false);
 
   // Navigation slide tracking
@@ -570,33 +596,70 @@ export default function EventModal({
     return result;
   }, [event, allEvents, eventConnections]);
 
-  const handleNavigate = useCallback((targetEvent, direction) => {
+  // ─── Sincronía con el evento y cambios sin guardar ───
+  const currentValues = { title, summary, details, importanceLevel, colorTag, characterIds: selectedCharacterIds };
+  const currentValuesRef = useRef(currentValues);
+  currentValuesRef.current = currentValues;
+  const baselineRef = useRef({ id: null, values: null });
+  const setters = {
+    title: setTitle,
+    summary: setSummary,
+    details: setDetails,
+    importanceLevel: setImportanceLevel,
+    colorTag: setColorTag,
+    characterIds: setSelectedCharacterIds,
+  };
+
+  useEffect(() => {
+    // Un evento existente sin color conserva el criterio anterior; solo los nuevos usan la preferencia
+    const next = formValuesFrom(event, event ? tagColorPalette[0] : newEventColor);
+    const id = event?.id || null;
+    const baseline = baselineRef.current;
+    if (id && baseline.values && baseline.id === id) {
+      // El mismo evento cambió fuera del panel (carta del lienzo o carga del detalle):
+      // se actualizan solo los campos que aquí no se han tocado
+      Object.keys(next).forEach((key) => {
+        if (sameValue(currentValuesRef.current[key], baseline.values[key])) setters[key](next[key]);
+      });
+    } else {
+      Object.keys(next).forEach((key) => setters[key](next[key]));
+      setCreateBackup(Boolean(event));
+      setShowAdvanced(false);
+    }
+    setOrderIndex(event?.order_index ?? nextOrderIndex);
+    baselineRef.current = { id, values: next };
+    // Solo se vuelve a cargar si cambia el evento: crear otros en el lienzo no debe borrar el borrador
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [event]);
+
+  const baselineValues = baselineRef.current.values;
+  const isDirty = Boolean(open && baselineValues)
+    && Object.keys(baselineValues).some((key) => !sameValue(currentValues[key], baselineValues[key]));
+
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+  }, [isDirty, onDirtyChange]);
+
+  const handleNavigate = useCallback(async (targetEvent, direction) => {
     if (!targetEvent) return;
+    if (isDirty) {
+      const accepted = await confirm({
+        title: 'Descartar cambios',
+        description: 'La escena abierta tiene cambios sin guardar.',
+        confirmText: 'Descartar',
+        cancelText: 'Seguir editando',
+        tone: 'danger',
+      });
+      if (!accepted) return;
+    }
     const dir = direction === 'next' ? 'next' : 'prev';
     setSlideDirection(dir);
     setSlideKey(`${targetEvent.id}-${Date.now()}`);
 
-    // Update form state immediately so the new event is already rendered inside the sliding container!
-    setTitle(targetEvent.title || '');
-    setSummary(targetEvent.summary || '');
-    setDetails(targetEvent.details || '');
-    setOrderIndex(targetEvent.order_index ?? nextOrderIndex);
-    setImportanceLevel(targetEvent.importance_level || 'medium');
-    setColorTag(targetEvent.color_tag || tagColorPalette[0]);
-    const charIds = targetEvent.event_characters?.map(
-      (ec) => ec.character?.id || ec.character_id
-    ) || [];
-    setSelectedCharacterIds(charIds.filter(Boolean));
-    setCreateBackup(true);
-    setBackupNote('');
-    if (charIds.length > 0 || targetEvent.details) {
-      setShowAdvanced(true);
-    }
-
     if (onNavigateToEvent) {
       onNavigateToEvent(targetEvent);
     }
-  }, [onNavigateToEvent, nextOrderIndex, tagColorPalette]);
+  }, [isDirty, confirm, onNavigateToEvent]);
 
   const firstNext = connectedEvents.find((c) => c.direction === 'next')?.event;
   const firstPrev = connectedEvents.find((c) => c.direction === 'prev')?.event;
@@ -606,42 +669,6 @@ export default function EventModal({
     onSwipeLeft: firstNext ? () => handleNavigate(firstNext, 'next') : undefined,
     onSwipeRight: firstPrev ? () => handleNavigate(firstPrev, 'prev') : undefined,
   });
-
-  useEffect(() => {
-    if (event) {
-      setTitle(event.title || '');
-      setSummary(event.summary || '');
-      setDetails(event.details || '');
-      setOrderIndex(event.order_index ?? nextOrderIndex);
-      setImportanceLevel(event.importance_level || 'medium');
-      setColorTag(event.color_tag || tagColorPalette[0]);
-      
-      const charIds = event.event_characters?.map(
-        (ec) => ec.character?.id || ec.character_id
-      ) || [];
-      setSelectedCharacterIds(charIds.filter(Boolean));
-      setCreateBackup(true);
-      setBackupNote('');
-
-      // If event already has deep details or assigned characters, open advanced by default
-      if (charIds.length > 0 || event.details) {
-        setShowAdvanced(true);
-      } else {
-        setShowAdvanced(false);
-      }
-    } else {
-      setTitle('');
-      setSummary('');
-      setDetails('');
-      setOrderIndex(nextOrderIndex);
-      setImportanceLevel('medium');
-      setColorTag(tagColorPalette[0]);
-      setSelectedCharacterIds([]);
-      setCreateBackup(false);
-      setBackupNote('');
-      setShowAdvanced(false);
-    }
-  }, [event, open, nextOrderIndex]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -657,66 +684,73 @@ export default function EventModal({
         color_tag: colorTag,
       },
       characterIds: selectedCharacterIds,
-      createBackup: Boolean(event && createBackup),
-      backupNote: backupNote.trim() || 'Copia previa a modificación',
+      // Sin cambios no se gasta una de las copias disponibles
+      createBackup: Boolean(event && createBackup && isDirty),
+      backupNote: 'Antes de editar',
     });
   };
 
-  const handleCharacterChange = (e) => {
-    const {
-      target: { value },
-    } = e;
-    setSelectedCharacterIds(typeof value === 'string' ? value.split(',') : value);
+  const toggleCharacter = (charId) => {
+    setSelectedCharacterIds((ids) => (ids.includes(charId) ? ids.filter((id) => id !== charId) : [...ids, charId]));
   };
 
   const isEditing = Boolean(event);
 
-  return (
-    <CustomModal
-      open={open}
-      onClose={onClose}
+  if (!open || !portalTarget) return null;
+
+  return createPortal(
+    <EventPanelFrame
       title={isEditing ? 'Editar Evento' : 'Nuevo Evento'}
-      subtitle={isEditing ? `Secuencia #${currentCalculatedNumber} en la línea temporal` : 'Estructura la secuencia narrativa'}
-      icon={
+      subtitle={isEditing ? `Secuencia #${currentCalculatedNumber} en la línea temporal` : (boardName ? `En el tablero «${boardName}»` : 'Estructura la secuencia narrativa')}
+      badge={(
         <Box
           sx={{
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            width: { xs: 32, sm: 38 },
-            height: { xs: 32, sm: 38 },
-            borderRadius: 2,
+            width: 34,
+            height: 34,
+            borderRadius: '9px',
             bgcolor: colorTag || 'primary.main',
             color: '#fff',
             flexShrink: 0,
-            fontSize: { xs: '0.88rem', sm: '1.05rem' },
+            fontSize: '0.9rem',
             fontWeight: 800,
-            boxShadow: (theme) => `0 2px 8px ${alpha(colorTag || theme.palette.primary.main, 0.4)}`,
             transition: 'background-color 0.2s ease',
           }}
         >
           {currentCalculatedNumber}
         </Box>
-      }
-      maxWidth="sm"
-      headerActions={
-        isEditing && connectedEvents.length > 0 ? (
+      )}
+      toolbar={isEditing && connectedEvents.length > 0 ? (
+        <Box sx={{ display: 'flex', justifyContent: 'center', px: 1.5, py: 0.8, borderBottom: 1, borderColor: 'divider', flexShrink: 0 }}>
           <HeaderConnectionNav
             connectedEvents={connectedEvents}
             computedOrderMap={computedOrderMap}
             allEvents={allEvents}
             onNavigate={handleNavigate}
           />
-        ) : null
-      }
+        </Box>
+      ) : null}
+      onBack={onClose}
+      onSubmit={handleSubmit}
+      bodyProps={{ onTouchStart: handleTouchStart, onTouchEnd: handleTouchEnd }}
+      footer={(
+        <>
+          <CustomButton variant="outlined" color="inherit" onClick={onClose} disabled={loading}>
+            Cancelar
+          </CustomButton>
+          <CustomButton type="submit" loading={loading}>
+            {isEditing ? 'Guardar Cambios' : 'Crear Evento'}
+          </CustomButton>
+        </>
+      )}
     >
-      <Box onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
-        <SlideContainer slideKey={slideKey} direction={slideDirection}>
-          <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            {/* ─── 1. TÍTULO DEL EVENTO (Input Principal Destacado) ─── */}
-            <Box>
-              <TextField
-                label="Título del Evento *"
+      <SlideContainer slideKey={slideKey} direction={slideDirection}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+          {/* ─── 1. TÍTULO DEL EVENTO (Input Principal Destacado) ─── */}
+          <TextField
+            label="Título del Evento *"
             placeholder="Ej: La emboscada en el muelle, La revelación del pacto..."
             value={title}
             onChange={(e) => setTitle(e.target.value.substring(0, APP_CONFIG.EVENT_TITLE_MAX_LENGTH))}
@@ -724,15 +758,13 @@ export default function EventModal({
             fullWidth
             autoFocus
             InputProps={{
-              sx: { fontSize: '1.05rem', fontWeight: 700, borderRadius: 2.5 },
+              sx: { fontSize: '1.05rem', fontWeight: 700, borderRadius: 2 },
             }}
             helperText={`${title.length}/${APP_CONFIG.EVENT_TITLE_MAX_LENGTH} caracteres`}
-              />
-            </Box>
+          />
 
-            {/* ─── 2. RELEVANCIA Y COLOR DISTINTIVO ─── */}
-            <Grid container spacing={2} alignItems="center">
-              <Grid item xs={12} sm={6}>
+          {/* ─── 2. RELEVANCIA Y COLOR DISTINTIVO ─── */}
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
             <TextField
               select
               label="Nivel de Relevancia"
@@ -748,201 +780,148 @@ export default function EventModal({
                 </MenuItem>
               ))}
             </TextField>
-          </Grid>
-
-          <Grid item xs={12} sm={6}>
-            <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
-              <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, fontSize: '0.72rem' }}>
-                Color:
-              </Typography>
-              {tagColorPalette.map((color) => {
-                const isSelected = colorTag === color;
-                return (
-                  <Box
-                    key={color}
-                    onClick={() => setColorTag(color)}
-                    sx={{
-                      width: 24,
-                      height: 24,
-                      borderRadius: '50%',
-                      bgcolor: color,
-                      cursor: 'pointer',
-                      border: isSelected ? '2.5px solid #222' : '1px solid rgba(0,0,0,0.15)',
-                      transform: isSelected ? 'scale(1.2)' : 'scale(1)',
-                      transition: 'transform 0.12s ease',
-                      '&:hover': { transform: 'scale(1.2)' },
-                    }}
-                  />
-                );
-              })}
-            </Box>
-              </Grid>
-            </Grid>
-
-            {/* ─── 3. RESUMEN BREVE DEL SUCESO (Básico) ─── */}
-            <TextField
-              label="Resumen Breve del Suceso"
-              placeholder="Síntesis de lo que ocurre en este hito de la historia…"
-              value={summary}
-              onChange={(e) => setSummary(e.target.value)}
-              multiline
-              fullWidth
-               InputProps={{
-                sx: { 
-                  borderRadius: 2, 
-                  fontSize: '0.88rem',
-                  '& textarea': {
-                    maxHeight: '14em', // ~6 líneas
-                    overflowY: 'auto !important'
-                  }
-                }
-              }}
+            <EventColorSelector
+              value={colorTag}
+              palette={tagColorPalette}
+              defaultColor={defaultEventColor}
+              onChange={setColorTag}
+              onSetDefault={setDefaultEventColor}
             />
+          </Box>
 
-            {/* ─── 4. TOGGLE MÁS OPCIONES (Colapsable) ─── */}
-            <Box sx={{ pt: 0.5 }}>
-          <Button
-            variant="text"
-            size="small"
-            onClick={() => setShowAdvanced(!showAdvanced)}
-            startIcon={showAdvanced ? <ExpandLessIcon /> : <TuneIcon />}
-            sx={{
-              textTransform: 'none',
-              fontWeight: 700,
-              fontSize: '0.82rem',
-              color: 'primary.main',
-              px: 1,
+          {/* ─── 3. RESUMEN BREVE DEL SUCESO (Básico) ─── */}
+          <TextField
+            label="Resumen Breve del Suceso"
+            placeholder="Síntesis de lo que ocurre en este hito de la historia…"
+            value={summary}
+            onChange={(e) => setSummary(e.target.value)}
+            multiline
+            minRows={4}
+            fullWidth
+            InputProps={{
+              sx: {
+                borderRadius: 2,
+                fontSize: '0.9rem',
+                '& textarea': {
+                  maxHeight: '16em',
+                  overflowY: 'auto !important',
+                },
+              },
             }}
-          >
-            {showAdvanced ? 'Ocultar opciones avanzadas' : 'Más opciones (Personajes, Lore profundo, Respaldo…)'}
-          </Button>
-            </Box>
+          />
 
-            <Collapse in={showAdvanced} timeout="auto" unmountOnExit>
-          <Box
-            sx={{
-              p: 2,
-              mt: 0.5,
-              borderRadius: 2.5,
-              bgcolor: 'background.subtle',
-              border: 1,
-              borderColor: 'divider',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 2,
-            }}
-          >
-            {/* Multi-select characters */}
-            <FormControl fullWidth size="small">
-              <InputLabel id="event-characters-label">Personajes Involucrados</InputLabel>
-              <Select
-                labelId="event-characters-label"
-                multiple
-                value={selectedCharacterIds}
-                onChange={handleCharacterChange}
-                input={<OutlinedInput label="Personajes Involucrados" sx={{ borderRadius: 2 }} />}
-                renderValue={(selected) => (
-                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                    {selected.map((charId) => {
-                      const char = characters.find((c) => c.id === charId);
-                      return (
-                        <Chip
-                          key={charId}
+          {/* Personajes: el campo abre el selector con buscador de las cartas de Tramas */}
+          <FormControl ref={characterFieldRef} fullWidth size="small">
+            <InputLabel id="event-characters-label">Personajes Involucrados</InputLabel>
+            <Select
+              labelId="event-characters-label"
+              multiple
+              open={false}
+              onOpen={() => setCharacterPickerAnchor(characterFieldRef.current)}
+              SelectDisplayProps={{ 'aria-haspopup': 'dialog' }}
+              value={selectedCharacterIds}
+              input={<OutlinedInput label="Personajes Involucrados" sx={{ borderRadius: 2 }} />}
+              renderValue={(selected) => (
+                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                  {selected.map((charId) => {
+                    const char = characters.find((c) => c.id === charId);
+                    return (
+                      <Chip
+                        key={charId}
+                        size="small"
+                        avatar={<Avatar src={char?.avatar_url} sx={{ bgcolor: char?.color_tag, ...characterAvatarSx(char?.color_tag, 1) }}>{char?.name?.charAt(0)}</Avatar>}
+                        label={char ? char.name : charId}
+                        sx={{ height: 24, fontSize: '0.74rem', fontWeight: 600, bgcolor: 'custom.sidebar' }}
+                      />
+                    );
+                  })}
+                </Box>
+              )}
+            />
+          </FormControl>
+          <CharacterPicker
+            anchorEl={characterPickerAnchor}
+            onClose={() => setCharacterPickerAnchor(null)}
+            characters={characters}
+            selectedIds={selectedCharacterIds}
+            onSelect={toggleCharacter}
+            title="Personajes Involucrados"
+          />
+
+          {/* ─── Opciones avanzadas: notas extras y versión anterior ─── */}
+          <Box sx={{ borderTop: 1, borderBottom: 1, borderColor: 'divider' }}>
+            <ButtonBase
+              type="button"
+              aria-expanded={showAdvanced}
+              onClick={() => setShowAdvanced((value) => !value)}
+              sx={{ width: '100%', display: 'flex', alignItems: 'center', gap: 1, py: 1.5, px: 0.5, textAlign: 'left', borderRadius: 1, '&:hover': { bgcolor: 'action.hover' } }}
+            >
+              <Typography component="span" sx={{ flexGrow: 1, fontSize: '0.88rem', fontWeight: 700 }}>
+                Opciones avanzadas
+              </Typography>
+              <Typography component="span" variant="caption" color="text.secondary">
+                {isEditing ? (createBackup ? 'Podrás volver atrás' : 'Sin volver atrás') : 'Notas extras'}
+              </Typography>
+              <ExpandMoreIcon
+                sx={{ fontSize: 20, color: 'text.secondary', transform: showAdvanced ? 'rotate(180deg)' : 'none', transition: 'transform 0.22s ease' }}
+              />
+            </ButtonBase>
+
+            <Collapse in={showAdvanced} timeout={220} unmountOnExit>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1, pb: 2 }}>
+                {/* Notas extras (campo `details`) */}
+                <TextField
+                  label="Notas extras"
+                  placeholder="Consecuencias, diálogos clave, secretos revelados, notas privadas…"
+                  value={details}
+                  onChange={(e) => setDetails(e.target.value)}
+                  multiline
+                  minRows={4}
+                  fullWidth
+                  size="small"
+                  InputProps={{
+                    sx: {
+                      borderRadius: 2,
+                      fontSize: '0.9rem',
+                      '& textarea': {
+                        maxHeight: '16em',
+                        overflowY: 'auto !important',
+                      },
+                    },
+                  }}
+                />
+
+                {/* Versioning / Backup options when editing */}
+                {isEditing && (
+                  <Box>
+                    <FormControlLabel
+                      control={(
+                        <Switch
+                          checked={createBackup}
+                          onChange={(e) => setCreateBackup(e.target.checked)}
+                          color="primary"
                           size="small"
-                          avatar={<Avatar src={char?.avatar_url} sx={{ bgcolor: char?.color_tag }}>{char?.name?.charAt(0)}</Avatar>}
-                          label={char ? char.name : charId}
-                          sx={{ height: 22, fontSize: '0.72rem', fontWeight: 600 }}
                         />
-                      );
-                    })}
+                      )}
+                      label={(
+                        <Typography variant="body2" sx={{ fontWeight: 700, fontSize: '0.84rem', display: 'flex', alignItems: 'center', gap: 0.6 }}>
+                          <BookmarkBorderIcon sx={{ fontSize: 16 }} color="primary" /> Permitir volver a la versión anterior
+                        </Typography>
+                      )}
+                    />
+                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block', ml: 5, lineHeight: 1.6 }}>
+                      {createBackup
+                        ? `Al guardar, se conserva cómo está el evento ahora. Lo recuperas desde Historial. Se guardan las ${APP_CONFIG.MAX_EVENT_VERSIONS} últimas versiones; no se crea un evento nuevo.`
+                        : 'Tus cambios reemplazarán la versión actual y no podrás recuperarla.'}
+                    </Typography>
                   </Box>
                 )}
-              >
-                {characters.map((char) => (
-                  <MenuItem key={char.id} value={char.id}>
-                    <Checkbox checked={selectedCharacterIds.indexOf(char.id) > -1} size="small" />
-                    <Avatar
-                      src={char.avatar_url}
-                      sx={{ width: 24, height: 24, mr: 1, fontSize: '0.7rem', bgcolor: char.color_tag }}
-                    >
-                      {char.name?.charAt(0)}
-                    </Avatar>
-                    <ListItemText primary={char.name} secondary={char.role_archetype} />
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-
-            {/* Lore profundo / Detalles extendidos */}
-            <TextField
-              label="Detalles Extendidos / Lore Profundo"
-              placeholder="Consecuencias, diálogos clave, secretos revelados, notas privadas…"
-              value={details}
-              onChange={(e) => setDetails(e.target.value)}
-              multiline
-              fullWidth
-              size="small"
-              InputProps={{
-                sx: { 
-                  borderRadius: 2, 
-                  fontSize: '0.88rem',
-                  '& textarea': {
-                    maxHeight: '10.8em', // ~6 líneas
-                    overflowY: 'auto !important'
-                  }
-                }
-              }}
-            />
-
-            {/* Versioning / Backup options when editing */}
-            {isEditing && (
-              <Box sx={{ p: 1.5, bgcolor: 'background.paper', borderRadius: 2, border: 1, borderColor: 'divider' }}>
-                <FormControlLabel
-                  control={
-                    <Switch
-                      checked={createBackup}
-                      onChange={(e) => setCreateBackup(e.target.checked)}
-                      color="primary"
-                      size="small"
-                    />
-                  }
-                  label={
-                    <Typography variant="body2" sx={{ fontWeight: 700, fontSize: '0.84rem', display: 'flex', alignItems: 'center', gap: 0.6 }}>
-                      <BookmarkBorderIcon sx={{ fontSize: 16 }} color="primary" /> Crear punto de respaldo previo
-                    </Typography>
-                  }
-                />
-                
-                {createBackup && (
-                  <TextField
-                    label="Nota del respaldo (opcional)"
-                    placeholder="Ej: Ajustando la motivación de la escena"
-                    value={backupNote}
-                    onChange={(e) => setBackupNote(e.target.value)}
-                    size="small"
-                    fullWidth
-                    sx={{ mt: 1.2 }}
-                  />
-                )}
               </Box>
-            )}
+            </Collapse>
           </Box>
-        </Collapse>
-
-            <Divider sx={{ my: 0.5 }} />
-
-            {/* Modal Actions */}
-            <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1.5, mt: 1 }}>
-          <CustomButton variant="outlined" color="inherit" onClick={onClose} disabled={loading}>
-            Cancelar
-          </CustomButton>
-          <CustomButton type="submit" loading={loading}>
-            {isEditing ? 'Guardar Cambios' : 'Crear Evento'}
-          </CustomButton>
-            </Box>
-          </Box>
-        </SlideContainer>
-      </Box>
-    </CustomModal>
+        </Box>
+      </SlideContainer>
+    </EventPanelFrame>,
+    portalTarget
   );
 }

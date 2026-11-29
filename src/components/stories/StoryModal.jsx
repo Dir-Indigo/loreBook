@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   Box,
   Typography,
@@ -7,13 +7,11 @@ import {
   FormControlLabel,
   Switch,
   IconButton,
-  Paper,
   Chip,
   Tooltip,
   Button,
-  ButtonGroup,
+  ButtonBase,
   Collapse,
-  Divider,
   CircularProgress,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
@@ -22,19 +20,61 @@ import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import LayersIcon from '@mui/icons-material/Layers';
 import AutoStoriesIcon from '@mui/icons-material/AutoStories';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
-import MenuBookIcon from '@mui/icons-material/MenuBook';
-import TuneIcon from '@mui/icons-material/Tune';
-import ExpandLessIcon from '@mui/icons-material/ExpandLess';
-import PublicIcon from '@mui/icons-material/Public';
-import BookmarkBorderIcon from '@mui/icons-material/BookmarkBorder';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import HelpOutlineIcon from '@mui/icons-material/HelpOutline';
 import FileUploadOutlinedIcon from '@mui/icons-material/FileUploadOutlined';
 import LinkIcon from '@mui/icons-material/Link';
-import PhotoCameraIcon from '@mui/icons-material/PhotoCamera';
 import CustomModal from '../common/CustomModal';
 import CustomButton from '../common/CustomButton';
 import ImageCropModal from '../common/ImageCropModal';
+import IconAction from '../common/IconAction';
+import Illustration from '../common/Illustration';
+import StoryGuide from './StoryGuide';
+import { useStoryGuide } from '../../hooks/useStoryGuide';
 import { uploadStoryCover } from '../../services/storageService';
 import { useConfirm } from '../../context/FeedbackContext';
+
+// Portadas sin imagen: un color estable por historia y sus iniciales
+const COVER_GRADIENTS = [
+  'linear-gradient(135deg, #8a5a3b 0%, #3f2619 100%)',
+  'linear-gradient(135deg, #3b7266 0%, #17332d 100%)',
+  'linear-gradient(135deg, #56688c 0%, #232c42 100%)',
+  'linear-gradient(135deg, #855270 0%, #3b2132 100%)',
+  'linear-gradient(135deg, #8f7034 0%, #3f2f10 100%)',
+];
+
+const gradientFor = (key) =>
+  COVER_GRADIENTS[Array.from(String(key)).reduce((sum, char) => sum + char.charCodeAt(0), 0) % COVER_GRADIENTS.length];
+
+const initialsOf = (title = '') =>
+  title.trim().split(/\s+/).slice(0, 2).map((word) => word.charAt(0)).join('').toUpperCase() || '?';
+
+// Las portadas se recortan en proporción 2:1; se muestran igual para no cortarlas
+function StoryCover({ url, title, seed, children }) {
+  return (
+    <Box
+      sx={{
+        position: 'relative',
+        width: '100%',
+        aspectRatio: '2 / 1',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        background: url ? `center / cover no-repeat url(${JSON.stringify(url)})` : gradientFor(seed),
+      }}
+    >
+      {!url && (
+        <Typography aria-hidden sx={{ color: 'rgba(255,255,255,0.88)', fontSize: '1.9rem', fontWeight: 800, letterSpacing: '0.04em' }}>
+          {initialsOf(title)}
+        </Typography>
+      )}
+      {children}
+    </Box>
+  );
+}
+
+const coverBadgeSx = { height: 24, fontSize: '0.72rem', fontWeight: 700, '& .MuiChip-icon': { fontSize: 14 } };
 
 export default function StoryModal({
   open,
@@ -46,8 +86,11 @@ export default function StoryModal({
   onUpdateStory,
   onDeleteStory,
   loading = false,
+  guideRequest = 0,
 }) {
   const confirm = useConfirm();
+  const { needsGuide, markGuideSeen } = useStoryGuide();
+  const [replayGuide, setReplayGuide] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
   const [editingStoryId, setEditingStoryId] = useState(null);
 
@@ -83,6 +126,11 @@ export default function StoryModal({
     setCropModalOpen(false);
     setRawCoverImageSrc(null);
     setUploadingCover(false);
+  };
+
+  const handleStartCreate = () => {
+    resetForm();
+    setIsCreating(true);
   };
 
   const handleStartEdit = (story) => {
@@ -153,255 +201,230 @@ export default function StoryModal({
     resetForm();
   };
 
+  const handleDelete = async () => {
+    const storyName = (stories.find((item) => item.id === editingStoryId)?.title || '').trim();
+    const accepted = await confirm({
+      title: 'Eliminar historia',
+      description: 'Se eliminarán la historia y el contenido vinculado a ella, como sus eventos. Esta acción no se puede deshacer.',
+      confirmText: 'Eliminar historia',
+      tone: 'danger',
+      requireText: storyName,
+    });
+    if (accepted) {
+      onDeleteStory(editingStoryId);
+      resetForm();
+    }
+  };
+
+  const finishGuide = () => {
+    setReplayGuide(false);
+    markGuideSeen();
+  };
+
+  // Preferencias pide volver a ver la guía: se muestra sobre la biblioteca de historias
+  useEffect(() => {
+    if (!guideRequest) return;
+    resetForm();
+    setReplayGuide(true);
+    // Solo debe reaccionar a una petición nueva
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [guideRequest]);
+
   // Potential parent universe stories (exclude current story being edited)
   const potentialUniverses = stories.filter(
     (s) => s.id !== editingStoryId && (s.is_universe_root || !s.belongs_to_universe_id)
   );
+
+  // La historia activa encabeza la biblioteca; el resto conserva su orden
+  const libraryStories = [...stories].sort((a, b) => Number(b.id === activeStoryId) - Number(a.id === activeStoryId));
+  const showGuide = needsGuide || replayGuide;
+  const universeTitle = (id) => stories.find((s) => s.id === id)?.title;
+  const universeSummary = isUniverseRoot
+    ? 'Universo principal'
+    : universeTitle(belongsToUniverseId)
+    ? `Parte de ${universeTitle(belongsToUniverseId)}`
+    : 'Historia independiente';
 
   return (
     <CustomModal
       open={open}
       onClose={() => {
         resetForm();
+        setReplayGuide(false);
         onClose();
       }}
-      title="Gestión de Historias y Proyectos"
-      subtitle="Administra tus proyectos literarios, portadas y sagas"
+      title="Historias y proyectos"
+      subtitle="Elige en qué trabajar, crea una historia nueva u organiza tus sagas"
       icon={AutoStoriesIcon}
       maxWidth="md"
     >
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
-        {/* Header action */}
-        {!isCreating && (
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Typography variant="subtitle2" color="text.secondary" sx={{ fontWeight: 700 }}>
-              Tus Historias ({stories.length})
+      {/* Hidden File Input for Story Cover Selection */}
+      <input
+        ref={coverFileInputRef}
+        type="file"
+        accept="image/png,image/jpeg,image/webp,image/gif"
+        style={{ display: 'none' }}
+        onChange={handleCoverFileChange}
+      />
+
+      <ImageCropModal
+        open={cropModalOpen}
+        imageSrc={rawCoverImageSrc}
+        aspectRatio="panoramic"
+        shape="rounded"
+        title="Recortar y Optimizar Portada"
+        onClose={() => setCropModalOpen(false)}
+        onCropComplete={handleCropComplete}
+      />
+
+      {/* ─── FORMULARIO DE CREACIÓN / EDICIÓN ─────────────────────────── */}
+      {isCreating ? (
+        <Box
+          key="form"
+          component="form"
+          onSubmit={handleSubmit}
+          sx={{ display: 'flex', flexDirection: 'column', gap: 2.5, animation: 'detail-panel-in 260ms cubic-bezier(0.2, 0, 0, 1)' }}
+        >
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.2 }}>
+            <IconAction label="Volver a tus historias" size="small" onClick={resetForm} sx={{ border: 1, borderColor: 'divider', borderRadius: 1.5 }}>
+              <ArrowBackIcon fontSize="small" />
+            </IconAction>
+            <Typography component="h3" sx={{ m: 0, fontWeight: 800, fontSize: '1.05rem' }}>
+              {editingStoryId ? 'Editar historia' : 'Nueva historia'}
             </Typography>
-            <CustomButton
-              size="small"
-              startIcon={<AddIcon fontSize="small" />}
-              onClick={() => {
-                resetForm();
-                setIsCreating(true);
-              }}
-            >
-              Nueva Historia
-            </CustomButton>
           </Box>
-        )}
 
-        {/* Hidden File Input for Story Cover Selection */}
-        <input
-          ref={coverFileInputRef}
-          type="file"
-          accept="image/png,image/jpeg,image/webp,image/gif"
-          style={{ display: 'none' }}
-          onChange={handleCoverFileChange}
-        />
-
-        <ImageCropModal
-          open={cropModalOpen}
-          imageSrc={rawCoverImageSrc}
-          aspectRatio="panoramic"
-          shape="rounded"
-          title="Recortar y Optimizar Portada"
-          onClose={() => setCropModalOpen(false)}
-          onCropComplete={handleCropComplete}
-        />
-
-        {/* ─── CREATE / EDIT FORM (SIMPLIFIED & PROGRESSIVE) ─────────────── */}
-        {isCreating ? (
-          <Paper
-            elevation={0}
-            component="form"
-            onSubmit={handleSubmit}
-            sx={{
-              p: { xs: 2, sm: 2.5 },
-              border: 1,
-              borderColor: 'divider',
-              borderRadius: 3,
-              bgcolor: 'background.paper',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 2,
-            }}
-          >
-            <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'primary.main' }}>
-              {editingStoryId ? 'Editar Historia' : 'Crear Nueva Historia'}
-            </Typography>
-
-            {/* 1. TÍTULO DE LA HISTORIA (Input Principal) */}
-            <TextField
-              label="Título de la Historia *"
-              placeholder="Ej: Crónicas del Alba, El Secreto de Dunwich, Cenizas del Imperio..."
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              required
-              fullWidth
-              autoFocus
-              InputProps={{
-                sx: { fontSize: '1.05rem', fontWeight: 700, borderRadius: 2.5 },
-              }}
-            />
-
-            {/* 2. GÉNERO Y SINOPSIS */}
-            <TextField
-              label="Género Literario"
-              placeholder="Ej: Fantasía Épica, Ciencia Ficción, Thriller, Terror, Romance…"
-              value={genre}
-              onChange={(e) => setGenre(e.target.value)}
-              fullWidth
-              size="small"
-              InputProps={{ sx: { borderRadius: 2 } }}
-            />
-
-            <TextField
-              label="Sinopsis / Resumen General"
-              placeholder="¿De qué trata este libro o historia? Premisa, conflicto central y protagonistas…"
-              value={synopsis}
-              onChange={(e) => setSynopsis(e.target.value)}
-              multiline
-              rows={3}
-              fullWidth
-              InputProps={{ sx: { borderRadius: 2, fontSize: '0.9rem' } }}
-            />
-
-            {/* 3. PORTADA / IMAGEN DE FONDO (SUBIDA + OPTIMIZACIÓN O URL) */}
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '320px 1fr' }, gap: 2.5, alignItems: 'start' }}>
+            {/* Portada */}
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.2 }}>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary' }}>
-                  Imagen de Portada (Panorámica HD)
+              <Box sx={{ borderRadius: '10px', overflow: 'hidden', border: 1, borderColor: 'divider' }}>
+                <StoryCover url={coverUrl} title={title || 'Tu historia'} seed={editingStoryId || 'nueva'}>
+                  {coverUrl && (
+                    <Tooltip title="Quitar portada">
+                      <IconButton
+                        size="small"
+                        aria-label="Quitar portada"
+                        onClick={handleRemoveCover}
+                        sx={{ position: 'absolute', top: 6, right: 6, bgcolor: 'rgba(58,43,31,0.78)', color: '#fff', '&:hover': { bgcolor: 'error.main' } }}
+                      >
+                        <DeleteOutlineIcon sx={{ fontSize: 16 }} />
+                      </IconButton>
+                    </Tooltip>
+                  )}
+                </StoryCover>
+              </Box>
+
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary' }}>
+                  Portada panorámica
                 </Typography>
-                <ButtonGroup size="small">
-                  <Button
-                    variant={coverMode === 'upload' ? 'contained' : 'outlined'}
-                    onClick={() => setCoverMode('upload')}
-                    startIcon={<FileUploadOutlinedIcon fontSize="small" />}
-                    sx={{ textTransform: 'none', fontWeight: 600, fontSize: '0.74rem', py: 0.3 }}
-                  >
-                    Subir Imagen
-                  </Button>
-                  <Button
-                    variant={coverMode === 'url' ? 'contained' : 'outlined'}
-                    onClick={() => setCoverMode('url')}
-                    startIcon={<LinkIcon fontSize="small" />}
-                    sx={{ textTransform: 'none', fontWeight: 600, fontSize: '0.74rem', py: 0.3 }}
-                  >
-                    Enlace URL
-                  </Button>
-                </ButtonGroup>
+                <Box sx={{ display: 'flex', gap: 0.25, p: '2px', borderRadius: '8px', border: 1, borderColor: 'divider' }}>
+                  {[
+                    { mode: 'upload', label: 'Subir', Icon: FileUploadOutlinedIcon },
+                    { mode: 'url', label: 'URL', Icon: LinkIcon },
+                  ].map(({ mode, label, Icon }) => (
+                    <Button
+                      key={mode}
+                      size="small"
+                      color="inherit"
+                      aria-pressed={coverMode === mode}
+                      onClick={() => setCoverMode(mode)}
+                      startIcon={<Icon sx={{ fontSize: '15px !important' }} />}
+                      sx={{
+                        minWidth: 0,
+                        px: 1.2,
+                        py: 0.2,
+                        borderRadius: '6px',
+                        fontSize: '0.74rem',
+                        fontWeight: 700,
+                        color: coverMode === mode ? 'primary.contrastText' : 'text.secondary',
+                        bgcolor: coverMode === mode ? 'primary.main' : 'transparent',
+                        '&:hover': { bgcolor: coverMode === mode ? 'primary.main' : 'action.hover' },
+                      }}
+                    >
+                      {label}
+                    </Button>
+                  ))}
+                </Box>
               </Box>
 
               {coverMode === 'upload' ? (
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                  <CustomButton
-                    variant="outlined"
-                    fullWidth
-                    startIcon={uploadingCover ? <CircularProgress size={16} /> : <FileUploadOutlinedIcon fontSize="small" />}
-                    onClick={() => coverFileInputRef.current?.click()}
-                    disabled={uploadingCover}
-                    sx={{ py: 1, fontSize: '0.82rem' }}
-                  >
-                    {uploadingCover ? 'Subiendo y optimizando...' : 'Seleccionar imagen desde tu dispositivo'}
-                  </CustomButton>
-                </Box>
+                <CustomButton
+                  variant="outlined"
+                  fullWidth
+                  size="small"
+                  startIcon={uploadingCover ? <CircularProgress size={16} /> : <FileUploadOutlinedIcon fontSize="small" />}
+                  onClick={() => coverFileInputRef.current?.click()}
+                  disabled={uploadingCover}
+                >
+                  {uploadingCover ? 'Subiendo y optimizando...' : 'Elegir imagen'}
+                </CustomButton>
               ) : (
                 <TextField
-                  label="URL de Imagen de Portada"
-                  placeholder="https://images.unsplash.com/... o enlace a imagen"
+                  label="URL de la portada"
+                  placeholder="https://…"
                   value={coverUrl}
                   onChange={(e) => setCoverUrl(e.target.value)}
                   fullWidth
                   size="small"
-                  InputProps={{ sx: { borderRadius: 2 } }}
                 />
               )}
-
-              {coverUrl && (
-                <Box sx={{ position: 'relative', width: '100%' }}>
-                  <Box
-                    sx={{
-                      width: '100%',
-                      height: 100,
-                      borderRadius: 2.5,
-                      backgroundImage: `linear-gradient(to bottom, rgba(0,0,0,0.2), rgba(0,0,0,0.7)), url(${coverUrl})`,
-                      backgroundSize: 'cover',
-                      backgroundPosition: 'center',
-                      border: 1,
-                      borderColor: 'divider',
-                      display: 'flex',
-                      alignItems: 'flex-end',
-                      p: 1.5,
-                      color: '#fff',
-                    }}
-                  >
-                    <Typography variant="caption" sx={{ fontWeight: 800, textShadow: '0 1px 4px rgba(0,0,0,0.8)' }}>
-                      Vista previa de portada: {title || 'Tu Historia'}
-                    </Typography>
-                  </Box>
-
-                  <Tooltip title="Quitar portada">
-                    <IconButton
-                      size="small"
-                      onClick={handleRemoveCover}
-                      sx={{
-                        position: 'absolute',
-                        top: 6,
-                        right: 6,
-                        bgcolor: 'rgba(0,0,0,0.6)',
-                        color: '#fff',
-                        '&:hover': { bgcolor: 'rgba(211, 47, 47, 0.9)' },
-                      }}
-                    >
-                      <DeleteOutlineIcon sx={{ fontSize: 16 }} />
-                    </IconButton>
-                  </Tooltip>
-                </Box>
-              )}
             </Box>
 
-            {/* 4. TOGGLE MÁS OPCIONES (Universos y Sagas) */}
-            <Box sx={{ pt: 0.5 }}>
-              <Button
-                variant="text"
+            {/* Datos principales */}
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <TextField
+                label="Título de la Historia *"
+                placeholder="Ej: Crónicas del Alba, El Secreto de Dunwich…"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                required
+                fullWidth
+                autoFocus
+                InputProps={{ sx: { fontSize: '1.05rem', fontWeight: 700 } }}
+              />
+              <TextField
+                label="Género Literario"
+                placeholder="Ej: Fantasía Épica, Ciencia Ficción, Thriller…"
+                value={genre}
+                onChange={(e) => setGenre(e.target.value)}
+                fullWidth
                 size="small"
-                onClick={() => setShowAdvanced(!showAdvanced)}
-                startIcon={showAdvanced ? <ExpandLessIcon /> : <TuneIcon />}
-                sx={{
-                  textTransform: 'none',
-                  fontWeight: 700,
-                  fontSize: '0.82rem',
-                  color: 'primary.main',
-                  px: 1,
-                }}
-              >
-                {showAdvanced ? 'Ocultar opciones avanzadas' : 'Más opciones (Sagas y Universos compartidos)'}
-              </Button>
+              />
+              <TextField
+                label="Sinopsis / Resumen General"
+                placeholder="Premisa, conflicto central y protagonistas…"
+                value={synopsis}
+                onChange={(e) => setSynopsis(e.target.value)}
+                multiline
+                rows={4}
+                fullWidth
+                InputProps={{ sx: { fontSize: '0.9rem' } }}
+              />
             </Box>
+          </Box>
 
-            <Collapse in={showAdvanced} timeout="auto" unmountOnExit>
-              <Box
-                sx={{
-                  p: 2,
-                  mt: 0.5,
-                  borderRadius: 2.5,
-                  bgcolor: 'background.subtle',
-                  border: 1,
-                  borderColor: 'divider',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 1.8,
-                }}
-              >
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <LayersIcon color="primary" sx={{ fontSize: 18 }} />
-                  <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-                    Universos Compartidos y Sagas
-                  </Typography>
-                </Box>
+          {/* Sagas y universos */}
+          <Box sx={{ borderTop: 1, borderColor: 'divider' }}>
+            <ButtonBase
+              type="button"
+              aria-expanded={showAdvanced}
+              onClick={() => setShowAdvanced(!showAdvanced)}
+              sx={{ width: '100%', display: 'flex', alignItems: 'center', gap: 1, py: 1.5, px: 0.5, textAlign: 'left', borderRadius: 1, '&:hover': { bgcolor: 'action.hover' } }}
+            >
+              <Typography component="span" sx={{ flexGrow: 1, fontSize: '0.88rem', fontWeight: 700 }}>
+                Sagas y universos
+              </Typography>
+              <Typography component="span" variant="caption" color="text.secondary">
+                {universeSummary}
+              </Typography>
+              <ExpandMoreIcon sx={{ fontSize: 20, color: 'text.secondary', transform: showAdvanced ? 'rotate(180deg)' : 'none', transition: 'transform 0.22s ease' }} />
+            </ButtonBase>
 
+            <Collapse in={showAdvanced} timeout={220} unmountOnExit>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.8, pt: 0.5, pb: 1.5, px: 0.5 }}>
                 <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1.5 }}>
-                  Si estás escribiendo una trilogía, serie de libros o varias historias que ocurren en el mismo mundo o multiverso, puedes organizarlas aquí.
+                  Para trilogías, series o historias que ocurren en el mismo mundo.
                 </Typography>
 
                 {/* Es Saga / Universo Matriz Switch */}
@@ -438,7 +461,6 @@ export default function StoryModal({
                     value={belongsToUniverseId}
                     onChange={(e) => setBelongsToUniverseId(e.target.value)}
                     fullWidth
-                    InputProps={{ sx: { borderRadius: 2 } }}
                     helperText="Selecciona a qué universo pertenece esta historia (por defecto: Historia independiente)"
                   >
                     <MenuItem value="">
@@ -453,249 +475,119 @@ export default function StoryModal({
                 )}
               </Box>
             </Collapse>
+          </Box>
 
-            <Divider sx={{ my: 0.5 }} />
+          {/* Acciones */}
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1.5, pt: 2, borderTop: 1, borderColor: 'divider' }}>
+            {editingStoryId && onDeleteStory ? (
+              <CustomButton variant="text" color="error" size="small" startIcon={<DeleteOutlineIcon fontSize="small" />} onClick={handleDelete}>
+                Eliminar Historia
+              </CustomButton>
+            ) : <Box />}
 
-            {/* Modal Actions */}
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 1 }}>
-              {editingStoryId && onDeleteStory ? (
-                <CustomButton
-                  variant="outlined"
-                  color="error"
-                  size="small"
-                  startIcon={<DeleteOutlineIcon fontSize="small" />}
-                  onClick={async () => {
-                    const storyName = (stories.find((item) => item.id === editingStoryId)?.title || '').trim();
-                    const accepted = await confirm({
-                      title: 'Eliminar historia',
-                      description: 'Se eliminarán la historia y el contenido vinculado a ella, como sus eventos. Esta acción no se puede deshacer.',
-                      confirmText: 'Eliminar historia',
-                      tone: 'danger',
-                      requireText: storyName,
-                    });
-                    if (accepted) {
-                      onDeleteStory(editingStoryId);
-                      resetForm();
-                    }
-                  }}
-                >
-                  Eliminar Historia
-                </CustomButton>
-              ) : <Box />}
-
-              <Box sx={{ display: 'flex', gap: 1.5 }}>
-                <CustomButton
-                  variant="outlined"
-                  color="inherit"
-                  onClick={resetForm}
-                  disabled={loading}
-                >
-                  Cancelar
-                </CustomButton>
-                <CustomButton
-                  type="submit"
-                  loading={loading}
-                >
-                  {editingStoryId ? 'Guardar Cambios' : 'Crear Historia'}
-                </CustomButton>
-              </Box>
+            <Box sx={{ display: 'flex', gap: 1.5, ml: 'auto' }}>
+              <CustomButton variant="outlined" color="inherit" onClick={resetForm} disabled={loading}>
+                Cancelar
+              </CustomButton>
+              <CustomButton type="submit" loading={loading}>
+                {editingStoryId ? 'Guardar Cambios' : 'Crear Historia'}
+              </CustomButton>
             </Box>
-          </Paper>
-        ) : (
-          /* ─── STORIES LIST / CAROUSEL ─────────────────────────────────── */
-          <Box
-            sx={{
-              display: 'grid',
-              gridTemplateColumns: {
-                xs: 'repeat(auto-fill, minmax(160px, 1fr))',
-                sm: 'repeat(auto-fill, minmax(200px, 1fr))',
-              },
-              gap: 2,
-              maxHeight: { xs: '60vh', sm: '55vh' },
-              overflowY: 'auto',
-              pr: 0.5,
-              '&::-webkit-scrollbar': { width: 5 },
-              '&::-webkit-scrollbar-track': { bgcolor: 'transparent' },
-              '&::-webkit-scrollbar-thumb': { bgcolor: 'divider', borderRadius: 3 },
-            }}
-          >
-            {stories.length === 0 ? (
-              <Box
-                sx={{
-                  gridColumn: '1 / -1',
-                  p: 6,
-                  textAlign: 'center',
-                  bgcolor: 'background.subtle',
-                  borderRadius: 4,
-                  border: '2px dashed',
-                  borderColor: 'divider',
-                }}
-              >
-                <LayersIcon sx={{ fontSize: 54, color: 'text.disabled', mb: 2, opacity: 0.5 }} />
-                <Typography variant="h6" sx={{ fontWeight: 700, mb: 0.5 }}>
-                  Aún no tienes historias
-                </Typography>
-                <Typography variant="body2" color="text.secondary" sx={{ mb: 3, maxWidth: 320, mx: 'auto' }}>
-                  Crea tu primer proyecto para empezar a organizar personajes, escenas y líneas de tiempo.
-                </Typography>
-                <CustomButton startIcon={<AddIcon fontSize="small" />} onClick={() => setIsCreating(true)}>
-                  Crear mi primera historia
-                </CustomButton>
+          </Box>
+        </Box>
+      ) : (
+        /* ─── BIBLIOTECA DE HISTORIAS ─────────────────────────────────── */
+        <Box key="library" sx={{ display: 'flex', flexDirection: 'column', gap: 2, animation: 'detail-fade-in 240ms ease-out' }}>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
+            <Typography component="h3" sx={{ m: 0, fontWeight: 800, fontSize: '1.05rem' }}>
+              Tu biblioteca
+              <Box component="span" sx={{ ml: 1, px: 1, borderRadius: '10px', fontSize: '0.75rem', lineHeight: '20px', display: 'inline-block', verticalAlign: 'middle', bgcolor: 'action.hover', color: 'text.secondary' }}>
+                {stories.length}
               </Box>
-            ) : (
-              stories.map((story) => {
-                const isSelected = story.id === activeStoryId;
-                const hasCover = Boolean(story.cover_url);
+            </Typography>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, ml: 'auto' }}>
+              {!showGuide && (
+                <Button size="small" color="inherit" startIcon={<HelpOutlineIcon />} onClick={() => setReplayGuide(true)} sx={{ color: 'text.secondary' }}>
+                  ¿Cómo funciona?
+                </Button>
+              )}
+              <CustomButton size="small" startIcon={<AddIcon fontSize="small" />} onClick={handleStartCreate}>
+                Nueva historia
+              </CustomButton>
+            </Box>
+          </Box>
+
+          {showGuide && <StoryGuide hasStories={stories.length > 0} onFinish={finishGuide} onCreate={handleStartCreate} />}
+
+          {stories.length === 0 ? (
+            <Box sx={{ p: { xs: 3, sm: 5 }, textAlign: 'center', borderRadius: '12px', border: '2px dashed', borderColor: 'divider' }}>
+              <Illustration name="library" width={{ xs: 190, sm: 240 }} sx={{ mb: 1.5 }} />
+              <Typography variant="h6" sx={{ fontWeight: 700, mb: 0.5 }}>
+                Aún no tienes historias
+              </Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 2.5, maxWidth: 320, mx: 'auto' }}>
+                Crea tu primer proyecto para empezar a organizar personajes, escenas y líneas de tiempo.
+              </Typography>
+              <CustomButton startIcon={<AddIcon fontSize="small" />} onClick={handleStartCreate}>
+                Crear mi primera historia
+              </CustomButton>
+            </Box>
+          ) : (
+            <Box
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))',
+                gap: 2,
+                maxHeight: { xs: '58vh', sm: showGuide ? '38vh' : '54vh' },
+                overflowY: 'auto',
+                p: 0.5,
+              }}
+            >
+              {libraryStories.map((story) => {
+                const isActive = story.id === activeStoryId;
+                const universe = universeTitle(story.belongs_to_universe_id);
 
                 return (
                   <Box
                     key={story.id}
-                    onClick={() => { onSelectStory(story.id); onClose(); }}
                     sx={{
-                      position: 'relative',
-                      aspectRatio: '2/3',
-                      borderRadius: 3.5,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      borderRadius: '12px',
                       overflow: 'hidden',
-                      cursor: 'pointer',
-                      border: isSelected ? '2.5px solid' : '1.5px solid',
-                      borderColor: isSelected ? 'primary.main' : 'divider',
-                      boxShadow: isSelected
-                        ? (t) => `0 0 0 3px ${t.palette.primary.main}44, 0 8px 24px rgba(0,0,0,0.28)`
-                        : '0 4px 16px rgba(0,0,0,0.14)',
-                      transition: 'all 0.22s cubic-bezier(0.4, 0, 0.2, 1)',
-                      bgcolor: hasCover ? 'transparent' : 'background.subtle',
+                      border: 1,
+                      borderColor: isActive ? 'primary.main' : 'divider',
+                      boxShadow: isActive ? (t) => `0 0 0 2px ${t.palette.primary.main}` : 'none',
+                      bgcolor: 'background.paper',
+                      transition: 'transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease',
                       '&:hover': {
-                        transform: 'translateY(-5px) scale(1.015)',
-                        boxShadow: isSelected
-                          ? (t) => `0 0 0 3px ${t.palette.primary.main}55, 0 16px 36px rgba(0,0,0,0.36)`
-                          : '0 12px 32px rgba(0,0,0,0.28)',
-                        borderColor: 'primary.light',
-                        '& .story-edit-btn': { opacity: 1 },
-                        '& .story-hover-overlay': { opacity: 1 },
+                        transform: 'translateY(-3px)',
+                        borderColor: 'primary.main',
+                        boxShadow: isActive
+                          ? (t) => `0 0 0 2px ${t.palette.primary.main}, 0 14px 28px -16px rgba(40,25,10,0.6)`
+                          : '0 14px 28px -16px rgba(40,25,10,0.6)',
                       },
                     }}
                   >
-                    {/* Cover image or placeholder */}
-                    {hasCover ? (
-                      <Box
-                        sx={{
-                          position: 'absolute',
-                          inset: 0,
-                          backgroundImage: `url(${story.cover_url})`,
-                          backgroundSize: 'cover',
-                          backgroundPosition: 'center',
-                        }}
-                      />
-                    ) : (
-                      <Box
-                        sx={{
-                          position: 'absolute',
-                          inset: 0,
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          bgcolor: (t) => t.palette.mode === 'dark' ? 'grey.900' : 'grey.100',
-                        }}
-                      >
-                        <MenuBookIcon sx={{ fontSize: 52, color: 'text.disabled', opacity: 0.35 }} />
-                      </Box>
-                    )}
-
-                    {/* Gradient overlay always present */}
-                    <Box
-                      sx={{
-                        position: 'absolute',
-                        inset: 0,
-                        background: hasCover
-                          ? 'linear-gradient(to bottom, rgba(0,0,0,0.05) 0%, rgba(0,0,0,0.15) 35%, rgba(0,0,0,0.82) 100%)'
-                          : 'linear-gradient(to bottom, transparent 40%, rgba(0,0,0,0.55) 100%)',
-                      }}
-                    />
-
-                    {/* Hover overlay */}
-                    <Box
-                      className="story-hover-overlay"
-                      sx={{
-                        position: 'absolute',
-                        inset: 0,
-                        bgcolor: 'primary.main',
-                        opacity: 0,
-                        transition: 'opacity 0.2s ease',
-                        mixBlendMode: 'multiply',
-                      }}
-                    />
-
-                    {/* Top badges */}
-                    <Box sx={{ position: 'absolute', top: 8, left: 8, right: 8, display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
-                      {isSelected && (
-                        <Chip
-                          label="Activa"
-                          size="small"
-                          color="primary"
-                          icon={<CheckCircleIcon sx={{ fontSize: '12px !important' }} />}
-                          sx={{ height: 22, fontSize: '0.65rem', fontWeight: 800, backdropFilter: 'blur(6px)', bgcolor: 'primary.main' }}
-                        />
-                      )}
-                      {story.is_universe_root && (
-                        <Chip
-                          label="Saga"
-                          size="small"
-                          icon={<LayersIcon sx={{ fontSize: '12px !important' }} />}
-                          sx={{ height: 22, fontSize: '0.65rem', fontWeight: 700, bgcolor: 'rgba(0,0,0,0.55)', color: '#fff', backdropFilter: 'blur(6px)', border: '1px solid rgba(255,255,255,0.2)' }}
-                        />
-                      )}
-                    </Box>
-
-                    {/* Edit button top-right */}
-                    <Tooltip title="Editar historia">
-                      <IconButton
-                        className="story-edit-btn"
-                        size="small"
-                        onClick={(e) => { e.stopPropagation(); handleStartEdit(story); }}
-                        sx={{
-                          position: 'absolute',
-                          top: 6,
-                          right: 6,
-                          opacity: 0,
-                          transition: 'opacity 0.18s ease',
-                          bgcolor: 'rgba(0,0,0,0.6)',
-                          color: '#fff',
-                          backdropFilter: 'blur(4px)',
-                          p: 0.6,
-                          '&:hover': { bgcolor: 'primary.main' },
-                        }}
-                      >
-                        <EditOutlinedIcon sx={{ fontSize: 15 }} />
-                      </IconButton>
-                    </Tooltip>
-
-                    {/* Bottom info overlay */}
-                    <Box
-                      sx={{
-                        position: 'absolute',
-                        bottom: 0,
-                        left: 0,
-                        right: 0,
-                        p: 1.5,
-                        pt: 2.5,
-                      }}
+                    <ButtonBase
+                      aria-label={`Abrir ${story.title}`}
+                      onClick={() => { onSelectStory(story.id); onClose(); }}
+                      sx={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', justifyContent: 'flex-start', flexGrow: 1, textAlign: 'left' }}
                     >
-                      <Typography
-                        variant="subtitle2"
-                        sx={{
-                          fontWeight: 800,
-                          fontSize: '0.88rem',
-                          color: hasCover ? '#fff' : 'text.primary',
-                          lineHeight: 1.25,
-                          textShadow: hasCover ? '0 1px 6px rgba(0,0,0,0.7)' : 'none',
-                          mb: 0.4,
-                        }}
-                        noWrap
-                      >
-                        {story.title}
-                      </Typography>
-
-                      {story.synopsis && (
+                      <StoryCover url={story.cover_url} title={story.title} seed={story.id}>
+                        <Box sx={{ position: 'absolute', top: 8, left: 8, display: 'flex', gap: 0.6 }}>
+                          {isActive && (
+                            <Chip size="small" color="primary" icon={<CheckCircleIcon />} label="Activa" sx={coverBadgeSx} />
+                          )}
+                          {story.is_universe_root && (
+                            <Chip size="small" icon={<LayersIcon />} label="Saga" sx={{ ...coverBadgeSx, bgcolor: 'rgba(58,43,31,0.78)', color: '#fff', '& .MuiChip-icon': { fontSize: 14, color: '#fff' } }} />
+                          )}
+                        </Box>
+                      </StoryCover>
+                      <Box sx={{ px: 1.5, pt: 1.2, pb: 0.5 }}>
+                        <Typography sx={{ fontWeight: 800, fontSize: '0.95rem', lineHeight: 1.3 }} noWrap>
+                          {story.title}
+                        </Typography>
                         <Typography
                           variant="caption"
                           sx={{
@@ -703,41 +595,37 @@ export default function StoryModal({
                             WebkitLineClamp: 2,
                             WebkitBoxOrient: 'vertical',
                             overflow: 'hidden',
-                            color: hasCover ? 'rgba(255,255,255,0.78)' : 'text.secondary',
-                            fontSize: '0.68rem',
+                            minHeight: '2.8em',
+                            mt: 0.4,
                             lineHeight: 1.4,
-                            textShadow: hasCover ? '0 1px 4px rgba(0,0,0,0.6)' : 'none',
+                            color: story.synopsis ? 'text.secondary' : 'text.disabled',
                           }}
                         >
-                          {story.synopsis}
+                          {story.synopsis || 'Sin sinopsis'}
+                        </Typography>
+                      </Box>
+                    </ButtonBase>
+
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8, pl: 1.5, pr: 0.8, pb: 0.8, minHeight: 40 }}>
+                      {story.genre && (
+                        <Chip label={story.genre} size="small" variant="outlined" sx={{ height: 22, fontSize: '0.72rem', maxWidth: 110 }} />
+                      )}
+                      {universe && (
+                        <Typography variant="caption" color="text.secondary" noWrap sx={{ minWidth: 0 }}>
+                          Parte de {universe}
                         </Typography>
                       )}
-
-                      {story.genre && (
-                        <Chip
-                          label={story.genre}
-                          size="small"
-                          sx={{
-                            mt: 0.8,
-                            height: 18,
-                            fontSize: '0.68rem',
-                            fontWeight: 600,
-                            bgcolor: 'rgba(255,255,255,0.15)',
-                            color: hasCover ? '#fff' : 'text.secondary',
-                            border: '1px solid rgba(255,255,255,0.25)',
-                            backdropFilter: 'blur(4px)',
-                          }}
-                        />
-                      )}
+                      <IconAction label="Editar historia" size="small" onClick={() => handleStartEdit(story)} sx={{ ml: 'auto', flexShrink: 0 }}>
+                        <EditOutlinedIcon sx={{ fontSize: 18 }} />
+                      </IconAction>
                     </Box>
                   </Box>
                 );
-              })
-            )}
-          </Box>
-        )}
-      </Box>
+              })}
+            </Box>
+          )}
+        </Box>
+      )}
     </CustomModal>
   );
 }
-

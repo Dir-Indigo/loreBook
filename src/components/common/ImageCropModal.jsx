@@ -18,6 +18,7 @@ import CloseIcon from '@mui/icons-material/Close';
 import AutoFixHighIcon from '@mui/icons-material/AutoFixHigh';
 import { loadImage, cropAndOptimizeImage } from '../../utils/imageOptimizer';
 import IconAction from './IconAction';
+import { CHARACTER_AVATAR_RADIUS } from '../../constants/characterAvatarStyles';
 
 const CROP_BOX_SIZE = 260; // Dimensions of the visual crop frame in px
 
@@ -27,7 +28,7 @@ export default function ImageCropModal({
   onClose,
   onCropComplete,
   aspectRatio = '1:1',
-  shape = 'circle',
+  shape = 'avatar',
   title = null,
 }) {
   const [loadedImg, setLoadedImg] = useState(null);
@@ -43,7 +44,7 @@ export default function ImageCropModal({
   const targetOutputWidth = isPanoramic ? 1200 : 280;
   const targetOutputHeight = isPanoramic ? 600 : 280;
   const modalTitle = title || (isPanoramic ? 'Recortar Portada Panorámica' : 'Recortar y Encuadrar Avatar');
-  const frameBorderRadius = isPanoramic ? '16px' : shape === 'circle' ? '50%' : '16px';
+  const frameBorderRadius = isPanoramic ? '16px' : shape === 'circle' ? '50%' : shape === 'avatar' ? CHARACTER_AVATAR_RADIUS : '16px';
 
   // Load HTMLImageElement when imageSrc changes
   useEffect(() => {
@@ -228,7 +229,7 @@ export default function ImageCropModal({
             borderRadius: frameBorderRadius,
             overflow: 'hidden',
             position: 'relative',
-            bgcolor: '#1a1a1a',
+            bgcolor: '#3a2b1f',
             border: '3px solid',
             borderColor: 'primary.main',
             boxShadow: '0 8px 32px rgba(0,0,0,0.35)',

@@ -1,6 +1,6 @@
 import React from 'react';
 import Head from 'next/head';
-import { Outfit, Inter } from 'next/font/google';
+import { outfit, inter } from '../constants/fonts';
 import { LoreThemeProvider } from '../context/ThemeContext';
 import { FeedbackProvider } from '../context/FeedbackContext';
 import { AuthProvider } from '../context/AuthContext';
@@ -13,12 +13,11 @@ import { GlobalActionsProvider } from '../context/GlobalActionsContext';
 import { CharacterDrawerProvider } from '../context/CharacterDrawerContext';
 import { SidebarDetailProvider } from '../context/SidebarDetailContext';
 import { ManuscriptProvider } from '../context/ManuscriptContext';
+import { UserSettingsProvider } from '../context/UserSettingsContext';
 import MainLayout from '../components/layout/MainLayout';
 import '../styles/globals.css';
 
-// Fuentes autoalojadas por Next: sin @import bloqueante y con fallback métrico
-const outfit = Outfit({ subsets: ['latin'], weight: ['400', '500', '600', '700', '800'], display: 'swap' });
-const inter = Inter({ subsets: ['latin'], weight: ['400', '500', '600', '700'], display: 'swap' });
+// Fuentes autoalojadas por Next (definidas en constants/fonts): sin @import bloqueante y con fallback métrico
 const fontVariables = `:root{--font-outfit:${outfit.style.fontFamily};--font-inter:${inter.style.fontFamily};}`;
 
 export default function App({ Component, pageProps }) {
@@ -28,10 +27,12 @@ export default function App({ Component, pageProps }) {
         <title>Lorebook Studio - Narrative & Worldbuilding</title>
         <meta name="viewport" content="initial-scale=1, width=device-width" />
       </Head>
-      <style>{fontVariables}</style>
+      {/* Sin escapar: dentro de <style> las comillas escapadas por el servidor no coinciden con las del navegador */}
+      <style dangerouslySetInnerHTML={{ __html: fontVariables }} />
       <LoreThemeProvider>
         <FeedbackProvider>
         <AuthProvider>
+          <UserSettingsProvider>
           <LoadingProvider>
             <StoryProvider>
               <WorkspaceProvider>
@@ -53,6 +54,7 @@ export default function App({ Component, pageProps }) {
               </WorkspaceProvider>
             </StoryProvider>
           </LoadingProvider>
+          </UserSettingsProvider>
         </AuthProvider>
         </FeedbackProvider>
       </LoreThemeProvider>

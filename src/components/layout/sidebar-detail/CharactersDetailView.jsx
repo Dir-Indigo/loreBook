@@ -12,23 +12,44 @@ import {
   List,
   Tooltip,
   Button,
+  useMediaQuery,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
-import PersonIcon from '@mui/icons-material/Person';
-import HubIcon from '@mui/icons-material/Hub';
 import AccountTreeOutlinedIcon from '@mui/icons-material/AccountTreeOutlined';
 import CompareArrowsIcon from '@mui/icons-material/CompareArrows';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import PublicOutlinedIcon from '@mui/icons-material/PublicOutlined';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import BookmarkAddOutlinedIcon from '@mui/icons-material/BookmarkAddOutlined';
+import SelectAllIcon from '@mui/icons-material/SelectAll';
+import PeopleOutlineIcon from '@mui/icons-material/PeopleOutline';
 import CustomButton from '../../common/CustomButton';
+import Illustration from '../../common/Illustration';
+import IconAction from '../../common/IconAction';
 import SelectionActionBar from '../../common/SelectionActionBar';
 import { RELATIONSHIP_TYPES } from '../../../constants/constants';
 import CharacterCard from '../../characters/CharacterCard';
 import CopyGlobalConfirmModal from '../../characters/CopyGlobalConfirmModal';
+import CharacterArchetypeManagerModal from '../../characters/CharacterArchetypeManagerModal';
+import CharacterTagManagerModal from '../../characters/CharacterTagManagerModal';
+import { useCharacterCatalog } from '../../../hooks/useCharacterCatalog';
 import { useWorkspaceView, WORKSPACE_VIEW_KEYS } from '../../../context/WorkspaceViewContext';
 import { useConfirm } from '../../../context/FeedbackContext';
+import { useSidebarDetail } from '../../../context/SidebarDetailContext';
+import { corkBoardSx, boardLabelSx } from '../../../constants/corkStyles';
+
+
+// Dentro del panel las cartas son filas: esquinas más sobrias y sin salto al pasar el cursor
+const panelCardsSx = {
+  '& [id^="character-card-"]': { borderRadius: '10px' },
+  '& [id^="character-card-"]:hover': { transform: 'none' },
+  // Resalte breve de la carta elegida en el árbol lateral
+  '& [id^="character-card-"].flash-highlight': {
+    outline: '3px solid',
+    outlineColor: (theme) => theme.palette.primary.main,
+    outlineOffset: '2px',
+  },
+};
 
 export default function CharactersDetailView({
   storyId,
@@ -50,6 +71,14 @@ export default function CharactersDetailView({
   const { setActiveView } = useWorkspaceView();
   const [tabIndex, setTabIndex] = useState(0);
   const containerRef = useRef(null);
+  const { activeCatalog, selectCatalog, characterPanelKey } = useSidebarDetail();
+  // Con una ficha apartada solo se ofrecen los catálogos: al terminar se vuelve a ella
+  const sheetAside = Boolean(characterPanelKey && activeCatalog);
+  const backToSheet = sheetAside ? () => selectCatalog(null) : undefined;
+  const catalog = useCharacterCatalog();
+  // Los contadores solo se muestran con el panel ancho: en el angosto no caben las cinco pestañas
+  const isLargeScreen = useMediaQuery((theme) => theme.breakpoints.up('lg'));
+  const showCounts = isExpanded || isLargeScreen;
 
   // Confirmation modal state for copying global characters
   const [confirmCopyOpen, setConfirmCopyOpen] = useState(false);
@@ -94,6 +123,43 @@ export default function CharactersDetailView({
         ? current.filter((id) => id !== characterId)
         : [...current, characterId]
     );
+  };
+
+  // Clic: abre la ficha. Ctrl/⌘ + clic selecciona; con una selección activa, el clic normal la cambia.
+  const handleCardSelect = (character, event) => {
+    if (!selectedCharacterIds.length && !event?.ctrlKey && !event?.metaKey) {
+      if (onOpenEditCharacter) onOpenEditCharacter(character);
+      return;
+    }
+    toggleCharacterSelection(character.id, event);
+  };
+
+  // Eliminar desde el menú de una carta pide confirmación antes de borrar
+  const handleDeleteOne = async (charId) => {
+    const character = characters.find((c) => c.id === charId);
+    const accepted = await confirm({
+      title: 'Eliminar personaje',
+      description: `Se eliminará de forma permanente a ${character?.name || 'este personaje'} junto con sus relaciones. Esta acción no se puede deshacer.`,
+      confirmText: 'Eliminar',
+      tone: 'danger',
+    });
+    if (!accepted || !onDeleteCharacter) return;
+    onDeleteCharacter(charId);
+    setSelectedCharacterIds((current) => current.filter((id) => id !== charId));
+  };
+
+  const handleDeleteSelected = async () => {
+    const total = selectedCharacterIds.length;
+    const accepted = await confirm({
+      title: total === 1 ? 'Eliminar personaje' : `Eliminar ${total} personajes`,
+      description: 'Se eliminarán de forma permanente junto con sus relaciones. Esta acción no se puede deshacer.',
+      confirmText: 'Eliminar',
+      tone: 'danger',
+    });
+    if (accepted) {
+      selectedCharacterIds.forEach((id) => onDeleteCharacter && onDeleteCharacter(id));
+      setSelectedCharacterIds([]);
+    }
   };
 
   const handleSetSelectedGlobal = async (isGlobal) => {
@@ -142,7 +208,8 @@ export default function CharactersDetailView({
       const targetChar = characters.find((c) => c.id === focusedCharacterId);
       if (targetChar) {
         setTabIndex(targetChar.is_global ? 1 : 0);
-        setSelectedCharacterIds([focusedCharacterId]);
+        selectCatalog(null);
+        // Solo se muestra y resalta: no se selecciona, para que el clic siga abriendo la ficha
         setTimeout(() => {
           const el = document.getElementById(`character-card-${focusedCharacterId}`);
           if (el) {
@@ -153,68 +220,103 @@ export default function CharactersDetailView({
         }, 200);
       }
     }
-  }, [focusedCharacterId, characters]);
+  }, [focusedCharacterId, characters, selectCatalog]);
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', flexGrow: 1, overflow: 'hidden' }}>
+    <Box sx={{ display: 'flex', flexDirection: 'column', flexGrow: 1, overflow: 'hidden', position: 'relative' }}>
       {/* Subtabs for Characters */}
       <Tabs
-        value={tabIndex}
-        onChange={(e, val) => setTabIndex(val)}
-        variant="fullWidth"
-        sx={{ borderBottom: 1, borderColor: 'divider', minHeight: 40 }}
+        className="detail-panel-bar"
+        value={activeCatalog || tabIndex}
+        onChange={(e, val) => {
+          if (typeof val === 'number') {
+            setTabIndex(val);
+            selectCatalog(null);
+          } else {
+            selectCatalog(val);
+          }
+        }}
+        // Cada pestaña mide lo que su nombre y se reparte el sobrante; si aun así no caben, se desplazan
+        variant="scrollable"
+        scrollButtons="auto"
+        sx={{ borderBottom: 1, borderColor: 'divider', minHeight: 42, flexShrink: 0, '& .MuiTab-root': { flex: '1 0 auto' } }}
       >
-        <Tab
-          icon={<PersonIcon sx={{ fontSize: 16 }} />}
-          iconPosition="start"
-          label={`Fichas (${localCharacters.length})`}
-          sx={{ minHeight: 40, py: 0.5, fontSize: '0.78rem', fontWeight: 700, textTransform: 'none' }}
-        />
-        <Tab
-          icon={<PublicOutlinedIcon sx={{ fontSize: 16 }} />}
-          iconPosition="start"
-          label={`Globales (${globalCharacters.length})`}
-          sx={{ minHeight: 40, py: 0.5, fontSize: '0.78rem', fontWeight: 700, textTransform: 'none' }}
-        />
-        <Tab
-          icon={<HubIcon sx={{ fontSize: 16 }} />}
-          iconPosition="start"
-          label={`Vínculos (${relationships.length})`}
-          sx={{ minHeight: 40, py: 0.5, fontSize: '0.78rem', fontWeight: 700, textTransform: 'none' }}
-        />
+        {[
+          { value: 0, label: 'Fichas', count: localCharacters.length },
+          { value: 'archetypes', label: 'Arquetipos' },
+          { value: 'tags', label: 'Etiquetas' },
+          { value: 1, label: 'Globales', count: globalCharacters.length },
+          { value: 2, label: 'Vínculos', count: relationships.length },
+        ].filter(({ value }) => !sheetAside || typeof value === 'string').map(({ value, label, count }) => (
+          <Tab
+            key={value}
+            value={value}
+            label={
+              <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 0.8, whiteSpace: 'nowrap' }}>
+                {label}
+                {showCounts && count !== undefined && (
+                  <Box component="span" sx={{ minWidth: 20, px: 0.6, borderRadius: '10px', fontSize: '0.72rem', lineHeight: '19px', bgcolor: 'background.paper', '.Mui-selected &': { bgcolor: 'primary.main', color: 'primary.contrastText' } }}>
+                    {count}
+                  </Box>
+                )}
+              </Box>
+            }
+            sx={{ minHeight: 42, minWidth: 0, py: 0.5, px: 0.7, fontSize: '0.76rem', fontWeight: 700, textTransform: 'none' }}
+          />
+        ))}
       </Tabs>
 
+      {/* Catálogos: siguen montados para conservar lo escrito al cambiar de pestaña */}
+      <CharacterArchetypeManagerModal
+        open={activeCatalog === 'archetypes'}
+        onClose={backToSheet}
+        customArchetypes={catalog.customArchetypes}
+        characters={catalog.characters}
+        onCreateArchetype={catalog.createArchetype}
+        onUpdateArchetype={catalog.updateArchetype}
+        onDeleteArchetype={catalog.deleteArchetype}
+      />
+      <CharacterTagManagerModal
+        open={activeCatalog === 'tags'}
+        onClose={backToSheet}
+        tags={catalog.tags}
+        characters={catalog.characters}
+        onCreateTag={catalog.createTag}
+        onUpdateTag={catalog.updateTag}
+        onDeleteTag={catalog.deleteTag}
+      />
+
       {/* Main Content Area */}
-      <Box ref={containerRef} sx={{ p: { xs: 1.5, sm: 2 }, overflowY: 'auto', flexGrow: 1, pb: selectedCharacterIds.length ? 10 : 2 }}>
+      {!activeCatalog && (
+      <Box ref={containerRef} sx={{ p: { xs: 1.5, sm: 2 }, overflowY: 'auto', flexGrow: 1, pb: selectedCharacterIds.length ? 10 : 2, ...corkBoardSx }}>
+        {/* La clave hace que cada pestaña entre con una transición corta */}
+        <Box key={tabIndex} sx={{ animation: 'detail-fade-in 220ms ease-out' }}>
         {/* TAB 0: FICHAS LOCALES */}
         {tabIndex === 0 && (
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             <Box sx={{ display: 'flex', gap: 1 }}>
               <CustomButton
-                variant="outlined"
-                color="secondary"
-                size="small"
-                startIcon={<AccountTreeOutlinedIcon fontSize="small" />}
-                onClick={() => setActiveView(WORKSPACE_VIEW_KEYS.CHARACTERS)}
-                sx={{ flex: 1, py: 0.6, fontSize: '0.75rem', fontWeight: 700 }}
-              >
-                Gestión Avanzada
-              </CustomButton>
-
-              <CustomButton
                 variant="contained"
                 size="small"
                 startIcon={<AddIcon fontSize="small" />}
                 onClick={onOpenCreateCharacter}
-                sx={{ flex: 1, py: 0.6, fontSize: '0.75rem', fontWeight: 700 }}
+                sx={{ flex: 1, height: 38, fontSize: '0.82rem', fontWeight: 700 }}
               >
                 Nuevo Personaje
               </CustomButton>
+
+              <IconAction
+                label="Gestión Avanzada"
+                onClick={() => setActiveView(WORKSPACE_VIEW_KEYS.CHARACTERS)}
+                sx={{ width: 38, height: 38, flexShrink: 0, border: 1, borderColor: 'divider', borderRadius: 2, bgcolor: 'background.paper', color: 'secondary.main' }}
+              >
+                <AccountTreeOutlinedIcon fontSize="small" />
+              </IconAction>
             </Box>
 
             {localCharacters.length === 0 ? (
-              <Box sx={{ textAlign: 'center', py: 5, color: 'text.secondary' }}>
-                <PersonIcon sx={{ fontSize: 44, opacity: 0.3, mb: 1 }} />
+              <Box sx={{ ...boardLabelSx, textAlign: 'center', py: 3, color: 'text.secondary' }}>
+                <Illustration name="characters" width={180} sx={{ mb: 1 }} />
                 <Typography variant="body2" sx={{ fontSize: '0.84rem' }}>
                   No hay personajes registrados en esta historia.
                 </Typography>
@@ -226,17 +328,19 @@ export default function CharactersDetailView({
                   gridTemplateColumns: isExpanded ? 'repeat(auto-fill, minmax(240px, 1fr))' : 'none',
                   flexDirection: isExpanded ? 'none' : 'column',
                   gap: 1,
+                  ...panelCardsSx,
                 }}
               >
                 {localCharacters.map((char) => (
                   <CharacterCard
                     key={char.id}
                     character={char}
-                    isSelected={selectedCharacterIds.includes(char.id)}
-                    onClick={(e) => toggleCharacterSelection(char.id, e)}
+                    selectable
+                    selected={selectedCharacterIds.includes(char.id)}
+                    onSelect={(id, event) => handleCardSelect(char, event)}
                     onEdit={onOpenEditCharacter}
                     onClone={onOpenCloneCharacter}
-                    onDelete={onDeleteCharacter}
+                    onDelete={onDeleteCharacter ? handleDeleteOne : undefined}
                     onMakeGlobal={() => onSetCharactersGlobal && onSetCharactersGlobal([char.id], true)}
                     onRoleChange={onRoleChange}
                   />
@@ -249,15 +353,15 @@ export default function CharactersDetailView({
         {/* TAB 1: PERSONAJES GLOBALES */}
         {tabIndex === 1 && (
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-            <Box sx={{ p: 1.5, bgcolor: 'action.hover', borderRadius: 2 }}>
+            <Box sx={{ ...boardLabelSx, width: 'auto', mx: 0, px: 1.5, py: 1.2 }}>
               <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.4 }}>
                 Personajes compartidos entre proyectos. Puedes vincularlos o crear una copia local independiente.
               </Typography>
             </Box>
 
             {globalCharacters.length === 0 ? (
-              <Box sx={{ textAlign: 'center', py: 5, color: 'text.secondary' }}>
-                <PublicOutlinedIcon sx={{ fontSize: 44, opacity: 0.3, mb: 1 }} />
+              <Box sx={{ ...boardLabelSx, textAlign: 'center', py: 3, color: 'text.secondary' }}>
+                <Illustration name="globe" width={180} sx={{ mb: 1 }} />
                 <Typography variant="body2" sx={{ fontSize: '0.84rem' }}>
                   No hay personajes globales disponibles.
                 </Typography>
@@ -269,17 +373,19 @@ export default function CharactersDetailView({
                   gridTemplateColumns: isExpanded ? 'repeat(auto-fill, minmax(240px, 1fr))' : 'none',
                   flexDirection: isExpanded ? 'none' : 'column',
                   gap: 1,
+                  ...panelCardsSx,
                 }}
               >
                 {globalCharacters.map((char) => (
                   <CharacterCard
                     key={char.id}
                     character={char}
-                    isSelected={selectedCharacterIds.includes(char.id)}
-                    onClick={(e) => toggleCharacterSelection(char.id, e)}
+                    selectable
+                    selected={selectedCharacterIds.includes(char.id)}
+                    onSelect={(id, event) => handleCardSelect(char, event)}
                     onEdit={onOpenEditCharacter}
                     onClone={onOpenCloneCharacter}
-                    onDelete={onDeleteCharacter}
+                    onDelete={onDeleteCharacter ? handleDeleteOne : undefined}
                     onMakeLocal={() => onSetCharactersGlobal && onSetCharactersGlobal([char.id], false)}
                     onRoleChange={onRoleChange}
                     onCopyAsLocal={handleRequestCopyAsLocal}
@@ -324,8 +430,8 @@ export default function CharactersDetailView({
                   fullWidth
                 >
                   {RELATIONSHIP_TYPES.map((t) => (
-                    <MenuItem key={t.value} value={t.value}>
-                      {t.label}
+                    <MenuItem key={t} value={t}>
+                      {t}
                     </MenuItem>
                   ))}
                 </TextField>
@@ -364,14 +470,17 @@ export default function CharactersDetailView({
             </Paper>
 
             <Box>
-              <Typography variant="caption" sx={{ fontWeight: 800, textTransform: 'uppercase', color: 'text.secondary', display: 'block', mb: 1 }}>
+              <Typography variant="caption" sx={{ ...boardLabelSx, mx: 0, px: 1.4, py: 0.5, fontWeight: 800, textTransform: 'uppercase', color: 'text.secondary', display: 'block', mb: 1.2 }}>
                 Vínculos Existentes ({relationships.length})
               </Typography>
 
               {relationships.length === 0 ? (
-                <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.8rem', textAlign: 'center', py: 3 }}>
-                  No hay relaciones registradas entre los personajes de esta historia.
-                </Typography>
+                <Box sx={{ ...boardLabelSx, textAlign: 'center', py: 2 }}>
+                  <Illustration name="links" width={180} sx={{ mb: 1 }} />
+                  <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.8rem' }}>
+                    No hay relaciones registradas entre los personajes de esta historia.
+                  </Typography>
+                </Box>
               ) : (
                 <List disablePadding sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   {relationships.map((rel) => {
@@ -426,31 +535,49 @@ export default function CharactersDetailView({
             </Box>
           </Box>
         )}
+        </Box>
       </Box>
+      )}
 
       {/* Floating Selection Bar for Batch Actions */}
-      {selectedCharacterIds.length > 0 && (
+      {!activeCatalog && selectedCharacterIds.length > 0 && (
         <SelectionActionBar
-          selectedCount={selectedCharacterIds.length}
-          totalCount={characters.length}
-          onSelectAll={() => setSelectedCharacterIds(characters.map((c) => c.id))}
-          onDeselectAll={() => setSelectedCharacterIds([])}
-          onMakeGlobal={() => handleSetSelectedGlobal(true)}
-          onMakeLocal={() => handleSetSelectedGlobal(false)}
-          onCopyAsLocal={() => handleRequestCopyAsLocal(selectedCharacterIds)}
-          onDeleteSelected={async () => {
-            const total = selectedCharacterIds.length;
-            const accepted = await confirm({
-              title: total === 1 ? 'Eliminar personaje' : `Eliminar ${total} personajes`,
-              description: 'Se eliminarán de forma permanente junto con sus relaciones. Esta acción no se puede deshacer.',
-              confirmText: 'Eliminar',
-              tone: 'danger',
-            });
-            if (accepted) {
-              selectedCharacterIds.forEach((id) => onDeleteCharacter && onDeleteCharacter(id));
-              setSelectedCharacterIds([]);
-            }
-          }}
+          position="panel"
+          count={selectedCharacterIds.length}
+          onClear={() => setSelectedCharacterIds([])}
+          actions={[
+            {
+              key: 'select-all',
+              label: 'Seleccionar todos',
+              icon: <SelectAllIcon fontSize="small" />,
+              onClick: () => setSelectedCharacterIds(characters.map((c) => c.id)),
+            },
+            {
+              key: 'copy-local',
+              label: 'Crear una copia',
+              icon: <BookmarkAddOutlinedIcon fontSize="small" />,
+              onClick: () => handleRequestCopyAsLocal(selectedCharacterIds),
+            },
+            {
+              key: 'make-global',
+              label: 'Hacer globales',
+              icon: <PublicOutlinedIcon fontSize="small" />,
+              onClick: () => handleSetSelectedGlobal(true),
+            },
+            {
+              key: 'remove-global',
+              label: 'Quitar global',
+              icon: <PeopleOutlineIcon fontSize="small" />,
+              onClick: () => handleSetSelectedGlobal(false),
+            },
+            {
+              key: 'delete',
+              label: 'Eliminar seleccionados',
+              icon: <DeleteOutlineIcon fontSize="small" />,
+              onClick: handleDeleteSelected,
+              color: 'error',
+            },
+          ]}
         />
       )}
 
@@ -458,8 +585,9 @@ export default function CharactersDetailView({
       <CopyGlobalConfirmModal
         open={confirmCopyOpen}
         onClose={() => setConfirmCopyOpen(false)}
-        characters={pendingCopyList}
-        onConfirm={handleCopyAsLocal}
+        charactersToCopy={pendingCopyList}
+        currentStoryId={storyId}
+        onConfirm={() => handleCopyAsLocal(pendingCopyList.map((c) => c.id))}
       />
     </Box>
   );

@@ -10,6 +10,8 @@ export const APP_CONFIG = {
   ZOOM_COMPACT_THRESHOLD: 0.72,
   // Copias de seguridad que se conservan por capítulo; al crear una nueva se elimina la más antigua
   MAX_CHAPTER_VERSIONS: 3,
+  // Copias de seguridad que se conservan por evento; al crear una nueva se eliminan las más antiguas
+  MAX_EVENT_VERSIONS: 2,
 };
 
 export const USER_ROLES = {
@@ -80,12 +82,15 @@ export const RELATIONSHIP_TYPES = [
   'Desconocido',
 ];
 
+/** Niveles de relevancia de un evento. El primero (`medium`) es el valor por defecto. */
 export const EVENT_IMPORTANCE = [
+  { value: 'medium', label: 'Principal' },
   { value: 'low', label: 'Secundario' },
-  { value: 'medium', label: 'Importante' },
-  { value: 'high', label: 'Clímax / Crítico' },
-  { value: 'legendary', label: 'Hito Histórico' },
+  { value: 'high', label: 'Clímax' },
 ];
+
+/** `legendary` ya no se ofrece: lo guardado con ese valor se trata como Clímax. */
+export const normalizeImportance = (value) => (value === 'legendary' ? 'high' : value || 'medium');
 
 export const CHARACTER_COLOR_PALETTE = [
   // --- PRIMARIOS MATE (Posiciones 0 a 2) ---
@@ -141,89 +146,59 @@ export const STATUS_COLORS = {
 };
 
 /**
- * 4 Curated Anti-Fatigue Matte Color Themes (RNF-3, RF-5.3, RF-5.4, RF-5.5)
+ * 3 Curated Anti-Fatigue Matte Color Themes (RNF-3, RF-5.3, RF-5.4, RF-5.5)
  * Non-glossy, soft on the eyes, balanced contrast for long writing sessions with harmonious secondary accents.
  */
 export const MATTE_THEMES = {
+  // Tema por defecto. La clave se mantiene porque es la que queda guardada en las preferencias.
   warm_sand: {
     id: 'warm_sand',
-    name: 'Cálido Arena',
+    name: 'Sepia Escritor',
     description: 'Tonalidades crema y tierra suave con un contraste verde salvia mate armonioso.',
     mode: 'light',
     palette: {
       primary: {
-        main: '#8c6d53', // Terracota / Tierra suave
-        light: '#bcaaa4',
-        dark: '#5d4037',
-        contrastText: '#fdfbf7',
+        main: '#9c4f24', // Cobre
+        light: '#ecc6aa',
+        dark: '#76391a',
+        contrastText: '#ffffff',
       },
       secondary: {
-        main: '#4a7c72', // Verde Salvia Mate / Laurel Pine
+        main: '#2f6157', // Verde Salvia Profundo
         light: '#78a89f',
-        dark: '#2d564e',
+        dark: '#21463f',
         contrastText: '#ffffff',
       },
       background: {
-        default: '#f7f4ed',
-        paper: '#fdfbf7',
-        canvas: '#efeae1',
-        sidebar: '#f2ece2',
-        subtle: '#e8e0d4',
+        default: '#f6f2ea',
+        paper: '#fffdf9',
+        canvas: '#f1ebe0',
+        sidebar: '#ebe2d3',
+        subtle: '#f4eee4',
       },
       text: {
-        primary: '#3e342d',
-        secondary: '#6d6157',
-        disabled: '#a89c92',
+        primary: '#241d18',
+        secondary: '#5c5047',
+        disabled: '#9a8d81',
       },
-      divider: '#e3dad0',
+      divider: '#ddd0bd',
       node: {
-        bg: '#fdfbf7',
-        border: '#d7cabb',
-        borderActive: '#8c6d53',
-        compactBg: '#e8e0d4',
+        bg: '#fffdf9',
+        border: '#cdbfab',
+        borderActive: '#9c4f24',
+        compactBg: '#f1ebe0',
+      },
+      // Barra superior "tinta": ancla el contraste. Los temas sin `topbar` conservan su barra actual.
+      topbar: {
+        bg: '#2b221c',
+        text: '#f6efe4',
+        border: '#55473b',
+        hover: 'rgba(246, 239, 228, 0.10)',
+        accent: '#eaa876',
+        accentText: '#241a13',
+        secondary: '#9fd0c3',
       },
       tagColors: ['#8c6d53', '#4a7c72', '#b26a45', '#5d6d7e', '#827717', '#9c6b6b'],
-    },
-  },
-
-  sepia_writer: {
-    id: 'sepia_writer',
-    name: 'Sepia Escritor',
-    description: 'Estética de biblioteca clásica y máquina de escribir con acento azul petróleo mate.',
-    mode: 'light',
-    palette: {
-      primary: {
-        main: '#795548', // Madera noble / Sepia intenso
-        light: '#a1887f',
-        dark: '#4e342e',
-        contrastText: '#faf7f2',
-      },
-      secondary: {
-        main: '#356877', // Azul Petróleo Profundo Mate
-        light: '#6596a5',
-        dark: '#1e4652',
-        contrastText: '#ffffff',
-      },
-      background: {
-        default: '#f3ede3',
-        paper: '#faf7f2',
-        canvas: '#eae2d4',
-        sidebar: '#ebe4d7',
-        subtle: '#e2d7c5',
-      },
-      text: {
-        primary: '#33261d',
-        secondary: '#5e4e42',
-        disabled: '#9c8c80',
-      },
-      divider: '#dccfc0',
-      node: {
-        bg: '#faf7f2',
-        border: '#cebea9',
-        borderActive: '#795548',
-        compactBg: '#e2d7c5',
-      },
-      tagColors: ['#795548', '#356877', '#a0522d', '#558b2f', '#ad1457', '#4e342e'],
     },
   },
 

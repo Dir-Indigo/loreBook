@@ -1,9 +1,10 @@
 import { createTheme } from '@mui/material/styles';
 import { MATTE_THEMES, STATUS_COLORS } from './constants';
+import { APP_FONT_VAR } from './fonts';
 
 /**
  * Builds a clean, matte, anti-fatigue Material UI theme without glossy/heavy shadows
- * @param {string} themeKey - one of 'warm_sand', 'sepia_writer', 'muted_dark', 'slate_executive'
+ * @param {string} themeKey - one of 'warm_sand', 'muted_dark', 'slate_executive'
  */
 export function createLoreTheme(themeKey = 'warm_sand') {
   const currentTheme = MATTE_THEMES[themeKey] || MATTE_THEMES.warm_sand;
@@ -26,6 +27,7 @@ export function createLoreTheme(themeKey = 'warm_sand') {
         sidebar: palette.background.sidebar,
         subtle: palette.background.subtle,
         node: palette.node,
+        topbar: palette.topbar || null,
         tagColors: palette.tagColors,
         status: {
           success: status.success,
@@ -38,8 +40,8 @@ export function createLoreTheme(themeKey = 'warm_sand') {
     },
     typography: {
       fontFamily: [
-        'var(--font-outfit)',
-        'Outfit',
+        // La fuente elegida en preferencias (Outfit si no se ha elegido)
+        APP_FONT_VAR,
         'var(--font-inter)',
         'Inter',
         '-apple-system',

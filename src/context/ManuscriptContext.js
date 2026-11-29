@@ -7,6 +7,7 @@ import { ApiService } from '../utils/ApiService';
 import { APP_CONFIG } from '../constants/constants';
 import { useWritingPrefs } from '../hooks/useWritingPrefs';
 import { countWords, computeLineDiff, computeWordDiff } from '../utils/diffUtils';
+import { savePreference, onPreferencesSynced } from '../utils/preferences';
 
 // Dos contextos: el texto del borrador cambia en cada pulsación y vive solo en el contexto "editor";
 // todo lo demás (capítulos, estado de guardado, métricas y diffs con retardo, acciones estables) va en el "core",
@@ -59,13 +60,17 @@ export function ManuscriptProvider({ children }) {
   // Si está activa, crear una copia que reemplaza a otra no pide confirmación
   const [skipCopyConfirm, setSkipCopyConfirmState] = useState(false);
   useEffect(() => {
-    try {
-      setSkipCopyConfirmState(localStorage.getItem('lorebook_skip_copy_confirm') === 'true');
-    } catch (e) { /* almacenamiento no disponible */ }
+    const readSavedChoice = () => {
+      try {
+        setSkipCopyConfirmState(localStorage.getItem('lorebook_skip_copy_confirm') === 'true');
+      } catch (e) { /* almacenamiento no disponible */ }
+    };
+    readSavedChoice();
+    return onPreferencesSynced(readSavedChoice);
   }, []);
   const setSkipCopyConfirm = useCallback((value) => {
     setSkipCopyConfirmState(value);
-    try { localStorage.setItem('lorebook_skip_copy_confirm', String(value)); } catch (e) { /* ignorar */ }
+    savePreference('lorebook_skip_copy_confirm', String(value));
   }, []);
   const notify = useNotify();
   const notifyRef = useRef(notify);

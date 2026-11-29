@@ -1,15 +1,13 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import {
   Box,
-  Typography,
   IconButton,
   Tooltip,
   Drawer,
   Button,
   useMediaQuery,
   useTheme,
-  Chip,
-  Slide,
+  Collapse,
 } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import PersonIcon from '@mui/icons-material/Person';
@@ -19,10 +17,35 @@ import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import PushPinIcon from '@mui/icons-material/PushPin';
 import PushPinOutlinedIcon from '@mui/icons-material/PushPinOutlined';
-import WidthWideIcon from '@mui/icons-material/ViewSidebarOutlined';
 import { useSidebarDetail, DETAIL_VIEWS } from '../../../context/SidebarDetailContext';
 import CharactersDetailView from './CharactersDetailView';
 import NotesDetailView from './NotesDetailView';
+import PlotsDetailView from './PlotsDetailView';
+
+// Secciones del panel, en el mismo orden que las pestañas de la barra lateral
+const PANEL_VIEWS = [
+  { value: DETAIL_VIEWS.NOTES, label: 'Ideas', Icon: LightbulbOutlinedIcon },
+  { value: DETAIL_VIEWS.CHARACTERS, label: 'Personajes', Icon: PersonIcon },
+  { value: DETAIL_VIEWS.PLOTS, label: 'Tramas', Icon: AccountTreeOutlinedIcon },
+];
+
+// Colores de todo el panel en un solo lugar; las vistas montadas por portal también los heredan.
+// Marco en el pergamino de la barra lateral, fondo de trabajo un tono más claro y campos en papel.
+// Cabeceras, pies y barras de cada vista solo llevan la clase `detail-panel-bar`.
+const panelSurfaceSx = {
+  bgcolor: 'custom.canvas',
+  '& .detail-panel-bar': { bgcolor: 'custom.sidebar' },
+  '& .MuiOutlinedInput-root': { bgcolor: 'background.paper' },
+};
+
+const panelControlSx = (active) => ({
+  width: 32,
+  height: 32,
+  border: 1,
+  borderColor: active ? 'primary.main' : 'divider',
+  bgcolor: active ? 'action.selected' : 'background.paper',
+  borderRadius: 1.5,
+});
 
 function SidebarDetail({
   storyId,
@@ -51,23 +74,25 @@ function SidebarDetail({
     togglePinned,
     closeDetail,
     setDetailView,
+    characterPanelKey,
+    setCharacterSlot,
+    eventPanelActive,
+    setEventSlot,
+    activeCatalog,
   } = useSidebarDetail();
 
-  if (!isOpen && isMobile) return null;
+  const isLargeScreen = useMediaQuery(theme.breakpoints.up('lg'));
 
-  // View titles and icons
-  let viewTitle = 'Detalle';
-  let ViewIcon = PersonIcon;
-  if (activeView === DETAIL_VIEWS.CHARACTERS) {
-    viewTitle = 'Personajes y Relaciones';
-    ViewIcon = PersonIcon;
-  } else if (activeView === DETAIL_VIEWS.NOTES) {
-    viewTitle = 'Notas e Ideas';
-    ViewIcon = LightbulbOutlinedIcon;
-  } else if (activeView === DETAIL_VIEWS.PLOTS) {
-    viewTitle = 'Capítulos y Tramas';
-    ViewIcon = AccountTreeOutlinedIcon;
-  }
+  // Mientras el panel se cierra se sigue dibujando la última sección, para que salga con su contenido
+  const lastViewRef = useRef(activeView);
+  if (activeView) lastViewRef.current = activeView;
+  const view = activeView || lastViewRef.current;
+
+  const hasCharacterTask = Boolean(characterPanelKey);
+  // Un catálogo abierto desde la ficha la aparta sin perder lo escrito
+  const showCharacterSheet = hasCharacterTask && !activeCatalog;
+  // Con el panel angosto los nombres de las secciones van sin icono para que quepan los tres
+  const showTabIcons = isMobile || isExpanded || isLargeScreen;
 
   const containerContent = (
     <Box
@@ -76,13 +101,14 @@ function SidebarDetail({
           xs: '100vw',
           sm: isExpanded ? 540 : 360,
           md: isExpanded ? 560 : 360,
+          lg: isExpanded ? 640 : 440,
         },
         height: '100%',
-        bgcolor: 'background.paper',
+        ...panelSurfaceSx,
         display: 'flex',
         flexDirection: 'column',
-        borderRight: { xs: 0, sm: 1 },
-        borderColor: 'divider',
+        borderRight: { xs: 0, sm: '1px solid' },
+        borderRightColor: { sm: 'divider' },
         position: 'relative',
         zIndex: 8,
         flexShrink: 0,
@@ -92,79 +118,74 @@ function SidebarDetail({
     >
       {/* Mobile drag handle */}
       {isMobile && (
-        <Box sx={{ display: 'flex', justifyContent: 'center', pt: 1, pb: 0.4 }}>
-          <Box sx={{ width: 42, height: 4, borderRadius: 2, bgcolor: 'divider' }} />
+        <Box className="detail-panel-bar" sx={{ display: 'flex', justifyContent: 'center', pt: 1, pb: 0.4 }}>
+          <Box sx={{ width: 42, height: 4, borderRadius: 2, bgcolor: 'text.disabled', opacity: 0.6 }} />
         </Box>
       )}
 
       {/* ─── Unified Header for SidebarDetail ─────────────────────────────── */}
       <Box
+        className="detail-panel-bar"
         sx={{
-          px: { xs: 1.2, sm: 1.6 },
+          px: 1.5,
           py: 0.8,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
           borderBottom: 1,
           borderColor: 'divider',
-          bgcolor: 'background.paper',
-          minHeight: 46,
+          minHeight: 52,
+          flexShrink: 0,
           gap: 1,
         }}
       >
-        {/* Title + Subview Switcher Pills */}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8, minWidth: 0, overflow: 'hidden' }}>
-          <ViewIcon color="primary" sx={{ fontSize: 20, flexShrink: 0 }} />
-          <Typography
-            variant="subtitle2"
-            sx={{
-              fontWeight: 800,
-              fontSize: { xs: '0.85rem', sm: '0.9rem' },
-              whiteSpace: 'nowrap',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-            }}
-          >
-            {viewTitle}
-          </Typography>
-
-          {/* Quick switcher buttons between available child views */}
-          <Box sx={{ display: { xs: 'none', md: 'flex' }, alignItems: 'center', gap: 0.4, ml: 0.5 }}>
-            <Chip
-              label="Personajes"
-              size="small"
-              onClick={() => setDetailView(DETAIL_VIEWS.CHARACTERS)}
-              color={activeView === DETAIL_VIEWS.CHARACTERS ? 'primary' : 'default'}
-              variant={activeView === DETAIL_VIEWS.CHARACTERS ? 'filled' : 'outlined'}
-              sx={{ height: 20, fontSize: '0.64rem', fontWeight: 700, cursor: 'pointer' }}
-            />
-            <Chip
-              label="Notas"
-              size="small"
-              onClick={() => setDetailView(DETAIL_VIEWS.NOTES)}
-              color={activeView === DETAIL_VIEWS.NOTES ? 'primary' : 'default'}
-              variant={activeView === DETAIL_VIEWS.NOTES ? 'filled' : 'outlined'}
-              sx={{ height: 20, fontSize: '0.64rem', fontWeight: 700, cursor: 'pointer' }}
-            />
-          </Box>
+        {/* El conmutador de secciones hace de título y está siempre presente */}
+        <Box
+          role="group"
+          aria-label="Sección del panel"
+          sx={{ display: 'flex', flex: 1, minWidth: 0, gap: 0.25, p: '3px', height: 36, borderRadius: 1.8, border: 1, borderColor: 'divider', bgcolor: 'background.paper' }}
+        >
+          {PANEL_VIEWS.map(({ value, label, Icon }) => {
+            const active = view === value;
+            return (
+              <Button
+                key={value}
+                color="inherit"
+                aria-pressed={active}
+                startIcon={showTabIcons ? <Icon sx={{ fontSize: '16px !important' }} /> : null}
+                onClick={() => setDetailView(value)}
+                sx={{
+                  flex: '1 1 auto',
+                  minWidth: 0,
+                  py: 0,
+                  px: 0.8,
+                  fontSize: '0.76rem',
+                  fontWeight: active ? 700 : 600,
+                  textTransform: 'none',
+                  whiteSpace: 'nowrap',
+                  borderRadius: 1.2,
+                  color: active ? 'primary.contrastText' : 'text.secondary',
+                  bgcolor: active ? 'primary.main' : 'transparent',
+                  '& .MuiButton-startIcon': { mr: 0.6, ml: 0 },
+                  '&:hover': { bgcolor: active ? 'primary.main' : 'action.hover' },
+                }}
+              >
+                {label}
+              </Button>
+            );
+          })}
         </Box>
 
         {/* Action Controls: Grow / Pin / Close */}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.4, flexShrink: 0 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.6, flexShrink: 0 }}>
           {/* Capaz de Crecer: Grow / Shrink Toggle */}
           {!isMobile && (
-            <Tooltip title={isExpanded ? 'Reducir a ancho estándar (360px)' : 'Expandir extensión (560px)'}>
+            <Tooltip title={isExpanded ? 'Reducir al ancho estándar' : 'Ampliar el panel'}>
               <IconButton
                 size="small"
                 onClick={toggleExpand}
                 color={isExpanded ? 'primary' : 'default'}
-                sx={{
-                  border: 1,
-                  borderColor: isExpanded ? 'primary.main' : 'divider',
-                  bgcolor: isExpanded ? 'action.selected' : 'transparent',
-                  p: 0.4,
-                  borderRadius: 1.5,
-                }}
+                sx={panelControlSx(isExpanded)}
               >
                 {isExpanded ? <ChevronLeftIcon fontSize="small" /> : <ChevronRightIcon fontSize="small" />}
               </IconButton>
@@ -178,82 +199,96 @@ function SidebarDetail({
                 size="small"
                 onClick={togglePinned}
                 color={isPinned ? 'primary' : 'default'}
-                sx={{
-                  border: 1,
-                  borderColor: isPinned ? 'primary.main' : 'divider',
-                  bgcolor: isPinned ? 'action.selected' : 'transparent',
-                  p: 0.4,
-                  borderRadius: 1.5,
-                }}
+                sx={panelControlSx(isPinned)}
               >
                 {isPinned ? <PushPinIcon fontSize="small" /> : <PushPinOutlinedIcon fontSize="small" />}
               </IconButton>
             </Tooltip>
           )}
 
-          {/* Prominent Close Button */}
-          <Button
-            size="small"
-            variant="outlined"
-            color="inherit"
-            startIcon={<CloseIcon sx={{ fontSize: 14 }} />}
-            onClick={closeDetail}
-            sx={{
-              fontWeight: 700,
-              fontSize: '0.72rem',
-              textTransform: 'none',
-              borderRadius: 1.8,
-              px: 1,
-              py: 0.3,
-              minHeight: 28,
-              borderColor: 'divider',
-              bgcolor: 'action.hover',
-              '&:hover': {
-                bgcolor: 'error.main',
-                color: '#fff',
-                borderColor: 'error.main',
-              },
-              transition: 'all 0.15s ease',
-            }}
-          >
-            Cerrar
-          </Button>
+          {/* Close Button */}
+          <Tooltip title="Cerrar">
+            <IconButton
+              size="small"
+              aria-label="Cerrar"
+              onClick={closeDetail}
+              sx={{
+                ...panelControlSx(false),
+                '&:hover': { bgcolor: 'error.main', color: '#fff', borderColor: 'error.main' },
+              }}
+            >
+              <CloseIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
         </Box>
       </Box>
 
       {/* ─── Dynamic Child View ───────────────────────────────────────────── */}
-      {activeView === DETAIL_VIEWS.CHARACTERS && (
-        <CharactersDetailView
-          storyId={storyId}
-          characters={characters}
-          relationships={relationships}
-          focusedCharacterId={focusedCharacterId}
-          isExpanded={isExpanded}
-          onOpenCreateCharacter={onOpenCreateCharacter}
-          onOpenEditCharacter={onOpenEditCharacter}
-          onOpenCloneCharacter={onOpenCloneCharacter}
-          onDeleteCharacter={onDeleteCharacter}
-          onSetCharactersGlobal={onSetCharactersGlobal}
-          onCopyCharactersAsLocal={onCopyCharactersAsLocal}
-          onRoleChange={onRoleChange}
-          onCreateRelationship={onCreateRelationship}
-          onDeleteRelationship={onDeleteRelationship}
+      {/* Ficha de personaje: ocupa el panel en lugar de la lista; la monta quien la pidió */}
+      {hasCharacterTask && (
+        <Box
+          ref={setCharacterSlot}
+          sx={{ display: view === DETAIL_VIEWS.CHARACTERS && showCharacterSheet ? 'flex' : 'none', flexDirection: 'column', flexGrow: 1, minHeight: 0, overflow: 'hidden' }}
         />
       )}
 
-      {activeView === DETAIL_VIEWS.NOTES && (
-        <NotesDetailView isExpanded={isExpanded} />
+      {view === DETAIL_VIEWS.CHARACTERS && (
+        // La lista sigue montada mientras hay una ficha abierta, para volver a la misma pestaña.
+        // Al reaparecer (display: none → flex) la animación de regreso se reproduce sola.
+        <Box
+          sx={{
+            display: showCharacterSheet ? 'none' : 'flex',
+            flexDirection: 'column',
+            flexGrow: 1,
+            minHeight: 0,
+            animation: 'detail-panel-back 240ms cubic-bezier(0.2, 0, 0, 1)',
+          }}
+        >
+          <CharactersDetailView
+            storyId={storyId}
+            characters={characters}
+            relationships={relationships}
+            focusedCharacterId={focusedCharacterId}
+            isExpanded={isExpanded}
+            onOpenCreateCharacter={onOpenCreateCharacter}
+            onOpenEditCharacter={onOpenEditCharacter}
+            onOpenCloneCharacter={onOpenCloneCharacter}
+            onDeleteCharacter={onDeleteCharacter}
+            onSetCharactersGlobal={onSetCharactersGlobal}
+            onCopyCharactersAsLocal={onCopyCharactersAsLocal}
+            onRoleChange={onRoleChange}
+            onCreateRelationship={onCreateRelationship}
+            onDeleteRelationship={onDeleteRelationship}
+          />
+        </Box>
       )}
 
-      {activeView === DETAIL_VIEWS.PLOTS && (
-        <Box sx={{ p: 3, textAlign: 'center', color: 'text.secondary' }}>
-          <AccountTreeOutlinedIcon sx={{ fontSize: 48, opacity: 0.3, mb: 1 }} />
-          <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-            Gestor de Capítulos & Partes
-          </Typography>
-          <Typography variant="body2" sx={{ fontSize: '0.8rem', mt: 0.5 }}>
-            Espacio listo para escribir tus tramas narrativas en próximas versiones.
-          </Typography>
+      {view === DETAIL_VIEWS.NOTES && (
+        <Box sx={{ display: 'flex', flexDirection: 'column', flexGrow: 1, minHeight: 0, animation: 'detail-fade-in 220ms ease-out' }}>
+          <NotesDetailView isExpanded={isExpanded} />
+        </Box>
+      )}
+
+      {/* Escena (crear, editar, historial o respaldo): la monta la vista de tramas */}
+      {eventPanelActive && (
+        <Box
+          ref={setEventSlot}
+          sx={{ display: view === DETAIL_VIEWS.PLOTS ? 'flex' : 'none', flexDirection: 'column', flexGrow: 1, minHeight: 0, overflow: 'hidden' }}
+        />
+      )}
+
+      {view === DETAIL_VIEWS.PLOTS && (
+        // La lista sigue montada mientras hay un evento abierto, para conservar la búsqueda y los tableros plegados
+        <Box
+          sx={{
+            display: eventPanelActive ? 'none' : 'flex',
+            flexDirection: 'column',
+            flexGrow: 1,
+            minHeight: 0,
+            animation: 'detail-panel-back 240ms cubic-bezier(0.2, 0, 0, 1)',
+          }}
+        >
+          <PlotsDetailView />
         </Box>
       )}
     </Box>
@@ -282,9 +317,22 @@ function SidebarDetail({
   }
 
   return (
-    <Slide direction="right" in={isOpen} timeout={220} mountOnEnter unmountOnExit>
+    // Se despliega y se recoge cambiando su ancho: la zona central se acomoda sin saltos
+    <Collapse
+      orientation="horizontal"
+      in={isOpen}
+      timeout={260}
+      mountOnEnter
+      unmountOnExit
+      sx={{
+        height: '100%',
+        flexShrink: 0,
+        // Anclado al borde derecho: parece salir de detrás de la barra lateral
+        '& .MuiCollapse-wrapper': { height: '100%', justifyContent: 'flex-end' },
+      }}
+    >
       {containerContent}
-    </Slide>
+    </Collapse>
   );
 }
 

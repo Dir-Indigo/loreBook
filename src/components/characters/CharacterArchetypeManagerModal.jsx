@@ -14,13 +14,12 @@ import {
   DialogContent,
   DialogActions,
 } from '@mui/material';
-import PsychologyOutlinedIcon from '@mui/icons-material/PsychologyOutlined';
 import AddIcon from '@mui/icons-material/Add';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import CheckIcon from '@mui/icons-material/Check';
 import CloseIcon from '@mui/icons-material/Close';
-import CustomModal from '../common/CustomModal';
+import CharacterCatalogFrame from './CharacterCatalogFrame';
 import CustomButton from '../common/CustomButton';
 import { CHARACTER_ARCHETYPES } from '../../constants/constants';
 import IconAction from '../common/IconAction';
@@ -31,6 +30,7 @@ const ARCHETYPE_PALETTE = [
   '#854d0e', '#64748b', '#8c6d53', '#334155',
 ];
 
+/** Gestor de arquetipos: pestaña del panel de detalles. `onClose` solo llega si hay una ficha apartada. */
 export default function CharacterArchetypeManagerModal({
   open,
   onClose,
@@ -103,13 +103,10 @@ export default function CharacterArchetypeManagerModal({
 
   return (
     <>
-      <CustomModal
+      <CharacterCatalogFrame
         open={open}
-        onClose={onClose}
-        title="Gestor de Arquetipos / Roles de Personaje"
-        subtitle="Crea arquetipos narrativos propios para esta historia además de los arquetipos estándar"
-        icon={PsychologyOutlinedIcon}
-        maxWidth="sm"
+        onBack={onClose}
+        description="Crea arquetipos narrativos propios para esta historia además de los arquetipos estándar."
       >
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
           {/* Form to create new custom archetype */}
@@ -119,7 +116,7 @@ export default function CharacterArchetypeManagerModal({
             sx={{
               p: 1.5,
               borderRadius: 2.5,
-              bgcolor: 'background.subtle',
+              bgcolor: 'background.paper',
               border: 1,
               borderColor: 'divider',
               display: 'flex',
@@ -199,7 +196,7 @@ export default function CharacterArchetypeManagerModal({
               Arquetipos de esta Historia ({CHARACTER_ARCHETYPES.length + customArchetypes.length})
             </Typography>
 
-            <List dense sx={{ maxHeight: 280, overflowY: 'auto', p: 0 }}>
+            <List dense sx={{ p: 0 }}>
               {/* Custom archetypes */}
               {customArchetypes.map((arch) => {
                 const isEditing = editingArchId === arch.id;
@@ -282,18 +279,9 @@ export default function CharacterArchetypeManagerModal({
                             }}
                           />
                           <Box sx={{ minWidth: 0 }}>
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8 }}>
-                              <Typography variant="body2" sx={{ fontWeight: 700, fontSize: '0.85rem' }} noWrap>
-                                {arch.name}
-                              </Typography>
-                              <Chip
-                                label="Personalizado"
-                                size="small"
-                                color="primary"
-                                variant="outlined"
-                                sx={{ height: 18, fontSize: '0.6rem', fontWeight: 700 }}
-                              />
-                            </Box>
+                            <Typography variant="body2" sx={{ fontWeight: 700, fontSize: '0.85rem' }} noWrap>
+                              {arch.name}
+                            </Typography>
                             {arch.description && (
                               <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>
                                 {arch.description}
@@ -306,7 +294,7 @@ export default function CharacterArchetypeManagerModal({
                           <Chip
                             label={`${count} personaje${count === 1 ? '' : 's'}`}
                             size="small"
-                            sx={{ height: 20, fontSize: '0.65rem', fontWeight: 600, bgcolor: 'background.subtle' }}
+                            sx={{ height: 20, fontSize: '0.65rem', fontWeight: 600, bgcolor: 'custom.sidebar' }}
                           />
                           <Tooltip title="Editar arquetipo">
                             <IconButton size="small" onClick={() => handleStartEdit(arch)} sx={{ p: 0.4 }}>
@@ -339,8 +327,9 @@ export default function CharacterArchetypeManagerModal({
                       p: 1,
                       mb: 0.8,
                       borderRadius: 2,
-                      bgcolor: 'background.subtle',
-                      border: '1px solid rgba(0,0,0,0.06)',
+                      bgcolor: 'custom.sidebar',
+                      border: 1,
+                      borderColor: 'divider',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
@@ -369,16 +358,8 @@ export default function CharacterArchetypeManagerModal({
               })}
             </List>
           </Box>
-
-          <Divider />
-
-          <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
-            <CustomButton onClick={onClose} variant="contained">
-              Listo
-            </CustomButton>
-          </Box>
         </Box>
-      </CustomModal>
+      </CharacterCatalogFrame>
 
       {/* Confirmation Dialog for Deleting Archetype */}
       <Dialog

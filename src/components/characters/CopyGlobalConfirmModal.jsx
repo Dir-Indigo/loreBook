@@ -19,6 +19,7 @@ import BookmarkAddOutlinedIcon from '@mui/icons-material/BookmarkAddOutlined';
 import WarningAmberOutlinedIcon from '@mui/icons-material/WarningAmberOutlined';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import PersonIcon from '@mui/icons-material/Person';
+import { characterAvatarSx } from '../../constants/characterAvatarStyles';
 
 export default function CopyGlobalConfirmModal({
   open,
@@ -101,6 +102,7 @@ export default function CopyGlobalConfirmModal({
                         height: 32,
                         bgcolor: char.color_tag || 'primary.main',
                         fontSize: '0.85rem',
+                        ...characterAvatarSx(char.color_tag),
                       }}
                     >
                       {char.name ? char.name.charAt(0).toUpperCase() : <PersonIcon />}

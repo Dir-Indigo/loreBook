@@ -15,7 +15,6 @@ import {
   FormControl,
   Collapse,
 } from '@mui/material';
-import AutoStoriesIcon from '@mui/icons-material/AutoStories';
 import AddIcon from '@mui/icons-material/Add';
 import CommitIcon from '@mui/icons-material/Commit';
 import HistoryIcon from '@mui/icons-material/History';
@@ -34,9 +33,10 @@ import DiffViewerModal from '../../manuscript/DiffViewerModal';
 import VersionHistoryDrawer from '../../manuscript/VersionHistoryDrawer';
 import RichTextEditor from '../../manuscript/RichTextEditor';
 import { WRITING_THEMES, WRITING_FONTS } from '../../../hooks/useWritingPrefs';
+import Illustration from '../../common/Illustration';
 
 // ── Componente de Diff estilo literario idéntico a DiffViewerModal ───────────
-function ManuscriptDiffPanel({ diffSummary, versions }) {
+function ManuscriptDiffPanel({ diffSummary, versions, fontFamily }) {
   const lastVersion = versions?.[0] || null;
 
   if (diffSummary.isClean) {
@@ -68,7 +68,7 @@ function ManuscriptDiffPanel({ diffSummary, versions }) {
   return (
     <Box
       sx={{
-        fontFamily: 'Merriweather, Georgia, "Times New Roman", serif, -apple-system',
+        fontFamily, // la misma que el editor
         fontSize: { xs: '1rem', sm: '1.08rem' },
         lineHeight: 1.85,
         letterSpacing: '0.005em',
@@ -261,22 +261,7 @@ export default function ManuscriptWorkspaceView() {
           bgcolor: 'background.default',
         }}
       >
-        <Box
-          sx={{
-            width: 72,
-            height: 72,
-            borderRadius: 4,
-            bgcolor: 'primary.light',
-            color: 'primary.main',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            mb: 2.5,
-            boxShadow: '0 8px 24px rgba(0,0,0,0.08)',
-          }}
-        >
-          <AutoStoriesIcon sx={{ fontSize: 38 }} />
-        </Box>
+        <Illustration name="manuscript" width={{ xs: 210, sm: 280 }} sx={{ mb: 2 }} />
         <Typography variant="h5" sx={{ fontWeight: 800, mb: 1 }}>
           Comienza a escribir tu Manuscrito
         </Typography>
@@ -308,7 +293,7 @@ export default function ManuscriptWorkspaceView() {
         height: '100%',
         display: 'flex',
         flexDirection: 'column',
-        bgcolor: tone.outer || 'background.default',
+        bgcolor: tone.outer || 'custom.canvas',
         overflow: 'hidden',
       }}
     >
@@ -371,12 +356,12 @@ export default function ManuscriptWorkspaceView() {
             elevation={0}
             sx={{
               p: { xs: 2.5, sm: 5 },
-              borderRadius: 3,
+              borderRadius: '4px', // hoja de papel, con esquinas casi rectas
               border: 1,
               borderColor: tone.border || 'divider',
               bgcolor: tone.paper || 'background.paper',
               color: tone.text || 'text.primary',
-              boxShadow: '0 2px 16px rgba(0,0,0,0.04)',
+              boxShadow: '0 18px 40px -24px rgba(40,25,10,0.45)',
               width: '100%',
               display: 'flex',
               flexDirection: 'column',
@@ -397,9 +382,10 @@ export default function ManuscriptWorkspaceView() {
               InputProps={{
                 disableUnderline: true,
                 sx: {
-                  fontSize: { xs: '1.5rem', sm: '2rem' },
-                  fontWeight: 900,
-                  letterSpacing: '-0.02em',
+                  fontFamily: WRITING_FONTS[prefs.font].family, // el título acompaña la fuente elegida
+                  fontSize: { xs: '1.5rem', sm: '2.1rem' },
+                  fontWeight: 700,
+                  letterSpacing: '-0.01em',
                   color: 'inherit',
                   lineHeight: 1.2,
                 },
@@ -529,7 +515,7 @@ export default function ManuscriptWorkspaceView() {
                     overflowY: 'auto',
                     pl: { xs: 0, md: 2.5 },
                     borderLeft: { xs: 'none', md: '1px solid' },
-                    borderColor: 'divider',
+                    borderLeftColor: { md: 'divider' },
                     display: 'flex',
                     flexDirection: 'column',
                   }}
@@ -591,7 +577,7 @@ export default function ManuscriptWorkspaceView() {
                     </Box>
                   </Box>
 
-                  <ManuscriptDiffPanel diffSummary={diffSummary} versions={versions} />
+                  <ManuscriptDiffPanel diffSummary={diffSummary} versions={versions} fontFamily={WRITING_FONTS[prefs.font].family} />
                 </Box>
               </Box>
             )}

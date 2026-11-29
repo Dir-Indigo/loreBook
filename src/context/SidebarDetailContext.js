@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useCharacterDrawer } from './CharacterDrawerContext';
 import { useQuickNotes } from './QuickNotesContext';
+import { useConfirm } from './FeedbackContext';
 
 const SidebarDetailContext = createContext(null);
 
@@ -80,7 +81,8 @@ export function SidebarDetailProvider({ children }) {
     } else if (isNotesOpen && !charDrawerOpen) {
       setActiveViewState(DETAIL_VIEWS.NOTES);
     } else if (!charDrawerOpen && !isNotesOpen) {
-      setActiveViewState(null);
+      // Tramas no depende de estas banderas: al pasar a ella desde Notas o Personajes debe quedarse abierta
+      setActiveViewState((current) => (current === DETAIL_VIEWS.PLOTS ? current : null));
     }
   }, [charDrawerOpen, isNotesOpen]);
 
@@ -129,6 +131,110 @@ export function SidebarDetailProvider({ children }) {
     openDetail(newView);
   }, [activeView, openDetail]);
 
+  // ─── Catálogos de personajes (arquetipos y etiquetas): pestañas fijas del panel ──
+  const [activeCatalog, selectCatalog] = useState(null); // catálogo a la vista; null = lista o ficha
+
+  const openCatalog = useCallback((catalog) => {
+    selectCatalog(catalog);
+    openDetail(DETAIL_VIEWS.CHARACTERS);
+  }, [openDetail]);
+
+  // ─── Ficha de personaje dentro del panel ─────────────────────────────────
+  // La dibuja quien la pide (con un portal sobre `characterSlot`); solo hay una a la vez.
+  // La clave es "origen:modo:personaje", p. ej. "section:edit:123" o "global:create:new".
+  const confirm = useConfirm();
+  const [characterPanelKey, setCharacterPanelKey] = useState(null);
+  const [characterSlot, setCharacterSlot] = useState(null);
+  const characterPanelRef = useRef({ key: null, dirty: false, returnView: null });
+  const activeViewRef = useRef(activeView);
+  activeViewRef.current = activeView;
+
+  // Última sección consultada, para volver a ella al reabrir el panel desde la cabecera de la historia
+  const lastViewRef = useRef(DETAIL_VIEWS.NOTES);
+  if (activeView) lastViewRef.current = activeView;
+
+  const toggleDetail = useCallback(() => {
+    if (activeViewRef.current) closeDetail();
+    else openDetail(lastViewRef.current);
+  }, [closeDetail, openDetail]);
+
+  const setCharacterPanelDirty = useCallback((dirty) => {
+    characterPanelRef.current.dirty = dirty;
+  }, []);
+
+  /**
+   * Pide el panel para una ficha. Devuelve 'same' si esa ficha ya estaba abierta (se conserva el borrador),
+   * 'open' si quien llama debe abrirla, o false si se decidió seguir con la ficha anterior.
+   */
+  const requestCharacterPanel = useCallback(async (key) => {
+    const panel = characterPanelRef.current;
+    selectCatalog(null); // la ficha pedida pasa al frente
+    if (panel.key === key) {
+      openDetail(DETAIL_VIEWS.CHARACTERS);
+      return 'same';
+    }
+    if (panel.dirty) {
+      const accepted = await confirm({
+        title: 'Descartar cambios',
+        description: 'La ficha abierta tiene cambios sin guardar.',
+        confirmText: 'Descartar',
+        cancelText: 'Seguir editando',
+        tone: 'danger',
+      });
+      if (!accepted) {
+        openDetail(DETAIL_VIEWS.CHARACTERS);
+        return false;
+      }
+    }
+    // Se recuerda cómo estaba el panel para dejarlo igual al terminar
+    if (!panel.key) panel.returnView = activeViewRef.current;
+    panel.key = key;
+    panel.dirty = false;
+    setCharacterPanelKey(key);
+    openDetail(DETAIL_VIEWS.CHARACTERS);
+    return 'open';
+  }, [confirm, openDetail]);
+
+  const releaseCharacterPanel = useCallback((owner) => {
+    const panel = characterPanelRef.current;
+    if (!panel.key?.startsWith(`${owner}:`)) return;
+    const { returnView } = panel;
+    panel.key = null;
+    panel.dirty = false;
+    panel.returnView = null;
+    setCharacterPanelKey(null);
+    if (activeViewRef.current !== DETAIL_VIEWS.CHARACTERS) return;
+    if (!returnView) closeDetail();
+    else if (returnView !== DETAIL_VIEWS.CHARACTERS) openDetail(returnView);
+  }, [closeDetail, openDetail]);
+
+  // ─── Escena (evento) dentro del panel ────────────────────────────────────
+  // La dibuja la vista de tramas con un portal sobre `eventSlot`; ella controla los cambios sin guardar.
+  const [eventPanelActive, setEventPanelActive] = useState(false);
+  const [eventSlot, setEventSlot] = useState(null);
+  const eventPanelRef = useRef({ active: false, returnView: null });
+
+  const openEventPanel = useCallback(() => {
+    const panel = eventPanelRef.current;
+    // Se recuerda cómo estaba el panel para dejarlo igual al terminar
+    if (!panel.active) panel.returnView = activeViewRef.current;
+    panel.active = true;
+    setEventPanelActive(true);
+    openDetail(DETAIL_VIEWS.PLOTS);
+  }, [openDetail]);
+
+  const closeEventPanel = useCallback(() => {
+    const panel = eventPanelRef.current;
+    if (!panel.active) return;
+    const { returnView } = panel;
+    panel.active = false;
+    panel.returnView = null;
+    setEventPanelActive(false);
+    if (activeViewRef.current !== DETAIL_VIEWS.PLOTS) return;
+    if (!returnView) closeDetail();
+    else if (returnView !== DETAIL_VIEWS.PLOTS) openDetail(returnView);
+  }, [closeDetail, openDetail]);
+
   const isOpen = activeView !== null;
 
   const value = useMemo(() => ({
@@ -140,8 +246,28 @@ export function SidebarDetailProvider({ children }) {
     togglePinned,
     openDetail,
     closeDetail,
+    toggleDetail,
     setDetailView,
-  }), [activeView, isOpen, isExpanded, isPinned, toggleExpand, togglePinned, openDetail, closeDetail, setDetailView]);
+    characterPanelKey,
+    characterSlot,
+    setCharacterSlot,
+    setCharacterPanelDirty,
+    requestCharacterPanel,
+    releaseCharacterPanel,
+    eventPanelActive,
+    eventSlot,
+    setEventSlot,
+    openEventPanel,
+    closeEventPanel,
+    activeCatalog,
+    selectCatalog,
+    openCatalog,
+  }), [
+    activeView, isOpen, isExpanded, isPinned, toggleExpand, togglePinned, openDetail, closeDetail, toggleDetail, setDetailView,
+    characterPanelKey, characterSlot, setCharacterPanelDirty, requestCharacterPanel, releaseCharacterPanel,
+    eventPanelActive, eventSlot, openEventPanel, closeEventPanel,
+    activeCatalog, openCatalog,
+  ]);
 
   return (
     <SidebarDetailContext.Provider value={value}>
@@ -163,7 +289,22 @@ export function useSidebarDetail() {
       togglePinned: () => {},
       openDetail: () => {},
       closeDetail: () => {},
+      toggleDetail: () => {},
       setDetailView: () => {},
+      characterPanelKey: null,
+      characterSlot: null,
+      setCharacterSlot: () => {},
+      setCharacterPanelDirty: () => {},
+      requestCharacterPanel: async () => false,
+      releaseCharacterPanel: () => {},
+      eventPanelActive: false,
+      eventSlot: null,
+      setEventSlot: () => {},
+      openEventPanel: () => {},
+      closeEventPanel: () => {},
+      activeCatalog: null,
+      selectCatalog: () => {},
+      openCatalog: () => {},
     };
   }
   return context;

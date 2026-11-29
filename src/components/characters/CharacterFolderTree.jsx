@@ -31,6 +31,7 @@ import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
 import PublicOutlinedIcon from '@mui/icons-material/PublicOutlined';
 import IconAction from '../common/IconAction';
 import { DEFAULT_ENTITY_COLOR } from '../../constants/constants';
+import { characterAvatarSx } from '../../constants/characterAvatarStyles';
 
 const FOLDER_COLORS = [
   '#8c6d53', '#6d7a8c', '#5a8c6d', '#8c5a6d',
@@ -545,6 +546,7 @@ export default function CharacterFolderTreeItem({
                 bgcolor: char.color_tag || folder.color || 'primary.main',
                 color: '#fff',
                 flexShrink: 0,
+                ...characterAvatarSx(char.color_tag || folder.color, 1),
               }}
             >
               {char.name?.charAt(0)}

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Box,
   Typography,
@@ -12,7 +13,7 @@ import {
   Tooltip,
   Collapse,
   Button,
-  ButtonGroup,
+  ButtonBase,
   CircularProgress,
   Tabs, Tab,
   Chip,
@@ -20,13 +21,11 @@ import {
   ListItemIcon,
   ListItemText,
 } from '@mui/material';
+import { useTheme } from '@mui/material/styles';
 import PersonIcon from '@mui/icons-material/Person';
 import CheckIcon from '@mui/icons-material/Check';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
-import ColorLensIcon from '@mui/icons-material/ColorLens';
-import TuneIcon from '@mui/icons-material/Tune';
-import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import PublicIcon from '@mui/icons-material/Public';
 import BookmarkBorderIcon from '@mui/icons-material/BookmarkBorder';
 import PhotoCameraIcon from '@mui/icons-material/PhotoCamera';
@@ -34,25 +33,50 @@ import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import LinkIcon from '@mui/icons-material/Link';
 import FileUploadOutlinedIcon from '@mui/icons-material/FileUploadOutlined';
 import StarIcon from '@mui/icons-material/Star';
-import WcIcon from '@mui/icons-material/Wc';
 import PsychologyOutlinedIcon from '@mui/icons-material/PsychologyOutlined';
 import LocalOfferOutlinedIcon from '@mui/icons-material/LocalOfferOutlined';
 import AddIcon from '@mui/icons-material/Add';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import { useConfirm } from '../../context/FeedbackContext';
 import CustomModal from '../common/CustomModal';
 import CustomButton from '../common/CustomButton';
 import ImageCropModal from '../common/ImageCropModal';
 import { uploadCharacterAvatar } from '../../services/storageService';
+import { CHARACTER_AVATAR_RADIUS, characterAvatarSx } from '../../constants/characterAvatarStyles';
 import { extractDominantColor } from '../../utils/imageOptimizer';
 import { CHARACTER_ARCHETYPES,
   CHARACTER_COLOR_PALETTE,
   CHARACTER_GENDERS,
   CHARACTER_ALIGNMENTS,
   CHARACTER_LIFE_STAGES,
-  CHARACTER_VITAL_STATUSES, DEFAULT_ENTITY_COLOR } from '../../constants/constants';
+  CHARACTER_VITAL_STATUSES } from '../../constants/constants';
 import IconAction from '../common/IconAction';
+import EventColorSelector from '../canvas/EventColorSelector';
+import { useWorkspaceView } from '../../context/WorkspaceViewContext';
 
 const EMPTY_ARRAY = [];
 
+// Acciones fijas al pie cuando la ficha vive en el panel de detalles
+const panelActionsSx = {
+  position: 'sticky',
+  bottom: 0,
+  zIndex: 2,
+  display: 'flex',
+  justifyContent: 'flex-end',
+  gap: 1.5,
+  mt: 'auto',
+  mx: -2,
+  px: 2,
+  py: 1.5,
+  borderTop: 1,
+  borderColor: 'divider',
+};
+
+/**
+ * Ficha de personaje (crear, editar o clonar).
+ * `variant="modal"` la muestra en un diálogo; `variant="panel"` la monta en `portalTarget`
+ * (el panel de detalles). En ese caso el borrador se conserva aunque el panel se cierre o cambie de vista.
+ */
 export default function CharacterModal({
   open,
   onClose,
@@ -66,7 +90,16 @@ export default function CharacterModal({
   onSave,
   onClone,
   isCloneMode = false,
+  variant = 'modal',
+  portalTarget = null,
+  wide = false,
+  onDirtyChange,
 }) {
+  const isPanel = variant === 'panel';
+  // En el panel angosto los campos van en una sola columna
+  const halfColumn = isPanel && !wide ? 12 : 6;
+  const confirm = useConfirm();
+  const [initToken, setInitToken] = useState(0);
   const [name, setName] = useState('');
   const [roleArchetype, setRoleArchetype] = useState('Protagonista');
   const [biography, setBiography] = useState('');
@@ -97,9 +130,8 @@ export default function CharacterModal({
   const [vitalStatus, setVitalStatus] = useState('Vivo');
   const [isSpecial, setIsSpecial] = useState(false);
 
-  // Collapsible progressive disclosure state & sub-tab
-  const [showAdvanced, setShowAdvanced] = useState(false);
-  const [advancedTab, setAdvancedTab] = useState(0); // 0=Psicología, 1=Datos del Personaje, 2=Foto y Configuración
+  // Sección adicional abierta: 'psychology' | 'traits' | 'settings' | null
+  const [openSection, setOpenSection] = useState(null);
 
   // Avatar upload & cropping state
   const [avatarMode, setAvatarMode] = useState('upload');
@@ -108,7 +140,11 @@ export default function CharacterModal({
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
 
   const fileInputRef = useRef(null);
-  const colorInputRef = useRef(null);
+  // Color con el que nacen los personajes nuevos. Va en una referencia: cambiarlo no debe reiniciar la ficha abierta
+  const theme = useTheme();
+  const { defaultCharacterColor, setDefaultCharacterColor } = useWorkspaceView();
+  const defaultColorRef = useRef(defaultCharacterColor);
+  defaultColorRef.current = defaultCharacterColor;
 
   useEffect(() => {
     if (!open) return;
@@ -140,15 +176,8 @@ export default function CharacterModal({
       setVitalStatus(attr.vital_status || 'Vivo');
       setIsSpecial(Boolean(attr.is_special));
 
-      if (
-        character.avatar_url || character.is_global || character.is_template ||
-        attr.goal || attr.conflict || attr.strengths || attr.flaws || attr.notes ||
-        attr.gender || attr.alignment || attr.life_stage || (attr.vital_status && attr.vital_status !== 'Vivo') || attr.is_special
-      ) {
-        setShowAdvanced(true);
-      } else {
-        setShowAdvanced(false);
-      }
+      // Si ya hay trasfondo escrito, su sección aparece abierta
+      setOpenSection(attr.goal || attr.conflict || attr.strengths || attr.flaws || attr.notes ? 'psychology' : null);
       if (character.avatar_url?.startsWith('http') && !character.avatar_url.includes('supabase.co/storage')) {
         setAvatarMode('url');
       } else {
@@ -159,7 +188,7 @@ export default function CharacterModal({
       setRoleArchetype('Protagonista');
       setBiography('');
       setAvatarUrl('');
-      setColorTag('');
+      setColorTag(defaultColorRef.current || '');
       setIsTemplate(false);
       setIsGlobal(false);
       const initialFolder = defaultFolderId || (availableFolders && availableFolders[0]?.id) || '';
@@ -175,11 +204,43 @@ export default function CharacterModal({
       setLifeStage('');
       setVitalStatus('Vivo');
       setIsSpecial(false);
-      setShowAdvanced(false);
+      setOpenSection(null);
       setAvatarMode('upload');
     }
     setCloneSuffix(' (Versión Alterna)');
+    setInitToken((token) => token + 1);
   }, [character, open, isCloneMode, defaultFolderId]);
+
+  // Foto de los campos para saber si hay cambios sin guardar (lo usa el panel antes de descartar)
+  const formSnapshot = JSON.stringify([
+    name, roleArchetype, biography, avatarUrl, colorTag, isTemplate, isGlobal, cloneSuffix, folderId, selectedTagIds,
+    goal, conflict, strengths, flaws, notes, gender, alignment, lifeStage, vitalStatus, isSpecial,
+  ]);
+  const [baseline, setBaseline] = useState(null);
+  useEffect(() => {
+    setBaseline(formSnapshot);
+    // Solo se vuelve a fijar cuando se cargan los datos de la ficha
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initToken]);
+  const isDirty = open && baseline !== null && formSnapshot !== baseline;
+
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+  }, [isDirty, onDirtyChange]);
+
+  const requestClose = async () => {
+    if (isDirty) {
+      const accepted = await confirm({
+        title: 'Descartar cambios',
+        description: 'Lo que cambiaste en esta ficha no se ha guardado.',
+        confirmText: 'Descartar',
+        cancelText: 'Seguir editando',
+        tone: 'danger',
+      });
+      if (!accepted) return;
+    }
+    onClose();
+  };
 
   // Automatically extract dominant color when a URL is provided
   useEffect(() => {
@@ -278,26 +339,68 @@ export default function CharacterModal({
     }
   };
 
-  return (
-    <>
-      <CustomModal
-        open={open}
-        onClose={onClose}
-        title={
-          isCloneMode
-            ? 'Clonar Personaje / Versión Alterna'
-            : character
-            ? 'Editar Ficha de Personaje'
-            : 'Crear Nuevo Personaje'
-        }
-        subtitle={
-          isCloneMode
-            ? 'Genera una copia exacta para reutilizar como plantilla o variante'
-            : 'Define los datos esenciales de tu personaje'
-        }
-        icon={isCloneMode ? ContentCopyIcon : PersonIcon}
-        maxWidth="sm"
-      >
+  const title = isCloneMode
+    ? 'Clonar Personaje / Versión Alterna'
+    : character
+    ? 'Editar Ficha de Personaje'
+    : 'Crear Nuevo Personaje';
+  const subtitle = isCloneMode
+    ? 'Genera una copia exacta para reutilizar como plantilla o variante'
+    : 'Define los datos esenciales de tu personaje';
+
+  // Resumen de cada sección plegada, para saber dónde hay información sin abrirla
+  const psychologyCount = [goal, conflict, strengths, flaws, notes].filter((value) => value.trim()).length;
+  const traitCount =
+    [gender, lifeStage, alignment].filter(Boolean).length + (vitalStatus !== 'Vivo' ? 1 : 0) + (isSpecial ? 1 : 0);
+  const settingsSummary = [avatarUrl && 'Con foto', isGlobal && 'Global'].filter(Boolean).join(' · ');
+
+  // Son funciones y no componentes para que los campos no se vuelvan a montar al escribir
+  const renderSection = (id, label, summary, children) => {
+    const expanded = openSection === id;
+    return (
+      <Box sx={{ borderTop: 1, borderColor: 'divider' }}>
+        <ButtonBase
+          type="button"
+          aria-expanded={expanded}
+          onClick={() => setOpenSection(expanded ? null : id)}
+          sx={{ width: '100%', display: 'flex', alignItems: 'center', gap: 1, py: 1.5, px: 0.5, textAlign: 'left', borderRadius: 1, '&:hover': { bgcolor: 'action.hover' } }}
+        >
+          <Typography component="span" sx={{ flexGrow: 1, fontSize: '0.88rem', fontWeight: 700 }}>
+            {label}
+          </Typography>
+          {summary && (
+            <Typography component="span" variant="caption" color="text.secondary">
+              {summary}
+            </Typography>
+          )}
+          <ExpandMoreIcon
+            sx={{ fontSize: 20, color: 'text.secondary', transform: expanded ? 'rotate(180deg)' : 'none', transition: 'transform 0.22s ease' }}
+          />
+        </ButtonBase>
+        <Collapse in={expanded} timeout={220} unmountOnExit>
+          <Box sx={{ pt: 1, pb: 2 }}>{children}</Box>
+        </Collapse>
+      </Box>
+    );
+  };
+
+  const renderToggle = ({ icon, label, description, color, checked, onChange }) => (
+    <Box component="label" sx={{ display: 'flex', alignItems: 'center', gap: 1.2, cursor: 'pointer' }}>
+      {icon}
+      <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+        <Typography component="span" sx={{ display: 'block', fontSize: '0.85rem', fontWeight: 700 }}>
+          {label}
+        </Typography>
+        <Typography component="span" variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+          {description}
+        </Typography>
+      </Box>
+      <Switch size="small" color={color} checked={checked} onChange={(e) => onChange(e.target.checked)} />
+    </Box>
+  );
+
+  const formContent = (
+      <>
         <input
           ref={fileInputRef}
           type="file"
@@ -306,7 +409,7 @@ export default function CharacterModal({
           onChange={handleFileChange}
         />
 
-        <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 2, ...(isPanel && { flex: '1 0 auto' }) }}>
           {isCloneMode ? (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <Typography variant="body2" color="text.secondary">
@@ -332,7 +435,7 @@ export default function CharacterModal({
                       position: 'relative',
                       cursor: 'pointer',
                       flexShrink: 0,
-                      borderRadius: '50%',
+                      borderRadius: CHARACTER_AVATAR_RADIUS,
                       '&:hover .avatar-overlay': { opacity: 1 },
                     }}
                   >
@@ -347,8 +450,7 @@ export default function CharacterModal({
                         fontSize: '1.4rem',
                         fontWeight: 800,
                         boxShadow: colorTag ? `0 0 12px ${colorTag}66` : '0 2px 8px rgba(0,0,0,0.15)',
-                        border: 2,
-                        borderColor: 'divider',
+                        ...characterAvatarSx(colorTag),
                         transition: 'all 0.2s ease',
                       }}
                     >
@@ -366,8 +468,8 @@ export default function CharacterModal({
                       sx={{
                         position: 'absolute',
                         inset: 0,
-                        borderRadius: '50%',
-                        bgcolor: 'rgba(0,0,0,0.5)',
+                        borderRadius: CHARACTER_AVATAR_RADIUS,
+                        bgcolor: 'rgba(58,43,31,0.62)',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -393,14 +495,14 @@ export default function CharacterModal({
                   fullWidth
                   autoFocus={!character && !isCloneMode}
                   InputProps={{
-                    sx: { fontSize: '1.05rem', fontWeight: 700, borderRadius: 2.5 },
+                    sx: { fontSize: '1.05rem', fontWeight: 700 },
                   }}
                 />
               </Box>
 
               {/* ─── 2. ROL / ARQUETIPO, CARPETA Y PALETA RÁPIDA ─── */}
-              <Grid container spacing={1.5}>
-                <Grid item xs={12} sm={6}>
+              <Grid container spacing={1.5} alignItems="center" wrap="nowrap">
+                <Grid item xs sx={{ minWidth: 0 }}>
                   <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.4 }}>
                     {/* Clickable archetype field — opens popup Menu with tabs */}
                     <Box
@@ -415,7 +517,8 @@ export default function CharacterModal({
                         justifyContent: 'space-between',
                         border: '1px solid',
                         borderColor: isRoleMenuOpen ? 'primary.main' : 'divider',
-                        borderRadius: 2,
+                        borderRadius: '8px',
+                        minHeight: 40,
                         px: 1.5,
                         py: 0.85,
                         cursor: 'pointer',
@@ -432,7 +535,8 @@ export default function CharacterModal({
                           position: 'absolute',
                           top: -9,
                           left: 10,
-                          bgcolor: 'background.paper',
+                          // Mitad superior transparente: la etiqueta monta sobre el borde sin recuadro
+                          background: (t) => `linear-gradient(to bottom, transparent 50%, ${t.palette.background.paper} 50%)`,
                           px: 0.5,
                           fontSize: '0.72rem',
                           color: isRoleMenuOpen ? 'primary.main' : 'text.secondary',
@@ -574,48 +678,23 @@ export default function CharacterModal({
                   </Box>
                 </Grid>
 
-                <Grid item xs={12} sm={6} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, flexShrink: 0 }}>
-                    Color:
-                  </Typography>
-                  <Box sx={{ display: 'flex', gap: 0.5, alignItems: 'center', flexWrap: 'nowrap' }}>
-                    {CHARACTER_COLOR_PALETTE.slice(0, 8).map((color) => {
-                      const isSelected = colorTag?.toLowerCase() === color.toLowerCase();
-                      return (
-                        <Box
-                          key={color}
-                          onClick={() => setColorTag(isSelected ? '' : color)}
-                          sx={{
-                            width: 20,
-                            height: 20,
-                            borderRadius: '50%',
-                            bgcolor: color,
-                            cursor: 'pointer',
-                            border: isSelected ? '2px solid #222' : '1px solid rgba(0,0,0,0.15)',
-                            transform: isSelected ? 'scale(1.1)' : 'scale(1)',
-                            transition: 'all 0.1s ease',
-                            '&:hover': { transform: 'scale(1.1)' },
-                          }}
-                        />
-                      );
-                    })}
-                  </Box>
+                {/* Un círculo con el color actual; al pulsarlo se elige otro */}
+                <Grid item xs="auto">
+                  <EventColorSelector
+                    label="Color del personaje"
+                    value={colorTag}
+                    fallbackColor={theme.palette.primary.main}
+                    palette={CHARACTER_COLOR_PALETTE.slice(0, 8)}
+                    defaultColor={defaultCharacterColor}
+                    onChange={setColorTag}
+                    onSetDefault={setDefaultCharacterColor}
+                    onClear={() => setColorTag('')}
+                  />
                 </Grid>
               </Grid>
 
               {/* ─── 3. ETIQUETAS PERSONALIZADAS DE LA HISTORIA ─── */}
-              <Box
-                sx={{
-                  p: 1.2,
-                  borderRadius: 2,
-                  bgcolor: 'background.subtle',
-                  border: 1,
-                  borderColor: 'divider',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 0.8,
-                }}
-              >
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.8 }}>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                     <LocalOfferOutlinedIcon sx={{ fontSize: 15, color: 'text.secondary' }} />
@@ -651,8 +730,8 @@ export default function CharacterModal({
                           size="small"
                           onClick={() => handleToggleTag(tag.id)}
                           sx={{
-                            height: 22,
-                            fontSize: '0.72rem',
+                            height: 26,
+                            fontSize: '0.75rem',
                             fontWeight: 700,
                             cursor: 'pointer',
                             bgcolor: isSelected ? tag.color || 'primary.main' : 'background.paper',
@@ -680,71 +759,14 @@ export default function CharacterModal({
                 rows={3}
                 placeholder="Motivaciones, origen, secretos y papel en la historia…"
                 fullWidth
-                InputProps={{ sx: { borderRadius: 2, fontSize: '0.9rem' } }}
+                InputProps={{ sx: { fontSize: '0.9rem' } }}
               />
 
-              {/* ─── 5. TOGGLE MÁS OPCIONES (Colapsable con Pestañas) ─── */}
-              <Box sx={{ pt: 0.5 }}>
-                <Button
-                  variant="text"
-                  size="small"
-                  onClick={() => setShowAdvanced(!showAdvanced)}
-                  startIcon={showAdvanced ? <ExpandLessIcon /> : <TuneIcon />}
-                  sx={{
-                    textTransform: 'none',
-                    fontWeight: 700,
-                    fontSize: '0.82rem',
-                    color: 'primary.main',
-                    px: 1,
-                  }}
-                >
-                  {showAdvanced ? 'Ocultar opciones avanzadas' : 'Más opciones (Psicología, Conflictos, Foto, Global…)'}
-                </Button>
-              </Box>
-
-              <Collapse in={showAdvanced} timeout="auto" unmountOnExit>
-                <Box
-                  sx={{
-                    p: { xs: 1.5, sm: 2 },
-                    mt: 0.5,
-                    borderRadius: 2.5,
-                    bgcolor: 'background.subtle',
-                    border: 1,
-                    borderColor: 'divider',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 2,
-                  }}
-                >
-                  <Tabs
-                    value={advancedTab}
-                    onChange={(e, val) => setAdvancedTab(val)}
-                    variant="fullWidth"
-                    sx={{
-                      minHeight: 36,
-                      bgcolor: 'background.paper',
-                      borderRadius: 2,
-                      p: 0.3,
-                      border: 1,
-                      borderColor: 'divider',
-                      '& .MuiTab-root': {
-                        minHeight: 32,
-                        py: 0.5,
-                        fontSize: '0.78rem',
-                        fontWeight: 700,
-                        textTransform: 'none',
-                        borderRadius: 1.5,
-                      },
-                    }}
-                  >
-                    <Tab label="Psicología & Narrativa" />
-                    <Tab label="Datos" icon={<WcIcon sx={{ fontSize: '1rem !important' }} />} iconPosition="start" />
-                    <Tab label="Foto & Ajustes" />
-                  </Tabs>
-
-                  {/* ─── TAB 0: PSICOLOGÍA Y TRASFONDO PROFUNDO ─── */}
-                  {advancedTab === 0 && (
-                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+              {/* ─── 5. OPCIONES ADICIONALES (secciones plegables) ─── */}
+              <Box>
+                {/* Psicología y trasfondo profundo */}
+                {renderSection('psychology', 'Psicología y narrativa', psychologyCount ? `${psychologyCount} de 5` : '', (
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.8 }}>
                       <TextField
                         label="Objetivo / Motivación Principal"
                         placeholder="¿Qué desea alcanzar o proteger por encima de todo?"
@@ -752,7 +774,7 @@ export default function CharacterModal({
                         onChange={(e) => setGoal(e.target.value)}
                         fullWidth
                         size="small"
-                        InputProps={{ sx: { borderRadius: 2, fontSize: '0.88rem' } }}
+                        InputProps={{ sx: { fontSize: '0.88rem' } }}
                       />
 
                       <TextField
@@ -762,11 +784,11 @@ export default function CharacterModal({
                         onChange={(e) => setConflict(e.target.value)}
                         fullWidth
                         size="small"
-                        InputProps={{ sx: { borderRadius: 2, fontSize: '0.88rem' } }}
+                        InputProps={{ sx: { fontSize: '0.88rem' } }}
                       />
 
                       <Grid container spacing={1.5}>
-                        <Grid item xs={12} sm={6}>
+                        <Grid item xs={12} sm={halfColumn}>
                           <TextField
                             label="Fortalezas / Habilidades"
                             placeholder="Talentos, virtudes o poderes…"
@@ -774,10 +796,10 @@ export default function CharacterModal({
                             onChange={(e) => setStrengths(e.target.value)}
                             fullWidth
                             size="small"
-                            InputProps={{ sx: { borderRadius: 2, fontSize: '0.88rem' } }}
+                            InputProps={{ sx: { fontSize: '0.88rem' } }}
                           />
                         </Grid>
-                        <Grid item xs={12} sm={6}>
+                        <Grid item xs={12} sm={halfColumn}>
                           <TextField
                             label="Debilidades / Defectos"
                             placeholder="Miedos, heridas del pasado, tentaciones…"
@@ -785,7 +807,7 @@ export default function CharacterModal({
                             onChange={(e) => setFlaws(e.target.value)}
                             fullWidth
                             size="small"
-                            InputProps={{ sx: { borderRadius: 2, fontSize: '0.88rem' } }}
+                            InputProps={{ sx: { fontSize: '0.88rem' } }}
                           />
                         </Grid>
                       </Grid>
@@ -799,16 +821,16 @@ export default function CharacterModal({
                         rows={2}
                         fullWidth
                         size="small"
-                        InputProps={{ sx: { borderRadius: 2, fontSize: '0.88rem' } }}
+                        InputProps={{ sx: { fontSize: '0.88rem' } }}
                       />
                     </Box>
-                  )}
+                ))}
 
-                  {/* ─── TAB 1: DATOS DEL PERSONAJE ─── */}
-                  {advancedTab === 1 && (
-                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                {/* Datos del personaje */}
+                {renderSection('traits', 'Datos del personaje', traitCount ? `${traitCount} definidos` : '', (
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.8 }}>
                       <Grid container spacing={1.5}>
-                        <Grid item xs={12} sm={6}>
+                        <Grid item xs={12} sm={halfColumn}>
                           <TextField
                             select
                             label="Género"
@@ -816,7 +838,7 @@ export default function CharacterModal({
                             onChange={(e) => setGender(e.target.value)}
                             fullWidth
                             size="small"
-                            InputProps={{ sx: { borderRadius: 2, fontSize: '0.88rem' } }}
+                            InputProps={{ sx: { fontSize: '0.88rem' } }}
                           >
                             <MenuItem value=""><em>Sin definir</em></MenuItem>
                             {CHARACTER_GENDERS.map((g) => (
@@ -825,7 +847,7 @@ export default function CharacterModal({
                           </TextField>
                         </Grid>
 
-                        <Grid item xs={12} sm={6}>
+                        <Grid item xs={12} sm={halfColumn}>
                           <TextField
                             select
                             label="Etapa de Vida"
@@ -833,7 +855,7 @@ export default function CharacterModal({
                             onChange={(e) => setLifeStage(e.target.value)}
                             fullWidth
                             size="small"
-                            InputProps={{ sx: { borderRadius: 2, fontSize: '0.88rem' } }}
+                            InputProps={{ sx: { fontSize: '0.88rem' } }}
                           >
                             <MenuItem value=""><em>Sin definir</em></MenuItem>
                             {CHARACTER_LIFE_STAGES.map((s) => (
@@ -842,7 +864,7 @@ export default function CharacterModal({
                           </TextField>
                         </Grid>
 
-                        <Grid item xs={12} sm={6}>
+                        <Grid item xs={12} sm={halfColumn}>
                           <TextField
                             select
                             label="Alineamiento"
@@ -850,7 +872,7 @@ export default function CharacterModal({
                             onChange={(e) => setAlignment(e.target.value)}
                             fullWidth
                             size="small"
-                            InputProps={{ sx: { borderRadius: 2, fontSize: '0.88rem' } }}
+                            InputProps={{ sx: { fontSize: '0.88rem' } }}
                           >
                             <MenuItem value=""><em>Sin definir</em></MenuItem>
                             {CHARACTER_ALIGNMENTS.map((a) => (
@@ -859,7 +881,7 @@ export default function CharacterModal({
                           </TextField>
                         </Grid>
 
-                        <Grid item xs={12} sm={6}>
+                        <Grid item xs={12} sm={halfColumn}>
                           <TextField
                             select
                             label="Estado Vital"
@@ -867,7 +889,7 @@ export default function CharacterModal({
                             onChange={(e) => setVitalStatus(e.target.value)}
                             fullWidth
                             size="small"
-                            InputProps={{ sx: { borderRadius: 2, fontSize: '0.88rem' } }}
+                            InputProps={{ sx: { fontSize: '0.88rem' } }}
                           >
                             {CHARACTER_VITAL_STATUSES.map((v) => (
                               <MenuItem key={v} value={v}>{v}</MenuItem>
@@ -876,67 +898,54 @@ export default function CharacterModal({
                         </Grid>
                       </Grid>
 
-                      <Box
-                        onClick={() => setIsSpecial(!isSpecial)}
-                        sx={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          p: 1.2,
-                          borderRadius: 2,
-                          border: '1.5px solid',
-                          borderColor: isSpecial ? 'warning.main' : 'divider',
-                          bgcolor: isSpecial ? 'warning.main' + '18' : 'background.paper',
-                          cursor: 'pointer',
-                          transition: 'all 0.15s ease',
-                          '&:hover': { borderColor: 'warning.main', bgcolor: 'warning.main' + '10' },
-                        }}
-                      >
-                        <Box>
-                          <Typography variant="body2" sx={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: 0.6, color: isSpecial ? 'warning.dark' : 'text.primary' }}>
-                            <StarIcon sx={{ fontSize: 16, color: isSpecial ? 'warning.main' : 'text.disabled' }} />
-                            Personaje Especial
-                          </Typography>
-                          <Typography variant="caption" color="text.secondary">
-                            Marca este personaje como clave o único dentro de la narrativa.
-                          </Typography>
-                        </Box>
-                        <Switch
-                          checked={isSpecial}
-                          onChange={(e) => { e.stopPropagation(); setIsSpecial(e.target.checked); }}
-                          color="warning"
-                          size="small"
-                        />
-                      </Box>
+                      {renderToggle({
+                        icon: <StarIcon sx={{ fontSize: 18, color: isSpecial ? 'warning.main' : 'text.disabled' }} />,
+                        label: 'Personaje Especial',
+                        description: 'Marca este personaje como clave o único dentro de la narrativa.',
+                        color: 'warning',
+                        checked: isSpecial,
+                        onChange: setIsSpecial,
+                      })}
                     </Box>
-                  )}
+                ))}
 
-                  {/* ─── TAB 2: FOTO Y AJUSTES DE SISTEMA ─── */}
-                  {advancedTab === 2 && (
-                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                {/* Foto y ajustes de sistema */}
+                {renderSection('settings', 'Foto y ajustes', settingsSummary, (
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.8 }}>
+                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                          <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary' }}>
-                            FOTO DE PERFIL / AVATAR:
+                          <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary' }}>
+                            Foto de perfil
                           </Typography>
-                          <ButtonGroup size="small" variant="outlined" sx={{ borderRadius: 2 }}>
-                            <Button
-                              variant={avatarMode === 'upload' ? 'contained' : 'outlined'}
-                              onClick={() => setAvatarMode('upload')}
-                              startIcon={<FileUploadOutlinedIcon fontSize="small" />}
-                              sx={{ fontSize: '0.7rem', py: 0, textTransform: 'none', fontWeight: 700 }}
-                            >
-                              Subir
-                            </Button>
-                            <Button
-                              variant={avatarMode === 'url' ? 'contained' : 'outlined'}
-                              onClick={() => setAvatarMode('url')}
-                              startIcon={<LinkIcon fontSize="small" />}
-                              sx={{ fontSize: '0.7rem', py: 0, textTransform: 'none', fontWeight: 700 }}
-                            >
-                              URL
-                            </Button>
-                          </ButtonGroup>
+                          <Box sx={{ display: 'flex', gap: 0.25, p: '2px', borderRadius: '8px', border: 1, borderColor: 'divider' }}>
+                            {[
+                              { mode: 'upload', label: 'Subir', Icon: FileUploadOutlinedIcon },
+                              { mode: 'url', label: 'URL', Icon: LinkIcon },
+                            ].map(({ mode, label, Icon }) => (
+                              <Button
+                                key={mode}
+                                size="small"
+                                color="inherit"
+                                aria-pressed={avatarMode === mode}
+                                onClick={() => setAvatarMode(mode)}
+                                startIcon={<Icon sx={{ fontSize: '15px !important' }} />}
+                                sx={{
+                                  minWidth: 0,
+                                  px: 1.2,
+                                  py: 0.2,
+                                  borderRadius: '6px',
+                                  fontSize: '0.74rem',
+                                  fontWeight: 700,
+                                  textTransform: 'none',
+                                  color: avatarMode === mode ? 'primary.contrastText' : 'text.secondary',
+                                  bgcolor: avatarMode === mode ? 'primary.main' : 'transparent',
+                                  '&:hover': { bgcolor: avatarMode === mode ? 'primary.main' : 'action.hover' },
+                                }}
+                              >
+                                {label}
+                              </Button>
+                            ))}
+                          </Box>
                         </Box>
 
                         {avatarMode === 'upload' ? (
@@ -945,7 +954,7 @@ export default function CharacterModal({
                               p: 1,
                               border: '1px dashed',
                               borderColor: avatarUrl ? 'primary.main' : 'divider',
-                              borderRadius: 2,
+                              borderRadius: '8px',
                               bgcolor: 'background.paper',
                               display: 'flex',
                               alignItems: 'center',
@@ -954,7 +963,7 @@ export default function CharacterModal({
                             }}
                           >
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                              <Avatar src={avatarUrl} sx={{ width: 36, height: 36, bgcolor: colorTag || 'primary.main' }}>
+                              <Avatar src={avatarUrl} sx={{ width: 36, height: 36, bgcolor: colorTag || 'primary.main', ...characterAvatarSx(colorTag) }}>
                                 {name ? name.charAt(0).toUpperCase() : <PersonIcon />}
                               </Avatar>
                               <Box>
@@ -969,7 +978,7 @@ export default function CharacterModal({
                                 size="small"
                                 variant="outlined"
                                 onClick={() => fileInputRef.current?.click()}
-                                sx={{ textTransform: 'none', fontWeight: 700, fontSize: '0.7rem', borderRadius: 2, minWidth: 'auto', px: 1 }}
+                                sx={{ textTransform: 'none', fontWeight: 700, fontSize: '0.74rem', minWidth: 'auto', px: 1.2 }}
                               >
                                 {avatarUrl ? 'Cambiar' : 'Elegir'}
                               </Button>
@@ -998,76 +1007,30 @@ export default function CharacterModal({
                           />
                         )}
                       </Box>
-                      <Grid container spacing={1}>
-                        <Grid item xs={8}>
-                          <TextField
-                            select
-                            label="Carpeta"
-                            value={folderId}
-                            onChange={(e) => setFolderId(e.target.value)}
-                            fullWidth
-                            size="small"
-                            InputProps={{ sx: { borderRadius: 2 } }}
-                          >
-                            {availableFolders.map((f) => (
-                              <MenuItem key={f.id} value={f.id}>
-                                {f.name} {f.is_default ? '(Base)' : ''}
-                              </MenuItem>
-                            ))}
-                          </TextField>
-                        </Grid>
-                        <Grid item xs={4}>
-                          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', border: '1px solid', borderColor: 'divider', borderRadius: 2, bgcolor: 'background.paper' }}>
-                            <Box
-                              onClick={() => colorInputRef.current?.click()}
-                              sx={{
-                                width: 28,
-                                height: 28,
-                                borderRadius: '50%',
-                                bgcolor: colorTag || DEFAULT_ENTITY_COLOR,
-                                border: '2px solid rgba(0,0,0,0.15)',
-                                cursor: 'pointer',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                              }}
-                            >
-                              <ColorLensIcon sx={{ fontSize: 16, color: '#fff' }} />
-                              <input
-                                ref={colorInputRef}
-                                type="color"
-                                value={colorTag || DEFAULT_ENTITY_COLOR}
-                                onChange={(e) => setColorTag(e.target.value)}
-                                style={{ display: 'none' }}
-                              />
-                            </Box>
-                          </Box>
-                        </Grid>
-                      </Grid>
-
-                      <Divider />
+                      <TextField
+                        select
+                        label="Carpeta"
+                        value={folderId}
+                        onChange={(e) => setFolderId(e.target.value)}
+                        fullWidth
+                        size="small"
+                      >
+                        {availableFolders.map((f) => (
+                          <MenuItem key={f.id} value={f.id}>
+                            {f.name} {f.is_default ? '(Base)' : ''}
+                          </MenuItem>
+                        ))}
+                      </TextField>
 
                       {/* Global Character Switch */}
-                      <FormControlLabel
-                        control={
-                          <Switch
-                            checked={isGlobal}
-                            onChange={(e) => setIsGlobal(e.target.checked)}
-                            color="secondary"
-                            size="small"
-                          />
-                        }
-                        label={
-                          <Box>
-                            <Typography variant="body2" sx={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: 0.6 }}>
-                              <PublicIcon sx={{ fontSize: 16 }} color="secondary" /> Personaje Global
-                            </Typography>
-                            <Typography variant="caption" color="text.secondary">
-                              Disponible automáticamente en todas las historias del workspace.
-                            </Typography>
-                          </Box>
-                        }
-                      />
+                      {renderToggle({
+                        icon: <PublicIcon sx={{ fontSize: 18 }} color="secondary" />,
+                        label: 'Personaje Global',
+                        description: 'Disponible automáticamente en todas las historias del workspace.',
+                        color: 'secondary',
+                        checked: isGlobal,
+                        onChange: setIsGlobal,
+                      })}
 
                       {/* Reusable Template Switch */}
                       {/*}
@@ -1093,20 +1056,19 @@ export default function CharacterModal({
                       />
                       {*/}
                     </Box>
-                  )}
-                </Box>
-              </Collapse>
+                ))}
+              </Box>
             </>
           )}
 
-          <Divider sx={{ my: 0.5 }} />
+          {!isPanel && <Divider sx={{ my: 0.5 }} />}
 
           {/* Modal Actions */}
-          <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1.5, mt: 1 }}>
+          <Box className={isPanel ? 'detail-panel-bar' : undefined} sx={isPanel ? panelActionsSx : { display: 'flex', justifyContent: 'flex-end', gap: 1.5, mt: 1 }}>
             <CustomButton
               variant="outlined"
               color="inherit"
-              onClick={onClose}
+              onClick={isPanel ? requestClose : onClose}
             >
               Cancelar
             </CustomButton>
@@ -1118,14 +1080,64 @@ export default function CharacterModal({
             </CustomButton>
           </Box>
         </Box>
+      </>
+  );
+
+  const cropModal = (
+    <ImageCropModal
+      open={cropModalOpen}
+      imageSrc={rawImageSrc}
+      onClose={() => setCropModalOpen(false)}
+      onCropComplete={handleCropComplete}
+    />
+  );
+
+  if (isPanel) {
+    const panel = (
+      // La clave cambia al cargar otra ficha: así se repite la animación de entrada
+      <Box key={initToken} sx={{ display: 'flex', flexDirection: 'column', flexGrow: 1, minHeight: 0, animation: 'detail-panel-in 260ms cubic-bezier(0.2, 0, 0, 1)' }}>
+        <Box className="detail-panel-bar" sx={{ display: 'flex', alignItems: 'center', gap: 1.2, px: 1.5, py: 1.2, borderBottom: 1, borderColor: 'divider', flexShrink: 0 }}>
+          <IconAction label="Volver a la lista" size="small" onClick={requestClose} sx={{ border: 1, borderColor: 'divider', borderRadius: 1.5, bgcolor: 'background.paper' }}>
+            <ArrowBackIcon fontSize="small" />
+          </IconAction>
+          <Box sx={{ minWidth: 0 }}>
+            <Typography component="h2" sx={{ m: 0, fontWeight: 800, fontSize: '0.95rem', lineHeight: 1.3 }}>
+              {title}
+            </Typography>
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.3 }}>
+              {subtitle}
+            </Typography>
+          </Box>
+        </Box>
+
+        <Box sx={{ flexGrow: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', px: 2, pt: 2 }}>
+          {formContent}
+        </Box>
+      </Box>
+    );
+
+    return (
+      <>
+        {open && portalTarget && createPortal(panel, portalTarget)}
+        {cropModal}
+      </>
+    );
+  }
+
+  return (
+    <>
+      <CustomModal
+        open={open}
+        onClose={onClose}
+        title={title}
+        subtitle={subtitle}
+        icon={isCloneMode ? ContentCopyIcon : PersonIcon}
+        maxWidth="sm"
+      >
+        {formContent}
       </CustomModal>
 
-      <ImageCropModal
-        open={cropModalOpen}
-        imageSrc={rawImageSrc}
-        onClose={() => setCropModalOpen(false)}
-        onCropComplete={handleCropComplete}
-      />
+      {cropModal}
     </>
   );
 }

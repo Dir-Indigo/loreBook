@@ -1,4 +1,4 @@
-import { EVENT_IMPORTANCE } from '../constants/constants';
+import { EVENT_IMPORTANCE, normalizeImportance } from '../constants/constants';
 
 const CHAPTER_STATUS_LABELS = { draft: 'Borrador', review: 'En revisión', done: 'Finalizado' };
 const NOTE_STATUS_SECTIONS = [
@@ -139,7 +139,7 @@ const buildStructureSection = ({ boards, events, connections }) => {
     [...items].sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0)).forEach((event, i) => {
       doc += `\n${heading(4, `${i + 1}. ${event.title || 'Evento sin título'}`)}`;
       if (event.importance_level) {
-        doc += `- **Importancia:** ${importanceLabel.get(event.importance_level) || event.importance_level}\n`;
+        doc += `- **Importancia:** ${importanceLabel.get(normalizeImportance(event.importance_level)) || event.importance_level}\n`;
       }
 
       const people = (event.event_characters || []).map((ec) => ec.character?.name).filter(Boolean);

@@ -20,7 +20,7 @@ import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import CheckIcon from '@mui/icons-material/Check';
 import CloseIcon from '@mui/icons-material/Close';
-import CustomModal from '../common/CustomModal';
+import CharacterCatalogFrame from './CharacterCatalogFrame';
 import CustomButton from '../common/CustomButton';
 import IconAction from '../common/IconAction';
 import { DEFAULT_ENTITY_COLOR } from '../../constants/constants';
@@ -31,6 +31,7 @@ const TAG_PALETTE = [
   '#be185d', '#64748b', '#475569', '#334155',
 ];
 
+/** Gestor de etiquetas: pestaña del panel de detalles. `onClose` solo llega si hay una ficha apartada. */
 export default function CharacterTagManagerModal({
   open,
   onClose,
@@ -91,13 +92,10 @@ export default function CharacterTagManagerModal({
 
   return (
     <>
-      <CustomModal
+      <CharacterCatalogFrame
         open={open}
-        onClose={onClose}
-        title="Gestor de Etiquetas Personalizadas"
-        subtitle="Crea y personaliza etiquetas temáticas para clasificar a los personajes de tu historia"
-        icon={LocalOfferOutlinedIcon}
-        maxWidth="sm"
+        onBack={onClose}
+        description="Crea y personaliza etiquetas temáticas para clasificar a los personajes de tu historia."
       >
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
           {/* Creator Form */}
@@ -107,7 +105,7 @@ export default function CharacterTagManagerModal({
             sx={{
               p: 1.5,
               borderRadius: 2.5,
-              bgcolor: 'background.subtle',
+              bgcolor: 'background.paper',
               border: 1,
               borderColor: 'divider',
               display: 'flex',
@@ -186,7 +184,7 @@ export default function CharacterTagManagerModal({
                 </Typography>
               </Box>
             ) : (
-              <List dense sx={{ maxHeight: 260, overflowY: 'auto', p: 0 }}>
+              <List dense sx={{ p: 0 }}>
                 {tags.map((tag) => {
                   const isEditing = editingTagId === tag.id;
                   const count = getCharacterCountForTag(tag.id);
@@ -267,7 +265,7 @@ export default function CharacterTagManagerModal({
                             <Chip
                               label={`${count} personaje${count === 1 ? '' : 's'}`}
                               size="small"
-                              sx={{ height: 20, fontSize: '0.65rem', fontWeight: 600, bgcolor: 'background.subtle' }}
+                              sx={{ height: 20, fontSize: '0.65rem', fontWeight: 600, bgcolor: 'custom.sidebar' }}
                             />
                           </Box>
 
@@ -295,16 +293,8 @@ export default function CharacterTagManagerModal({
               </List>
             )}
           </Box>
-
-          <Divider />
-
-          <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
-            <CustomButton onClick={onClose} variant="contained">
-              Listo
-            </CustomButton>
-          </Box>
         </Box>
-      </CustomModal>
+      </CharacterCatalogFrame>
 
       {/* Confirmation Dialog for Deleting Tag */}
       <Dialog

@@ -1,13 +1,17 @@
 import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
-import { ThemeProvider as MuiThemeProvider, CssBaseline } from '@mui/material';
+import { ThemeProvider as MuiThemeProvider, CssBaseline, GlobalStyles } from '@mui/material';
 import { MATTE_THEMES } from '../constants/constants';
 import { createLoreTheme } from '../constants/theme';
+import { APP_FONTS, DEFAULT_APP_FONT } from '../constants/fonts';
+import { savePreference, onPreferencesSynced } from '../utils/preferences';
 
 const ThemeContext = createContext({
   activeThemeKey: 'warm_sand',
   setThemeKey: () => {},
   themes: MATTE_THEMES,
   currentThemeConfig: MATTE_THEMES.warm_sand,
+  appFontKey: DEFAULT_APP_FONT,
+  setAppFontKey: () => {},
 });
 
 export const LoreThemeProvider = ({ children }) => {
@@ -15,27 +19,50 @@ export const LoreThemeProvider = ({ children }) => {
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    try {
-      const savedTheme = localStorage.getItem('lorebook_theme_key');
-      if (savedTheme && MATTE_THEMES[savedTheme]) {
-        setActiveThemeKey(savedTheme);
+    const readSavedTheme = () => {
+      try {
+        const savedTheme = localStorage.getItem('lorebook_theme_key');
+        if (savedTheme && MATTE_THEMES[savedTheme]) {
+          setActiveThemeKey(savedTheme);
+        }
+      } catch (e) {
+        console.warn('Could not read theme from localStorage', e);
       }
-    } catch (e) {
-      console.warn('Could not read theme from localStorage', e);
-    }
+    };
+    readSavedTheme();
     setMounted(true);
+    return onPreferencesSynced(readSavedTheme);
   }, []);
 
   const handleSetTheme = (themeKey) => {
     if (MATTE_THEMES[themeKey]) {
       setActiveThemeKey(themeKey);
-      try {
-        localStorage.setItem('lorebook_theme_key', themeKey);
-      } catch (e) {
-        console.warn('Could not save theme to localStorage', e);
-      }
+      savePreference('lorebook_theme_key', themeKey);
     }
   };
+
+  // Fuente única de la aplicación
+  const [appFontKey, setAppFontKeyState] = useState(DEFAULT_APP_FONT);
+
+  useEffect(() => {
+    const readSavedFont = () => {
+      try {
+        const saved = localStorage.getItem('lorebook_app_font');
+        if (saved && APP_FONTS[saved]) setAppFontKeyState(saved);
+      } catch (e) { /* almacenamiento no disponible */ }
+    };
+    readSavedFont();
+    return onPreferencesSynced(readSavedFont);
+  }, []);
+
+  const handleSetAppFont = (fontKey) => {
+    if (APP_FONTS[fontKey]) {
+      setAppFontKeyState(fontKey);
+      savePreference('lorebook_app_font', fontKey);
+    }
+  };
+
+  const appFont = APP_FONTS[appFontKey];
 
   const muiTheme = useMemo(() => {
     return createLoreTheme(activeThemeKey);
@@ -50,10 +77,15 @@ export const LoreThemeProvider = ({ children }) => {
         setThemeKey: handleSetTheme,
         themes: MATTE_THEMES,
         currentThemeConfig,
+        appFontKey,
+        setAppFontKey: handleSetAppFont,
       }}
     >
       <MuiThemeProvider theme={muiTheme}>
         <CssBaseline />
+        <GlobalStyles
+          styles={{ ':root': { '--app-font': appFont.family, '--app-font-scale': appFont.scale, '--app-font-strong': appFont.strong } }}
+        />
         {children}
       </MuiThemeProvider>
     </ThemeContext.Provider>

@@ -4,32 +4,28 @@ import {
   ReactFlow,
   MiniMap,
   Controls,
-  Background,
   useNodesState,
   useEdgesState,
-  BackgroundVariant,
   MarkerType,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import {
   Box,
   Typography,
-  Chip,
   Snackbar,
   Alert,
-  Switch,
-  Tooltip,
+  useMediaQuery,
+  useTheme,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
-import TimelineIcon from '@mui/icons-material/Timeline';
 import AutoStoriesIcon from '@mui/icons-material/AutoStories';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import ContentPasteIcon from '@mui/icons-material/ContentPaste';
-import ViewAgendaOutlinedIcon from '@mui/icons-material/ViewAgendaOutlined';
-import ViewHeadlineIcon from '@mui/icons-material/ViewHeadline';
 import EventNode from './EventNode';
 import CustomButton from '../common/CustomButton';
+import Illustration from '../common/Illustration';
 import { APP_CONFIG } from '../../constants/constants';
+import { corkBoardSx } from '../../constants/corkStyles';
 import { useLoreTheme } from '../../context/ThemeContext';
 import { useWorkspaceView } from '../../context/WorkspaceViewContext';
 
@@ -37,11 +33,40 @@ const nodeTypes = {
   eventNode: EventNode,
 };
 
+// Medidas de referencia para colocar una carta nueva junto a otra
+const NEW_CARD_WIDTH = 310;
+const NEW_CARD_HEIGHT = 260;
+const NEW_CARD_GAP_X = 90;
+const NEW_CARD_GAP_Y = 40;
+
+// Hueco junto a una carta en el lado pedido; si está ocupado (otra rama), baja hasta encontrar sitio libre
+function findSpotBeside(instance, nodeId, side) {
+  const origin = instance?.getNode(nodeId);
+  if (!origin) return {};
+
+  const widthOf = (node) => node.measured?.width || NEW_CARD_WIDTH;
+  const heightOf = (node) => node.measured?.height || NEW_CARD_HEIGHT;
+  const x = side === 'left'
+    ? origin.position.x - NEW_CARD_WIDTH - NEW_CARD_GAP_X
+    : origin.position.x + widthOf(origin) + NEW_CARD_GAP_X;
+  const nodes = instance.getNodes();
+  let y = origin.position.y;
+  let blocker = null;
+  do {
+    blocker = nodes.find((node) => (
+      x < node.position.x + widthOf(node) && x + NEW_CARD_WIDTH > node.position.x
+      && y < node.position.y + heightOf(node) && y + NEW_CARD_HEIGHT > node.position.y
+    ));
+    if (blocker) y = blocker.position.y + heightOf(blocker) + NEW_CARD_GAP_Y;
+  } while (blocker);
+
+  return { x: Math.round(x), y: Math.round(y) };
+}
+
 export default function TimelineCanvas({
   events = [],
   characters = [],
   eventConnections = [],
-  activeBoardName = null,
   onCreateConnection,
   onDeleteConnection,
   onOpenCreateEvent,
@@ -58,18 +83,25 @@ export default function TimelineCanvas({
   onQuickCreateConnectedEvent,
   hasStory = true,
   onOpenStorySelector,
+  focusEventId = null,
+  onEventFocused,
 }) {
   const { currentThemeConfig } = useLoreTheme();
-  const { eventsCompact } = useWorkspaceView();
+  const { eventsCompact, setEventsAutoCompact } = useWorkspaceView();
   const reactFlowInstanceRef = useRef(null);
+  const theme = useTheme();
+  const isNarrow = useMediaQuery(theme.breakpoints.down('md'));
 
-  // Compact mode: toolbar switch OR manual Switch OR auto-trigger at extreme zoom
+  // Compact mode: selector del navbar OR auto-trigger at extreme zoom
   // Threshold muy bajo: sólo colapsa automáticamente con zoom muy extremo (Ctrl+Scroll muy alejado)
   const AUTO_COMPACT_THRESHOLD = 0.32;
   const [zoomLevel, setZoomLevel] = useState(1);
-  const [manualCompact, setManualCompact] = useState(false);
   const autoCompact = zoomLevel < AUTO_COMPACT_THRESHOLD;
-  const isCompact = eventsCompact || manualCompact || autoCompact;
+  const isCompact = eventsCompact || autoCompact;
+
+  useEffect(() => {
+    setEventsAutoCompact(autoCompact);
+  }, [autoCompact, setEventsAutoCompact]);
 
   // Selected node and clipboard state for Ctrl+C and Ctrl+V
   const selectedNodeIdsRef = useRef([]);
@@ -91,6 +123,8 @@ export default function TimelineCanvas({
       return {
         id: ev.id,
         type: 'eventNode',
+        // Retroceso no quita cartas (arrastraba sus cables); se eliminan desde su menú, con confirmación
+        deletable: false,
         position: {
           x: ev.pos_x ?? 120 + (index % 4) * 360,
           y: ev.pos_y ?? 100 + Math.floor(index / 4) * 220,
@@ -114,7 +148,12 @@ export default function TimelineCanvas({
           onDuplicate: () => onDuplicateEvent(ev),
           onInlineUpdate: (eventId, patchData) => onInlineUpdateEvent && onInlineUpdateEvent(eventId, patchData),
           onUpdateCharacters: (eventId, charIds) => onUpdateEventCharacters && onUpdateEventCharacters(eventId, charIds),
-          onQuickCreateConnected: (sourcePosition) => onQuickCreateConnectedEvent && onQuickCreateConnectedEvent({ sourceEventId: ev.id, sourcePosition }),
+          onQuickCreateConnected: (sourcePosition) => onQuickCreateConnectedEvent && onQuickCreateConnectedEvent({
+            sourceEventId: ev.id,
+            sourcePosition,
+            // Se calcula al hacer clic, con la posición actual de las cartas en el lienzo
+            ...findSpotBeside(reactFlowInstanceRef.current, ev.id, sourcePosition),
+          }),
         },
       };
     });
@@ -281,6 +320,25 @@ export default function TimelineCanvas({
     }
   }, [commitSelection]);
 
+  // «Ver en Tramas»: centra y selecciona la carta pedida cuando ya está en el lienzo
+  useEffect(() => {
+    if (!focusEventId || !nodes.some((node) => node.id === focusEventId)) return undefined;
+    // La espera deja que la vista termine de aparecer y que React Flow haga su encuadre inicial
+    const timer = setTimeout(() => {
+      const instance = reactFlowInstanceRef.current;
+      const node = instance?.getNode(focusEventId);
+      if (!node) return;
+      const width = node.measured?.width || NEW_CARD_WIDTH;
+      const height = node.measured?.height || NEW_CARD_HEIGHT;
+      commitSelection([focusEventId]);
+      // Se respeta el zoom del usuario salvo que esté demasiado lejos o demasiado cerca para leer la carta
+      const zoom = Math.min(Math.max(instance.getZoom(), 0.75), 1.2);
+      instance.setCenter(node.position.x + width / 2, node.position.y + height / 2, { zoom, duration: 600 });
+      onEventFocused?.();
+    }, 450);
+    return () => clearTimeout(timer);
+  }, [focusEventId, nodes, commitSelection, onEventFocused]);
+
   const handlePaneDoubleClick = useCallback((event) => {
     // onPaneDoubleClick no existe en @xyflow/react v12 — se usa onDoubleClick
     // guardado en el propio componente ReactFlow (ver abajo)
@@ -384,133 +442,38 @@ export default function TimelineCanvas({
     [onNodeDragStop, setNodes]
   );
 
+  // El corcho acompaña a las cartas al desplazar el lienzo; al hacer zoom se queda quieto
+  const corkRef = useRef(null);
+  const corkOffsetRef = useRef({ x: 0, y: 0 });
+  const lastViewportRef = useRef(null);
+
   const handleMove = useCallback((evt, viewport) => {
     if (viewport?.zoom !== undefined) {
       setZoomLevel(viewport.zoom);
     }
+    const last = lastViewportRef.current;
+    lastViewportRef.current = viewport;
+    if (!corkRef.current || !last || !viewport || last.zoom !== viewport.zoom) return;
+    const offset = corkOffsetRef.current;
+    offset.x += viewport.x - last.x;
+    offset.y += viewport.y - last.y;
+    // Se escribe en el DOM para no volver a renderizar el lienzo en cada movimiento
+    corkRef.current.style.backgroundPosition = `${offset.x}px ${offset.y}px`;
   }, []);
 
   return (
     <Box
+      ref={corkRef}
       className="timeline-canvas"
       sx={{
         width: '100%',
         height: '100%',
         position: 'relative',
-        bgcolor: 'custom.canvas',
         overflow: 'hidden',
+        ...corkBoardSx,
+        backgroundAttachment: 'scroll',
       }}
     >
-      {/* Top HUD toolbar */}
-      <Box
-        sx={{
-          position: 'absolute',
-          top: 14,
-          left: 14,
-          zIndex: 10,
-          display: 'flex',
-          alignItems: 'center',
-          gap: 1,
-          flexWrap: 'wrap',
-        }}
-      >
-        {/* Compact Mode Switch */}
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            bgcolor: 'background.paper',
-            border: 1,
-            borderColor: 'divider',
-            borderRadius: 2,
-            px: 1.2,
-            py: 0.3,
-            boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
-            gap: 0.5,
-          }}
-        >
-          <Tooltip title={isCompact ? 'Cambiar a vista detallada' : 'Cambiar a vista resumen'}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-              {isCompact
-                ? <ViewHeadlineIcon sx={{ fontSize: 16, color: autoCompact ? 'warning.main' : 'secondary.main' }} />
-                : <ViewAgendaOutlinedIcon sx={{ fontSize: 16, color: 'text.secondary' }} />}
-              <Typography variant="caption" sx={{ fontWeight: 700, fontSize: '0.73rem', color: isCompact ? (autoCompact ? 'warning.main' : 'secondary.main') : 'text.secondary', whiteSpace: 'nowrap' }}>
-                {autoCompact ? 'Resumen (Auto)' : isCompact ? 'Vista Resumen' : 'Vista Detallada'}
-              </Typography>
-              <Switch
-                size="small"
-                checked={manualCompact}
-                onChange={(e) => setManualCompact(e.target.checked)}
-                color={autoCompact ? 'warning' : 'secondary'}
-                sx={{ ml: 0.5 }}
-              />
-            </Box>
-          </Tooltip>
-        </Box>
-
-        <Chip
-          label={`${events.length} Eventos`}
-          size="small"
-          sx={{
-            bgcolor: 'background.paper',
-            border: 1,
-            borderColor: 'divider',
-            fontWeight: 600,
-            fontSize: '0.85rem',
-          }}
-        />
-
-        {activeBoardName && (
-          <Chip
-            label={activeBoardName}
-            size="small"
-            color="secondary"
-            variant="outlined"
-            icon={<TimelineIcon sx={{ fontSize: '14px !important' }} />}
-            sx={{
-              bgcolor: 'background.paper',
-              fontWeight: 700,
-              fontSize: '0.85rem',
-            }}
-          />
-        )}
-
-        <Chip
-          label={`${eventConnections.length} Conexiones`}
-          size="small"
-          color="primary"
-          variant="outlined"
-          sx={{
-            bgcolor: 'background.paper',
-            fontWeight: 600,
-            fontSize: '0.85rem',
-          }}
-        />
-
-        {hasStory && (
-          <Tooltip title="Haz doble click en cualquier lugar vacío del canvas para crear un evento nuevo al instante">
-            <Chip
-              label="2× click → Nuevo evento"
-              size="small"
-              variant="outlined"
-              icon={<AddIcon sx={{ fontSize: '13px !important' }} />}
-              sx={{
-                bgcolor: 'background.paper',
-                borderColor: 'primary.main',
-                color: 'primary.main',
-                fontWeight: 700,
-                fontSize: '0.72rem',
-                cursor: 'default',
-                opacity: 0.75,
-                '&:hover': { opacity: 1 },
-                transition: 'opacity 0.15s ease',
-              }}
-            />
-          </Tooltip>
-        )}
-      </Box>
-
-
       {/* Empty State */}
       {!hasStory ? (
         <Box
@@ -529,9 +492,10 @@ export default function TimelineCanvas({
             border: 1,
             borderColor: 'divider',
             boxSizing: 'border-box',
+            animation: 'soft-fade-in 420ms ease-out',
           }}
         >
-          <AutoStoriesIcon sx={{ fontSize: { xs: 40, sm: 54 }, color: 'primary.main', mb: 1 }} />
+          <Illustration name="library" width={{ xs: 150, sm: 220 }} sx={{ mb: 1 }} />
           <Typography variant="h6" sx={{ fontWeight: 700, mb: 0.8, fontSize: { xs: '1rem', sm: '1.25rem' } }}>
             Comienza creando tu Historia
           </Typography>
@@ -562,9 +526,10 @@ export default function TimelineCanvas({
             border: 1,
             borderColor: 'divider',
             boxSizing: 'border-box',
+            animation: 'soft-fade-in 420ms ease-out',
           }}
         >
-          <TimelineIcon sx={{ fontSize: { xs: 36, sm: 50 }, color: 'text.disabled', mb: 1 }} />
+          <Illustration name="timeline" width={{ xs: 150, sm: 220 }} sx={{ mb: 1 }} />
           <Typography variant="h6" sx={{ fontWeight: 700, mb: 0.8, fontSize: { xs: '1rem', sm: '1.25rem' } }}>
             Línea de Tiempo Vacía
           </Typography>
@@ -616,15 +581,12 @@ export default function TimelineCanvas({
           strokeDasharray: '5,5',
         }}
       >
-        <Background
-          variant={BackgroundVariant.Dots}
-          gap={20}
-          size={1.5}
-          color={currentThemeConfig.palette.node.border}
-        />
         <Controls
           showInteractive={false}
+          // En pantallas anchas el zoom queda junto al minimapa (200px de ancho + márgenes)
+          position={isNarrow ? 'bottom-left' : 'bottom-right'}
           style={{
+            marginRight: isNarrow ? undefined : 227,
             borderRadius: 8,
             overflow: 'hidden',
             border: `1px solid ${currentThemeConfig.palette.divider}`,

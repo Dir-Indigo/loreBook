@@ -33,6 +33,11 @@ import { ApiService } from '../../utils/ApiService';
 import { useWorkspaceView } from '../../context/WorkspaceViewContext';
 import ImageCropModal from '../common/ImageCropModal';
 import { uploadCharacterAvatar } from '../../services/storageService';
+import { characterAvatarSx } from '../../constants/characterAvatarStyles';
+
+// Las cartas se leen sobre corcho: el tinte va como capa sobre papel opaco y la sombra las despega
+const tintLayer = (color) => `linear-gradient(${color}, ${color})`;
+const RESTING_SHADOW = '0 1px 2px rgba(40,25,10,0.14), 0 10px 18px -12px rgba(40,25,10,0.45)';
 
 // Biografía editable con un clic: se guarda al salir del campo o con Ctrl+Enter, y Esc cancela
 function InlineBiography({ value, onSave, isMedium }) {
@@ -239,8 +244,9 @@ export default function CharacterCard({
     await onAvatarChange(character.id, url);
   };
 
+  // `display: contents`: en el mosaico va suelto junto a la carta y su caja ocuparía una celda vacía
   const renderAvatarPicker = () => (
-    <Box onClick={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()} onContextMenu={(e) => e.stopPropagation()}>
+    <Box sx={{ display: 'contents' }} onClick={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()} onContextMenu={(e) => e.stopPropagation()}>
       <input
         ref={avatarFileInputRef}
         type="file"
@@ -317,6 +323,7 @@ export default function CharacterCard({
               bgcolor: character.color_tag || 'primary.main',
               fontSize: '0.75rem',
               fontWeight: 700,
+              ...characterAvatarSx(character.color_tag, 1.5),
             }}
           >
             {character.name?.charAt(0)}
@@ -751,10 +758,11 @@ export default function CharacterCard({
                 : colorCards && character.color_tag
                 ? alpha(character.color_tag, 0.4)
                 : 'divider',
-              bgcolor: colorCards && character.color_tag ? alpha(character.color_tag, 0.08) : 'background.paper',
+              bgcolor: 'background.paper',
+              backgroundImage: colorCards && character.color_tag ? tintLayer(alpha(character.color_tag, 0.08)) : 'none',
               boxShadow: selected
                 ? `0 0 0 3px ${alpha(character.color_tag || DEFAULT_ENTITY_COLOR, 0.35)}`
-                : '0 2px 6px rgba(0,0,0,0.04)',
+                : RESTING_SHADOW,
               transition: 'all 0.22s cubic-bezier(0.4, 0, 0.2, 1)',
               display: 'flex',
               flexDirection: 'column',
@@ -825,7 +833,7 @@ export default function CharacterCard({
                     position: 'absolute',
                     top: 6,
                     left: 6,
-                    bgcolor: 'rgba(0,0,0,0.65)',
+                    bgcolor: 'rgba(58,43,31,0.78)',
                     backdropFilter: 'blur(4px)',
                     color: '#fff',
                     borderRadius: 1,
@@ -846,7 +854,7 @@ export default function CharacterCard({
                     position: 'absolute',
                     top: 6,
                     right: selected ? 30 : 6,
-                    bgcolor: 'rgba(0,0,0,0.65)',
+                    bgcolor: 'rgba(58,43,31,0.78)',
                     backdropFilter: 'blur(4px)',
                     borderRadius: '50%',
                     width: 20,
@@ -939,13 +947,11 @@ export default function CharacterCard({
         // Modo neutro: acento lateral con el color del personaje sobre fondo neutro
         borderLeft: !colorCards && character.color_tag ? `4px solid ${character.color_tag}` : undefined,
         borderRadius: isCompact ? 2.5 : 3,
-        background: 'none',
-        bgcolor: colorCards && character.color_tag ? alpha(character.color_tag, 0.15) : 'background.paper',
+        bgcolor: 'background.paper',
+        backgroundImage: colorCards && character.color_tag ? tintLayer(alpha(character.color_tag, 0.15)) : 'none',
         boxShadow: selected
           ? `0 0 0 3px ${alpha(character.color_tag || DEFAULT_ENTITY_COLOR, 0.3)}`
-          : colorCards && character.color_tag
-          ? `0 2px 4px ${alpha(character.color_tag, 0.12)}`
-          : '0 1px 3px rgba(0,0,0,0.04)',
+          : RESTING_SHADOW,
         animation: selected ? 'selected-character-bounce 260ms ease-out' : 'none',
         display: 'flex',
         flexDirection: 'column',
@@ -955,11 +961,10 @@ export default function CharacterCard({
         '&:hover': {
           transform: 'translateY(-4px)',
           borderColor: character.color_tag || 'primary.main',
-          background: 'none',
-          bgcolor: colorCards && character.color_tag ? alpha(character.color_tag, 0.25) : 'action.hover',
-          boxShadow: colorCards && character.color_tag
-            ? `0 6px 16px ${alpha(character.color_tag, 0.2)}`
-            : '0 4px 12px rgba(0,0,0,0.08)',
+          backgroundImage: colorCards && character.color_tag
+            ? tintLayer(alpha(character.color_tag, 0.25))
+            : (theme) => tintLayer(theme.palette.action.hover),
+          boxShadow: '0 2px 4px rgba(40,25,10,0.18), 0 16px 24px -12px rgba(40,25,10,0.55)',
         },
       }}
       onClick={handleCardClick}
@@ -1003,7 +1008,7 @@ export default function CharacterCard({
             color: '#ffffff',
             fontWeight: 700,
             fontSize: isCompact ? '0.85rem' : '1.1rem',
-            border: `1.5px solid ${character.color_tag || 'transparent'}`,
+            ...characterAvatarSx(character.color_tag),
             boxShadow: '0 2px 6px rgba(0,0,0,0.1)',
             flexShrink: 0,
           }}

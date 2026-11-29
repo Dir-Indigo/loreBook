@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import {
   Box,
   Button,
-  ButtonGroup,
   Divider,
   IconButton,
   ListItemIcon,
@@ -22,6 +21,8 @@ import FontDownloadOutlinedIcon from '@mui/icons-material/FontDownloadOutlined';
 import FormatLineSpacingIcon from '@mui/icons-material/FormatLineSpacing';
 import WidthNormalOutlinedIcon from '@mui/icons-material/WidthNormalOutlined';
 import RestartAltIcon from '@mui/icons-material/RestartAlt';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import TextFieldsIcon from '@mui/icons-material/TextFields';
 import {
   WRITING_THEMES,
   WRITING_FONTS,
@@ -59,8 +60,9 @@ const optionsFor = (key, prefs) => {
 /**
  * Barra del editor: negrita, tamaño de letra y el menú "Vista" (tema, fuente, interlineado y ancho).
  * Los botones usan onMouseDown para no quitar la selección del texto antes de aplicar el formato.
+ * Con `compact` (teléfono) los controles son más estrechos y las opciones se abren dentro del mismo menú.
  */
-export default function WritingToolbar({ onBold, prefs, onChangePrefs, onResetPrefs, tone }) {
+export default function WritingToolbar({ onBold, prefs, onChangePrefs, onResetPrefs, tone, compact = false }) {
   const [menuAnchor, setMenuAnchor] = useState(null);
   const [subMenu, setSubMenu] = useState({ key: null, anchor: null });
   const keepSelection = (e) => e.preventDefault();
@@ -76,49 +78,82 @@ export default function WritingToolbar({ onBold, prefs, onChangePrefs, onResetPr
     closeAll();
   };
 
+  const optionItems = subMenu.key
+    ? optionsFor(subMenu.key, prefs).map((option) => (
+        <MenuItem key={option.value} onClick={() => choose(subMenu.key, option.value)}>
+          <ListItemIcon sx={{ minWidth: 28 }}>
+            {option.selected && <CheckIcon fontSize="small" />}
+          </ListItemIcon>
+          <ListItemText
+            primaryTypographyProps={{ fontSize: '0.85rem', fontFamily: option.fontFamily, fontWeight: option.selected ? 700 : 400 }}
+          >
+            {option.label}
+          </ListItemText>
+        </MenuItem>
+      ))
+    : [];
+  // En el teléfono no hay sitio a un lado: las opciones reemplazan la lista, con un regreso arriba
+  const showInline = compact && Boolean(subMenu.key);
+
   return (
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8, flexWrap: 'wrap' }}>
+    <Box
+      role="group"
+      aria-label="Formato del texto"
+      sx={{ display: 'flex', flexShrink: 0, alignItems: 'center', height: compact ? 36 : 34, border: 1, borderColor, borderRadius: 1.8, bgcolor: tone ? 'transparent' : 'background.paper', overflow: 'hidden' }}
+    >
       <Tooltip title="Negrita (Ctrl+B)">
         <IconButton
           size="small"
           onMouseDown={keepSelection}
           onClick={onBold}
           aria-label="Negrita"
-          sx={{ border: 1, borderColor, borderRadius: 1.8, p: 0.5, color: 'inherit' }}
+          sx={{ width: compact ? 32 : 36, height: '100%', borderRadius: 0, borderRight: 1, borderColor, color: 'inherit' }}
         >
           <FormatBoldIcon sx={{ fontSize: 18 }} />
         </IconButton>
       </Tooltip>
 
-      <ButtonGroup size="small" variant="outlined" color="inherit" sx={{ '& .MuiButton-root': { borderColor, minWidth: 32, p: 0.4 } }}>
-        <Tooltip title="Letra más pequeña">
-          <span>
-            <Button onClick={() => onChangePrefs({ size: prefs.size - 1 })} disabled={prefs.size <= SIZE_LIMITS.min} aria-label="Reducir tamaño de letra">
-              <RemoveIcon sx={{ fontSize: 16 }} />
-            </Button>
-          </span>
-        </Tooltip>
-        <Button disableRipple sx={{ pointerEvents: 'none', fontSize: '0.72rem', fontWeight: 700 }}>{prefs.size}</Button>
-        <Tooltip title="Letra más grande">
-          <span>
-            <Button onClick={() => onChangePrefs({ size: prefs.size + 1 })} disabled={prefs.size >= SIZE_LIMITS.max} aria-label="Aumentar tamaño de letra">
-              <AddIcon sx={{ fontSize: 16 }} />
-            </Button>
-          </span>
-        </Tooltip>
-      </ButtonGroup>
+      <Tooltip title="Letra más pequeña">
+        <span>
+          <IconButton
+            size="small"
+            onClick={() => onChangePrefs({ size: prefs.size - 1 })}
+            disabled={prefs.size <= SIZE_LIMITS.min}
+            aria-label="Reducir tamaño de letra"
+            sx={{ width: compact ? 28 : 30, height: 32, borderRadius: 0, color: 'inherit' }}
+          >
+            <RemoveIcon sx={{ fontSize: 16 }} />
+          </IconButton>
+        </span>
+      </Tooltip>
+      <Box component="span" sx={{ minWidth: compact ? 20 : 24, textAlign: 'center', fontSize: '0.8rem', fontWeight: 700 }}>
+        {prefs.size}
+      </Box>
+      <Tooltip title="Letra más grande">
+        <span>
+          <IconButton
+            size="small"
+            onClick={() => onChangePrefs({ size: prefs.size + 1 })}
+            disabled={prefs.size >= SIZE_LIMITS.max}
+            aria-label="Aumentar tamaño de letra"
+            sx={{ width: compact ? 28 : 30, height: 32, borderRadius: 0, color: 'inherit' }}
+          >
+            <AddIcon sx={{ fontSize: 16 }} />
+          </IconButton>
+        </span>
+      </Tooltip>
 
       <Button
         size="small"
-        variant="outlined"
         color="inherit"
-        endIcon={<KeyboardArrowDownIcon sx={{ fontSize: 18 }} />}
+        endIcon={compact ? null : <KeyboardArrowDownIcon sx={{ fontSize: 18 }} />}
         onClick={(e) => setMenuAnchor(e.currentTarget)}
+        aria-label={compact ? 'Vista del texto' : undefined}
         aria-haspopup="menu"
         aria-expanded={Boolean(menuAnchor)}
-        sx={{ textTransform: 'none', fontWeight: 700, fontSize: '0.72rem', py: 0.3, borderRadius: 1.8, borderColor }}
+        sx={{ height: '100%', minWidth: compact ? 36 : 64, py: 0, px: compact ? 0 : 1.2, borderRadius: 0, borderLeft: 1, borderColor, textTransform: 'none', fontWeight: 700, fontSize: '0.8rem' }}
       >
-        Vista
+        {compact ? <TextFieldsIcon sx={{ fontSize: 19 }} /> : 'Vista'}
       </Button>
 
       {/* Menú principal */}
@@ -128,35 +163,46 @@ export default function WritingToolbar({ onBold, prefs, onChangePrefs, onResetPr
         onClose={closeAll}
         PaperProps={{ sx: { minWidth: 210, borderRadius: 2 } }}
       >
-        {SUBMENUS.map(({ key, label, icon: Icon }) => (
+        {showInline ? [
+          <MenuItem key="back" onClick={() => setSubMenu({ key: null, anchor: null })} sx={{ gap: 1, borderBottom: 1, borderColor: 'divider' }}>
+            <ArrowBackIcon fontSize="small" />
+            <ListItemText primaryTypographyProps={{ fontSize: '0.85rem', fontWeight: 800 }}>
+              {SUBMENUS.find((item) => item.key === subMenu.key)?.label}
+            </ListItemText>
+          </MenuItem>,
+          ...optionItems,
+        ] : [
+          ...SUBMENUS.map(({ key, label, icon: Icon }) => (
+            <MenuItem
+              key={key}
+              selected={subMenu.key === key}
+              onClick={(e) => setSubMenu({ key, anchor: e.currentTarget })}
+              onMouseEnter={compact ? undefined : (e) => setSubMenu({ key, anchor: e.currentTarget })}
+            >
+              <ListItemIcon><Icon fontSize="small" /></ListItemIcon>
+              <ListItemText primaryTypographyProps={{ fontSize: '0.85rem' }}>{label}</ListItemText>
+              <ChevronRightIcon fontSize="small" sx={{ ml: 1, color: 'text.secondary' }} />
+            </MenuItem>
+          )),
+          <Divider key="divider" />,
           <MenuItem
-            key={key}
-            selected={subMenu.key === key}
-            onClick={(e) => setSubMenu({ key, anchor: e.currentTarget })}
-            onMouseEnter={(e) => setSubMenu({ key, anchor: e.currentTarget })}
+            key="reset"
+            onClick={() => {
+              onResetPrefs();
+              closeAll();
+            }}
+            onMouseEnter={compact ? undefined : () => setSubMenu({ key: null, anchor: null })}
           >
-            <ListItemIcon><Icon fontSize="small" /></ListItemIcon>
-            <ListItemText primaryTypographyProps={{ fontSize: '0.85rem' }}>{label}</ListItemText>
-            <ChevronRightIcon fontSize="small" sx={{ ml: 1, color: 'text.secondary' }} />
-          </MenuItem>
-        ))}
-        <Divider />
-        <MenuItem
-          onClick={() => {
-            onResetPrefs();
-            closeAll();
-          }}
-          onMouseEnter={() => setSubMenu({ key: null, anchor: null })}
-        >
-          <ListItemIcon><RestartAltIcon fontSize="small" /></ListItemIcon>
-          <ListItemText primaryTypographyProps={{ fontSize: '0.85rem' }}>Restablecer vista</ListItemText>
-        </MenuItem>
+            <ListItemIcon><RestartAltIcon fontSize="small" /></ListItemIcon>
+            <ListItemText primaryTypographyProps={{ fontSize: '0.85rem' }}>Restablecer vista</ListItemText>
+          </MenuItem>,
+        ]}
       </Menu>
 
       {/* Submenú lateral con las opciones de la entrada seleccionada */}
       <Menu
         anchorEl={subMenu.anchor}
-        open={Boolean(subMenu.key && subMenu.anchor)}
+        open={Boolean(!compact && subMenu.key && subMenu.anchor)}
         onClose={closeAll}
         anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
         transformOrigin={{ vertical: 'top', horizontal: 'left' }}
@@ -169,18 +215,7 @@ export default function WritingToolbar({ onBold, prefs, onChangePrefs, onResetPr
         sx={{ pointerEvents: 'none' }}
         PaperProps={{ sx: { minWidth: 180, borderRadius: 2, pointerEvents: 'auto' } }}
       >
-        {subMenu.key && optionsFor(subMenu.key, prefs).map((option) => (
-          <MenuItem key={option.value} onClick={() => choose(subMenu.key, option.value)}>
-            <ListItemIcon sx={{ minWidth: 28 }}>
-              {option.selected && <CheckIcon fontSize="small" />}
-            </ListItemIcon>
-            <ListItemText
-              primaryTypographyProps={{ fontSize: '0.85rem', fontFamily: option.fontFamily, fontWeight: option.selected ? 700 : 400 }}
-            >
-              {option.label}
-            </ListItemText>
-          </MenuItem>
-        ))}
+        {optionItems}
       </Menu>
     </Box>
   );

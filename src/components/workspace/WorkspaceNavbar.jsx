@@ -3,7 +3,6 @@ import {
   Box,
   Tabs,
   Tab,
-  Badge,
   Tooltip,
   Typography,
   IconButton,
@@ -11,15 +10,13 @@ import {
   Chip,
   Menu,
   MenuItem,
-  Divider,
-  Switch,
   FormControl,
   Select,
-  FormControlLabel,
   useTheme,
   useMediaQuery,
   Collapse,
 } from '@mui/material';
+import { alpha } from '@mui/material/styles';
 import AccountTreeOutlinedIcon from '@mui/icons-material/AccountTreeOutlined';
 import PeopleOutlineIcon from '@mui/icons-material/PeopleOutline';
 import LightbulbOutlinedIcon from '@mui/icons-material/LightbulbOutlined';
@@ -36,7 +33,10 @@ import BookmarkAddOutlinedIcon from '@mui/icons-material/BookmarkAddOutlined';
 import RateReviewOutlinedIcon from '@mui/icons-material/RateReviewOutlined';
 import HistoryIcon from '@mui/icons-material/History';
 import DifferenceIcon from '@mui/icons-material/Difference';
+import PersonAddIcon from '@mui/icons-material/PersonAdd';
 
+import { useStory } from '../../context/StoryContext';
+import { useSidebarDetail, DETAIL_VIEWS } from '../../context/SidebarDetailContext';
 import { useWorkspaceView, WORKSPACE_VIEW_KEYS } from '../../context/WorkspaceViewContext';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { useQuickNotes } from '../../context/QuickNotesContext';
@@ -46,6 +46,14 @@ import { useManuscriptCore } from '../../context/ManuscriptContext';
 import CharactersToolbar from './toolbars/CharactersToolbar';
 import WritingToolbar from '../manuscript/WritingToolbar';
 import IdeasToolbar from './toolbars/IdeasToolbar';
+import ManuscriptMobileToolbar from './toolbars/ManuscriptMobileToolbar';
+
+// Estados narrativos del capítulo, con su punto de color para el selector
+const CHAPTER_STATUSES = [
+  { value: 'draft', label: 'Borrador', color: 'text.disabled' },
+  { value: 'review', label: 'En Revisión', color: 'custom.status.warning' },
+  { value: 'done', label: 'Finalizado', color: 'custom.status.success' },
+];
 
 /**
  * WorkspaceNavbar — Barra de herramientas dedicada de 2 pisos para el área de trabajo / lienzo.
@@ -66,8 +74,23 @@ export default function WorkspaceNavbar() {
     charactersToolbar,
     eventsCompact,
     setEventsCompact,
+    eventsAutoCompact,
     setHasWorkspaceNavbar,
+    setIdeasCaptureSlot,
   } = useWorkspaceView();
+
+  // En pantallas anchas la captura de ideas vive en el piso 2 y no se oculta con la barra
+  const showIdeasCapture = activeView === WORKSPACE_VIEW_KEYS.IDEAS && !isTablet;
+  // En pantallas anchas las acciones flotantes de Tramas viven aquí
+  const showEventsActions = activeView === WORKSPACE_VIEW_KEYS.EVENTS && !isTablet;
+  // Resumen activo: elegido en el selector o forzado por el zoom del lienzo
+  const eventsSummaryActive = eventsCompact || eventsAutoCompact;
+
+  const { activeStory } = useStory();
+  const { openDetail } = useSidebarDetail();
+
+  // Menu de creación secundaria junto al botón principal (vista de eventos)
+  const [createMenuAnchor, setCreateMenuAnchor] = useState(null);
 
   const {
     characters = [],
@@ -78,7 +101,7 @@ export default function WorkspaceNavbar() {
     setActiveBoardId,
   } = useWorkspace();
 
-  const { totalCount: notesCount, openCreateModal: openCreateNoteModal } = useQuickNotes();
+  const { notes: loadedNotes = [], totalCount: notesCount, openCreateModal: openCreateNoteModal } = useQuickNotes();
   const { openCreateEvent, openCreateChar } = useGlobalActions();
   const { prepareCreateChar } = useCharacterDrawer();
 
@@ -158,6 +181,22 @@ export default function WorkspaceNavbar() {
     [WORKSPACE_VIEW_KEYS.MANUSCRIPT]: 'Nuevo Capítulo',
   }[activeView] || 'Crear';
 
+  // Acceso a las ideas desde Tramas; con la barra oculta sube al piso 1 para no perderse
+  const ideasButton = showEventsActions ? (
+    <Tooltip title="Capturar Idea Rápida">
+      <Button
+        size="small"
+        variant="outlined"
+        color="secondary"
+        startIcon={<LightbulbOutlinedIcon sx={{ fontSize: 16 }} />}
+        onClick={() => openDetail(DETAIL_VIEWS.NOTES)}
+        sx={{ height: 34, px: 1.5, py: 0, fontWeight: 700, borderRadius: 1.8, bgcolor: 'background.paper', whiteSpace: 'nowrap' }}
+      >
+        Ideas · {loadedNotes.length > 99 ? '99+' : loadedNotes.length}
+      </Button>
+    </Tooltip>
+  ) : null;
+
   return (
     <Box
       sx={{
@@ -167,9 +206,10 @@ export default function WorkspaceNavbar() {
         borderColor: 'divider',
         display: 'flex',
         flexDirection: 'column',
+        position: 'relative',
         zIndex: 4,
         flexShrink: 0,
-        boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
+        boxShadow: '0 6px 14px -12px rgba(30,20,10,0.45)',
       }}
     >
       {/* ═══════════════════════════════════════════════════════════════════════
@@ -177,8 +217,8 @@ export default function WorkspaceNavbar() {
           ═══════════════════════════════════════════════════════════════════════ */}
       <Box
         sx={{
-          height: 48,
-          minHeight: 48,
+          height: 52,
+          minHeight: 52,
           px: { xs: 1, sm: 2 },
           display: 'flex',
           alignItems: 'center',
@@ -191,17 +231,17 @@ export default function WorkspaceNavbar() {
           <Tabs
             value={activeView}
             onChange={(e, val) => setActiveView(val)}
-            variant={isMobile ? 'scrollable' : 'standard'}
+            variant="scrollable"
             scrollButtons="auto"
             TabIndicatorProps={{
               sx: {
-                height: 2.5,
-                borderRadius: '2px 2px 0 0',
+                height: 3,
+                borderRadius: '3px 3px 0 0',
                 bgcolor: 'primary.main',
               },
             }}
             sx={{
-              minHeight: 48,
+              minHeight: 52,
               width: '100%',
               '& .MuiTabs-flexContainer': {
                 gap: 0.5,
@@ -209,7 +249,6 @@ export default function WorkspaceNavbar() {
             }}
           >
             {views.map((v) => {
-              const IconComponent = v.icon;
               const isSelected = activeView === v.id;
               const count = getBadgeCount(v.id);
 
@@ -217,46 +256,37 @@ export default function WorkspaceNavbar() {
                 <Tab
                   key={v.id}
                   value={v.id}
-                  icon={
-                    <Badge
-                      badgeContent={count > 0 ? count : null}
-                      color={v.id === WORKSPACE_VIEW_KEYS.IDEAS ? 'secondary' : 'primary'}
-                      max={99}
-                      slotProps={{
-                        badge: {
-                          sx: {
-                            fontSize: '0.68rem',
-                            height: 15,
-                            minWidth: 15,
-                            px: '3px',
-                          },
-                        },
-                      }}
-                    >
-                      <IconComponent
-                        sx={{
-                          fontSize: 18,
-                          color: isSelected ? 'primary.main' : 'text.secondary',
-                        }}
-                      />
-                    </Badge>
-                  }
-                  iconPosition="start"
                   label={
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8 }}>
                       <Typography
-                        variant="caption"
+                        variant="body2"
+                        component="span"
                         sx={{
-                          fontWeight: isSelected ? 800 : 600,
-                          fontSize: { xs: '0.72rem', sm: '0.76rem' },
-                          letterSpacing: '0.06em',
-                          textTransform: 'uppercase',
+                          fontWeight: isSelected ? 700 : 500,
+                          fontSize: { xs: '0.8rem', sm: '0.875rem' },
                           color: isSelected ? 'text.primary' : 'text.secondary',
                           whiteSpace: 'nowrap',
                         }}
                       >
                         {isTablet ? v.navShortLabel : v.navLabel}
                       </Typography>
+                      {count > 0 && (
+                        <Box
+                          component="span"
+                          sx={{
+                            minWidth: 22,
+                            px: 0.75,
+                            borderRadius: '10px',
+                            fontSize: '0.75rem',
+                            fontWeight: 600,
+                            lineHeight: '20px',
+                            bgcolor: isSelected ? (t) => alpha(t.palette.primary.main, 0.12) : 'action.hover',
+                            color: isSelected ? 'primary.main' : 'text.secondary',
+                          }}
+                        >
+                          {count > 99 ? '99+' : count}
+                        </Box>
+                      )}
                       {v.isUpcoming && (
                         <Chip
                           label="Pronto"
@@ -274,16 +304,11 @@ export default function WorkspaceNavbar() {
                     </Box>
                   }
                   sx={{
-                    minHeight: 48,
+                    minHeight: 52,
+                    minWidth: 0,
                     py: 0,
                     px: { xs: 1.2, sm: 2 },
-                    // En escritorio las pestañas reparten todo el ancho; la activa recibe más espacio
-                    ...(!isMobile && {
-                      flex: isSelected ? '1.7 1 0' : '1 1 0',
-                      maxWidth: 'none',
-                      minWidth: 0,
-                    }),
-                    bgcolor: isSelected ? 'action.selected' : 'transparent',
+                    textTransform: 'none',
                     borderRadius: '8px 8px 0 0',
                     transition: 'all 0.2s ease',
                     '&:hover': {
@@ -298,25 +323,66 @@ export default function WorkspaceNavbar() {
 
         {/* Lado Derecho: Botón de Acción Rápida & Toggle del Piso 2 */}
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexShrink: 0 }}>
+          {!isSubbarOpen && ideasButton}
+
           {/* Botón Principal Contextual */}
-          <Button
-            variant="contained"
-            color="primary"
-            size="small"
-            startIcon={<AddIcon fontSize="small" />}
-            onClick={handlePrimaryAction}
-            sx={{
-              fontWeight: 700,
-              fontSize: { xs: '0.75rem', sm: '0.8rem' },
-              textTransform: 'none',
-              borderRadius: 2,
-              px: { xs: 1.2, sm: 1.8 },
-              py: 0.5,
-              boxShadow: '0 2px 6px rgba(0,0,0,0.12)',
-            }}
+          <Box sx={{ display: 'flex', gap: '1px' }}>
+            <Button
+              variant="contained"
+              color="primary"
+              size="small"
+              startIcon={<AddIcon fontSize="small" />}
+              onClick={handlePrimaryAction}
+              sx={{
+                fontWeight: 700,
+                fontSize: { xs: '0.75rem', sm: '0.8rem' },
+                textTransform: 'none',
+                borderRadius: showEventsActions ? '20px 0 0 20px' : 2,
+                height: 36,
+                px: { xs: 1.2, sm: 2 },
+                py: 0,
+              }}
+            >
+              {isMobile ? 'Nuevo' : primaryActionLabel}
+            </Button>
+            {showEventsActions && (
+              <Tooltip title="Más opciones para crear">
+                <Button
+                  variant="contained"
+                  color="primary"
+                  size="small"
+                  aria-label="Más opciones para crear"
+                  aria-haspopup="menu"
+                  aria-expanded={Boolean(createMenuAnchor)}
+                  onClick={(e) => setCreateMenuAnchor(e.currentTarget)}
+                  sx={{ minWidth: 0, width: 36, height: 36, p: 0, borderRadius: '0 20px 20px 0' }}
+                >
+                  <KeyboardArrowDownIcon fontSize="small" />
+                </Button>
+              </Tooltip>
+            )}
+          </Box>
+
+          <Menu
+            anchorEl={createMenuAnchor}
+            open={Boolean(createMenuAnchor) && showEventsActions}
+            onClose={() => setCreateMenuAnchor(null)}
+            anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+            transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+            PaperProps={{ sx: { minWidth: 190, borderRadius: 2 } }}
           >
-            {isMobile ? 'Nuevo' : primaryActionLabel}
-          </Button>
+            <MenuItem
+              onClick={() => {
+                setCreateMenuAnchor(null);
+                prepareCreateChar();
+                openCreateChar();
+              }}
+              sx={{ gap: 1.2, fontSize: '0.85rem' }}
+            >
+              <PersonAddIcon fontSize="small" />
+              Crear personaje
+            </MenuItem>
+          </Menu>
 
           {/* Toggle para mostrar/ocultar el Piso 2 */}
           <Tooltip title={isSubbarOpen ? 'Ocultar barra de herramientas' : 'Mostrar barra de herramientas'}>
@@ -341,15 +407,16 @@ export default function WorkspaceNavbar() {
       {/* ═══════════════════════════════════════════════════════════════════════
           PISO 2: BARRA DE HERRAMIENTAS CONTEXTUAL DINÁMICA
           ═══════════════════════════════════════════════════════════════════════ */}
-      <Collapse in={isSubbarOpen} timeout={180}>
+      <Collapse in={isSubbarOpen || showIdeasCapture} timeout={180}>
         <Box
           sx={{
             minHeight: 42,
-            py: 0.6,
+            py: activeView === WORKSPACE_VIEW_KEYS.IDEAS ? 1.25 : 1,
             px: { xs: 1, sm: 2 },
             borderTop: 1,
             borderColor: 'divider',
-            bgcolor: 'background.subtle',
+            // La captura de ideas va sobre papel; las demás barras, sobre un tono que separa sus controles
+            bgcolor: activeView === WORKSPACE_VIEW_KEYS.IDEAS ? 'background.paper' : 'custom.subtle',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -371,9 +438,10 @@ export default function WorkspaceNavbar() {
                       onClick={(e) => setBoardMenuAnchor(e.currentTarget)}
                       endIcon={<KeyboardArrowDownIcon fontSize="small" />}
                       sx={{
-                        py: 0.3,
-                        px: 1.2,
-                        fontSize: '0.78rem',
+                        height: 34,
+                        py: 0,
+                        px: 1.5,
+                        fontSize: '0.8rem',
                         fontWeight: 700,
                         textTransform: 'none',
                         borderRadius: 1.8,
@@ -431,41 +499,62 @@ export default function WorkspaceNavbar() {
                   </>
                 )}
 
-                <Divider orientation="vertical" flexItem sx={{ my: 0.5 }} />
-
                 {/* Métricas rápidas */}
-                <Chip
-                  size="small"
-                  label={`${events.length} Escenas`}
-                  variant="outlined"
-                  sx={{ height: 24, fontSize: '0.72rem', fontWeight: 600, borderColor: 'divider', bgcolor: 'background.paper' }}
-                />
-                <Chip
-                  size="small"
-                  label={`${eventConnections.length} Enlaces`}
-                  variant="outlined"
-                  sx={{ height: 24, fontSize: '0.72rem', fontWeight: 600, borderColor: 'divider', bgcolor: 'background.paper' }}
-                />
+                <Typography variant="caption" sx={{ fontSize: '0.8rem', color: 'text.secondary', whiteSpace: 'nowrap' }}>
+                  <Box component="strong" sx={{ color: 'text.primary' }}>{events.length}</Box> escenas ·{' '}
+                  <Box component="strong" sx={{ color: 'text.primary' }}>{eventConnections.length}</Box> conexiones
+                </Typography>
               </Box>
 
-              {/* Lado derecho de Tramas: Switch Vista Resumen / Detallada */}
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <FormControlLabel
-                  control={
-                    <Switch
-                      size="small"
-                      checked={eventsCompact}
-                      onChange={(e) => setEventsCompact(e.target.checked)}
-                      color="secondary"
-                    />
-                  }
-                  label={
-                    <Typography variant="caption" sx={{ fontSize: '0.75rem', fontWeight: 600, color: 'text.secondary' }}>
-                      {eventsCompact ? 'Vista Resumen' : 'Vista Detallada'}
+              {/* Lado derecho de Tramas: ayuda, selector Detallada / Resumen y acceso a ideas */}
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, ml: 'auto', flexWrap: 'wrap' }}>
+                {activeStory && (
+                  <Tooltip title="Haz doble click en cualquier lugar vacío del canvas para crear un evento nuevo al instante">
+                    <Typography variant="caption" sx={{ display: { xs: 'none', lg: 'block' }, fontSize: '0.8rem', color: 'text.secondary' }}>
+                      Doble clic en el lienzo para crear una escena
                     </Typography>
-                  }
-                  sx={{ m: 0 }}
-                />
+                  </Tooltip>
+                )}
+
+                <Tooltip title={eventsAutoCompact ? 'El zoom está muy alejado: el resumen se activa solo. Acércalo para ver el detalle.' : ''}>
+                  <Box
+                    role="group"
+                    aria-label="Vista de los eventos"
+                    sx={{ display: 'flex', gap: 0.25, p: '3px', height: 34, borderRadius: 1.8, border: 1, borderColor: 'divider', bgcolor: 'background.paper' }}
+                  >
+                    {[
+                      { summary: false, label: 'Detallada' },
+                      { summary: true, label: eventsAutoCompact ? 'Resumen (Auto)' : 'Resumen' },
+                    ].map((option) => {
+                      const active = eventsSummaryActive === option.summary;
+                      const activeColor = eventsAutoCompact ? 'warning' : 'primary';
+                      return (
+                        <Button
+                          key={String(option.summary)}
+                          color="inherit"
+                          aria-pressed={active}
+                          onClick={() => setEventsCompact(option.summary)}
+                          sx={{
+                            minWidth: 0,
+                            py: 0,
+                            px: 1.5,
+                            fontSize: '0.78rem',
+                            fontWeight: active ? 700 : 600,
+                            borderRadius: 1.2,
+                            whiteSpace: 'nowrap',
+                            color: active ? `${activeColor}.contrastText` : 'text.secondary',
+                            bgcolor: active ? `${activeColor}.main` : 'transparent',
+                            '&:hover': { bgcolor: active ? `${activeColor}.main` : 'action.hover' },
+                          }}
+                        >
+                          {option.label}
+                        </Button>
+                      );
+                    })}
+                  </Box>
+                </Tooltip>
+
+                {isSubbarOpen && ideasButton}
               </Box>
             </>
           )}
@@ -474,10 +563,23 @@ export default function WorkspaceNavbar() {
           {activeView === WORKSPACE_VIEW_KEYS.CHARACTERS && <CharactersToolbar />}
 
           {/* ── SUBBAR: PIZARRA DE IDEAS ─────────────────────────────────── */}
-          {activeView === WORKSPACE_VIEW_KEYS.IDEAS && <IdeasToolbar />}
+          {/* Ranura donde la vista de Ideas monta su captura rápida; siempre montada para recibirla */}
+          <Box
+            ref={setIdeasCaptureSlot}
+            sx={{
+              display: showIdeasCapture ? 'block' : 'none',
+              flex: '1 1 480px',
+              minWidth: 0,
+              minHeight: 47,
+            }}
+          />
+          {activeView === WORKSPACE_VIEW_KEYS.IDEAS && isSubbarOpen && <IdeasToolbar />}
 
           {/* ── SUBBAR: MANUSCRITO ───────────────────────────────────────── */}
-          {activeView === WORKSPACE_VIEW_KEYS.MANUSCRIPT && (
+          {activeView === WORKSPACE_VIEW_KEYS.MANUSCRIPT && isMobile && (
+            <ManuscriptMobileToolbar statuses={CHAPTER_STATUSES} />
+          )}
+          {activeView === WORKSPACE_VIEW_KEYS.MANUSCRIPT && !isMobile && (
             <>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
                 {/* Selector de Capítulo Activo */}
@@ -489,9 +591,10 @@ export default function WorkspaceNavbar() {
                       onClick={(e) => setChapterMenuAnchor(e.currentTarget)}
                       endIcon={<KeyboardArrowDownIcon fontSize="small" />}
                       sx={{
-                        py: 0.3,
-                        px: 1.2,
-                        fontSize: '0.78rem',
+                        height: 34,
+                        py: 0,
+                        px: 1.5,
+                        fontSize: '0.8rem',
                         fontWeight: 700,
                         textTransform: 'none',
                         borderRadius: 1.8,
@@ -504,7 +607,7 @@ export default function WorkspaceNavbar() {
                       }}
                     >
                       <AutoStoriesIcon sx={{ fontSize: 16, color: 'primary.main' }} />
-                      <Typography variant="caption" sx={{ fontWeight: 700 }} noWrap>
+                      <Typography variant="caption" sx={{ fontWeight: 700, fontSize: '0.8rem' }} noWrap>
                         {activeChapter ? activeChapter.title : 'Seleccionar Capítulo'}
                       </Typography>
                     </Button>
@@ -549,56 +652,61 @@ export default function WorkspaceNavbar() {
                     value={workingStatus || 'draft'}
                     onChange={(e) => setWorkingStatus(e.target.value)}
                     sx={{
-                      height: 26,
-                      fontSize: '0.72rem',
-                      fontWeight: 700,
+                      height: 34,
+                      fontSize: '0.8rem',
+                      fontWeight: 600,
                       borderRadius: 1.8,
                       bgcolor: 'background.paper',
-                      '& .MuiSelect-select': { py: 0.2, px: 1 },
+                      '& .MuiSelect-select': { py: 0, pl: 1.5, display: 'flex', alignItems: 'center' },
                     }}
                   >
-                    <MenuItem value="draft" sx={{ fontSize: '0.75rem' }}>Borrador</MenuItem>
-                    <MenuItem value="review" sx={{ fontSize: '0.75rem' }}>En Revisión</MenuItem>
-                    <MenuItem value="done" sx={{ fontSize: '0.75rem' }}>Finalizado</MenuItem>
+                    {CHAPTER_STATUSES.map((status) => (
+                      <MenuItem key={status.value} value={status.value} sx={{ fontSize: '0.8rem' }}>
+                        <Box component="span" sx={{ width: 8, height: 8, mr: 1, borderRadius: '50%', flexShrink: 0, bgcolor: status.color }} />
+                        {status.label}
+                      </MenuItem>
+                    ))}
                   </Select>
                 </FormControl>
 
-                <Divider orientation="vertical" flexItem sx={{ my: 0.5 }} />
-
-                {/* Estado de Versión (Para escritores: Cambios sin guardar / Versión al día) */}
-                {isChapterDirty ? (
-                  <Tooltip title="Ver los cambios hechos desde la última copia de seguridad">
-                    <Chip
-                      size="small"
-                      label={`Cambios desde la última copia (+${chapterDiffSummary?.addedLines || 0} -${chapterDiffSummary?.removedLines || 0})`}
-                      onClick={() => setIsDiffModalOpen(true)}
-                      sx={{
-                        height: 24,
-                        fontSize: '0.72rem',
-                        fontWeight: 700,
-                        bgcolor: 'rgba(234, 88, 12, 0.12)',
-                        color: 'warning.main',
-                        cursor: 'pointer',
-                        '&:hover': { bgcolor: 'rgba(234, 88, 12, 0.20)' },
-                      }}
-                    />
-                  </Tooltip>
-                ) : (
-                  <Chip
+                {/* Estado de la copia de seguridad: informa y abre la comparación de cambios */}
+                <Tooltip
+                  title={
+                    isChapterDirty
+                      ? 'Ver los cambios hechos desde la última copia de seguridad'
+                      : 'No hay cambios nuevos desde la última copia de seguridad.'
+                  }
+                >
+                  <Button
                     size="small"
-                    label="Copia al día"
+                    variant="outlined"
+                    startIcon={<DifferenceIcon sx={{ fontSize: 15 }} />}
+                    onClick={() => setIsDiffModalOpen(true)}
                     sx={{
-                      height: 24,
-                      fontSize: '0.72rem',
+                      height: 34,
+                      py: 0,
+                      px: 1.4,
+                      fontSize: '0.8rem',
                       fontWeight: 700,
-                      bgcolor: 'rgba(46, 160, 67, 0.12)',
-                      color: 'success.main',
+                      textTransform: 'none',
+                      borderRadius: 1.8,
+                      bgcolor: 'background.paper',
+                      color: isChapterDirty ? 'custom.status.warning' : 'custom.status.success',
+                      borderColor: isChapterDirty ? 'custom.status.warning' : 'divider',
+                      '&:hover': {
+                        bgcolor: 'action.hover',
+                        borderColor: isChapterDirty ? 'custom.status.warning' : 'divider',
+                      },
                     }}
-                  />
-                )}
+                  >
+                    {isChapterDirty
+                      ? `Ver cambios +${chapterDiffSummary?.addedLines || 0} −${chapterDiffSummary?.removedLines || 0}`
+                      : 'Copia al día · Ver cambios'}
+                  </Button>
+                </Tooltip>
 
                 {/* Conteo de palabras */}
-                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: '0.75rem' }}>
+                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: '0.8rem' }}>
                   {chapterWordCount} palabras
                 </Typography>
               </Box>
@@ -613,47 +721,28 @@ export default function WorkspaceNavbar() {
                   onResetPrefs={resetWritingPrefs}
                 />
 
-                <Divider orientation="vertical" flexItem sx={{ my: 0.5 }} />
-
                 {/* Toggle Modo Revisión en Vivo */}
                 <Tooltip title={reviewMode ? 'Cerrar vista de revisión comparativa' : 'Activar Modo Revisión comparativa en vivo'}>
                   <Button
                     size="small"
                     variant={reviewMode ? 'contained' : 'outlined'}
                     color={reviewMode ? 'success' : 'inherit'}
-                    startIcon={<RateReviewOutlinedIcon sx={{ fontSize: 14 }} />}
+                    startIcon={<RateReviewOutlinedIcon sx={{ fontSize: 15 }} />}
                     onClick={() => setReviewMode((prev) => !prev)}
                     sx={{
-                      fontSize: '0.72rem',
-                      py: 0.3,
-                      px: 1.2,
+                      height: 34,
+                      fontSize: '0.8rem',
+                      py: 0,
+                      px: 1.4,
                       textTransform: 'none',
-                      fontWeight: 700,
+                      fontWeight: 600,
                       borderRadius: 1.8,
+                      ...(!reviewMode && { borderColor: 'divider', bgcolor: 'background.paper' }),
                     }}
                   >
                     {reviewMode ? 'Revisión Activa' : 'Modo Revisión'}
                   </Button>
                 </Tooltip>
-
-                {/* Botón Ver Cambios */}
-                <Button
-                  size="small"
-                  variant="outlined"
-                  startIcon={<DifferenceIcon sx={{ fontSize: 14 }} />}
-                  onClick={() => setIsDiffModalOpen(true)}
-                  sx={{
-                    fontSize: '0.72rem',
-                    py: 0.3,
-                    px: 1.1,
-                    textTransform: 'none',
-                    borderRadius: 1.8,
-                    color: 'text.secondary',
-                    borderColor: 'divider',
-                  }}
-                >
-                  Ver Cambios
-                </Button>
 
                 {/* Copia de seguridad: distinta del autoguardado (el texto ya se guarda solo) */}
                 <Tooltip
@@ -668,17 +757,18 @@ export default function WorkspaceNavbar() {
                       size="small"
                       variant="outlined"
                       color="primary"
-                      startIcon={<BookmarkAddOutlinedIcon sx={{ fontSize: 14 }} />}
+                      startIcon={<BookmarkAddOutlinedIcon sx={{ fontSize: 15 }} />}
                       onClick={requestSaveCopy}
                       disabled={!isChapterDirty}
                       sx={{
-                        fontSize: '0.72rem',
-                        py: 0.3,
-                        px: 1.3,
+                        height: 34,
+                        fontSize: '0.8rem',
+                        py: 0,
+                        px: 1.4,
                         fontWeight: 700,
                         textTransform: 'none',
                         borderRadius: 1.8,
-                        borderStyle: 'dashed',
+                        bgcolor: 'background.paper',
                       }}
                     >
                       Crear copia de seguridad
@@ -692,10 +782,12 @@ export default function WorkspaceNavbar() {
                     size="small"
                     onClick={() => setIsHistoryDrawerOpen(true)}
                     sx={{
+                      width: 34,
+                      height: 34,
                       border: 1,
                       borderColor: 'divider',
                       borderRadius: 1.8,
-                      p: 0.4,
+                      bgcolor: 'background.paper',
                     }}
                   >
                     <HistoryIcon sx={{ fontSize: 18 }} />

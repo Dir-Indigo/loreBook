@@ -34,6 +34,8 @@ const createPrimaryBoard = (storyId, setLoading) => (
 // IDs temporales: permiten mostrar un registro al instante mientras el servidor confirma el guardado
 // Evento de ventana: avisa a las vistas con estado propio (p. ej. la pestaña Personajes) de que cambió la carpeta de personajes
 export const CHARACTER_FOLDER_EVENT = 'lorebook:characters-folder-changed';
+// Mismo propósito para los personajes eliminados desde el panel o el árbol lateral
+export const CHARACTER_DELETED_EVENT = 'lorebook:character-deleted';
 
 const TEMP_PREFIX = 'temp-';
 const makeTempId = (kind) => `${TEMP_PREFIX}${kind}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -623,8 +625,10 @@ export const WorkspaceProvider = ({ children }) => {
 
   const createEventBackup = useCallback(async ({ storyId, eventId, note, setLoading }) => {
     // Creating a backup snapshot doesn't change any visible list state — no reload needed.
-    return ApiService.events.createBackup(eventId, note, setLoading);
-  }, []);
+    const realId = await resolveId(eventId); // si el evento aún se está creando, espera su id real
+    if (!realId) return { data: null, error: new Error('El evento no existe') };
+    return ApiService.events.createBackup(realId, note, setLoading);
+  }, [resolveId]);
 
   const getEventVersions = useCallback(async ({ eventId, setLoading }) => (
     ApiService.events.getVersions(eventId, setLoading)
@@ -632,13 +636,25 @@ export const WorkspaceProvider = ({ children }) => {
 
   const restoreEventVersion = useCallback(async ({ storyId, versionId, setLoading }) => {
     const result = await ApiService.events.restoreVersion(versionId, setLoading);
+    // La lista global (árbol lateral) también refleja lo restaurado, aunque el evento sea de otro tablero
+    if (!result.error && result.data?.id) {
+      const { id, title, summary, details, importance_level, color_tag, characterIds } = result.data;
+      patchEventLocal(id, {
+        title,
+        summary,
+        details,
+        importance_level,
+        color_tag,
+        ...(characterIds ? { event_characters: buildEventCharacters(id, characterIds) } : {}),
+      });
+    }
     // Only refresh the events of the active board — not the entire workspace
     const { activeBoardId } = latestRef.current;
     if (!result.error && storyId && activeBoardId) {
       await refreshBoardEvents({ storyId, boardId: activeBoardId, setLoading });
     }
     return result;
-  }, [refreshBoardEvents]);
+  }, [refreshBoardEvents, patchEventLocal, buildEventCharacters]);
 
   const saveCharacter = useCallback(async ({ storyId, charData, selectedCharacterId = null, isCloneMode = false, cloneOptions = null }) => {
     if (!storyId) return { data: null, error: new Error('Story ID is required') };
@@ -703,6 +719,8 @@ export const WorkspaceProvider = ({ children }) => {
       // Rollback on failure — reload the full data to restore consistency
       await ApiService.characters.getAll(storyId, setLoading)
         .then(({ data }) => { if (data) setCharacters(data); });
+    } else {
+      window.dispatchEvent(new CustomEvent(CHARACTER_DELETED_EVENT, { detail: { characterId: charId } }));
     }
     return result;
   }, []);

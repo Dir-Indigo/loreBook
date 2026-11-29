@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/router';
 import { Box, Typography, Container, Chip, Divider, Accordion, AccordionSummary, AccordionDetails } from '@mui/material';
-import AutoStoriesIcon from '@mui/icons-material/AutoStories';
 import AccountTreeOutlinedIcon from '@mui/icons-material/AccountTreeOutlined';
 import PeopleOutlineIcon from '@mui/icons-material/PeopleOutline';
 import LightbulbOutlinedIcon from '@mui/icons-material/LightbulbOutlined';
@@ -11,6 +10,7 @@ import HubOutlinedIcon from '@mui/icons-material/HubOutlined';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import CustomButton from '../components/common/CustomButton';
+import BrandMark, { BrandName } from '../components/common/BrandMark';
 
 // ── Data ──────────────────────────────────────────────────────────────────────
 
@@ -121,28 +121,16 @@ export default function HelpPage() {
 
         {/* Hero */}
         <Box sx={{ mb: 7, textAlign: 'center' }}>
-          <Box
-            sx={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              width: 72,
-              height: 72,
-              borderRadius: 4,
-              bgcolor: 'primary.main',
-              color: 'primary.contrastText',
-              mb: 3,
-              boxShadow: (t) => `0 8px 28px ${t.palette.primary.main}55`,
-            }}
-          >
-            <AutoStoriesIcon sx={{ fontSize: 38 }} />
-          </Box>
+          <BrandMark
+            size={72}
+            sx={{ display: 'inline-flex', mb: 3, boxShadow: (t) => `0 8px 28px ${t.palette.primary.main}55` }}
+          />
 
           <Typography
             variant="h3"
             sx={{ fontWeight: 900, letterSpacing: '-0.03em', mb: 1.5, fontSize: { xs: '2rem', sm: '2.6rem' } }}
           >
-            Lorebook Studio
+            <BrandName />
           </Typography>
 
           <Typography

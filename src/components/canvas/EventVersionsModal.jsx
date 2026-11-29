@@ -1,22 +1,22 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import {
   Box,
   Typography,
   List,
-  ListItem,
-  ListItemText,
   Paper,
   Chip,
-  Divider,
   CircularProgress,
 } from '@mui/material';
 import HistoryIcon from '@mui/icons-material/History';
 import RestoreIcon from '@mui/icons-material/Restore';
 import BookmarkIcon from '@mui/icons-material/Bookmark';
-import CustomModal from '../common/CustomModal';
 import CustomButton from '../common/CustomButton';
 import CustomHelpTooltip from '../common/CustomHelpTooltip';
+import EventPanelFrame from './EventPanelFrame';
+import { APP_CONFIG } from '../../constants/constants';
 
+/** Historial de versiones de un evento. Se monta en `portalTarget` (el panel de detalles). */
 export default function EventVersionsModal({
   open,
   onClose,
@@ -25,26 +25,27 @@ export default function EventVersionsModal({
   versions = [],
   onRestoreVersion,
   loading = false,
+  portalTarget = null,
 }) {
-  return (
-    <CustomModal
-      open={open}
-      onClose={onClose}
+  if (!open || !portalTarget) return null;
+
+  return createPortal(
+    <EventPanelFrame
       title="Historial de Versiones (Snapshots)"
       subtitle={`Copias de seguridad de: "${eventTitle || ''}"`}
-      icon={HistoryIcon}
-      maxWidth="sm"
+      badge={<HistoryIcon color="primary" sx={{ flexShrink: 0 }} />}
+      onBack={onClose}
     >
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start' }}>
           <Typography variant="body2" color="text.secondary">
-            Revisa estados previos del evento.
+            Revisa cómo estaba el evento antes. Se guardan las {APP_CONFIG.MAX_EVENT_VERSIONS} versiones más recientes.
           </Typography>
           <CustomHelpTooltip
             title="¿Qué es el historial de versiones?"
             content={
               <>
-                Aquí encontrarás los estados previos guardados de este evento. 
+                Aquí encontrarás los estados previos guardados de este evento.
                 <br /><br />
                 <strong>Acción irreversible:</strong> Al presionar "Restaurar", el estado actual del evento se reemplazará por esta versión.
               </>
@@ -57,7 +58,7 @@ export default function EventVersionsModal({
             <CircularProgress size={32} />
           </Box>
         ) : versions.length === 0 ? (
-          <Box sx={{ p: 4, textAlign: 'center', bgcolor: 'background.subtle', borderRadius: 2 }}>
+          <Box sx={{ p: 4, textAlign: 'center', bgcolor: 'action.hover', borderRadius: 2 }}>
             <HistoryIcon sx={{ fontSize: 36, color: 'text.disabled', mb: 1 }} />
             <Typography variant="body2" color="text.secondary">
               No hay versiones históricas registradas para este evento.
@@ -65,7 +66,7 @@ export default function EventVersionsModal({
           </Box>
         ) : (
           <List sx={{ p: 0, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-            {versions.map((ver, idx) => {
+            {versions.slice(0, APP_CONFIG.MAX_EVENT_VERSIONS).map((ver, idx) => {
               const snapshot = ver.snapshot_data || {};
               const isLatest = idx === 0;
               const dateStr = ver.created_at
@@ -77,18 +78,18 @@ export default function EventVersionsModal({
                   key={ver.id}
                   elevation={0}
                   sx={{
-                    p: 2,
+                    p: 1.5,
                     border: 1,
                     borderColor: isLatest ? 'primary.main' : 'divider',
                     borderRadius: 2,
-                    bgcolor: isLatest ? 'primary.50' : 'background.paper',
+                    bgcolor: 'background.paper',
                   }}
                 >
-                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1, mb: 1 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1, minWidth: 0 }}>
                       <Chip
                         icon={<BookmarkIcon fontSize="inherit" />}
-                        label={isLatest ? 'Versión Actual / Último respaldo' : `Versión ${ver.version_number}`}
+                        label={isLatest ? 'Versión más reciente' : 'Versión anterior'}
                         size="small"
                         color={isLatest ? 'primary' : 'default'}
                         sx={{ fontWeight: 700 }}
@@ -115,7 +116,7 @@ export default function EventVersionsModal({
                     </Typography>
                   )}
 
-                  <Box sx={{ p: 1.2, bgcolor: 'background.paper', borderRadius: 1.5, mt: 1, border: 1, borderColor: 'divider' }}>
+                  <Box sx={{ p: 1.2, borderRadius: 1.5, mt: 1, border: 1, borderColor: 'divider' }}>
                     <Typography variant="caption" sx={{ fontWeight: 700, display: 'block' }}>
                       Título: {snapshot.title || 'Sin título'}
                     </Typography>
@@ -130,13 +131,8 @@ export default function EventVersionsModal({
             })}
           </List>
         )}
-
-        <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 1 }}>
-          <CustomButton variant="outlined" color="inherit" onClick={onClose}>
-            Cerrar
-          </CustomButton>
-        </Box>
       </Box>
-    </CustomModal>
+    </EventPanelFrame>,
+    portalTarget
   );
 }

@@ -25,7 +25,7 @@ import { useAuth } from '../../../context/AuthContext';
 import { useStory } from '../../../context/StoryContext';
 import { useLoading } from '../../../context/LoadingContext';
 import { useWorkspaceView } from '../../../context/WorkspaceViewContext';
-import { useWorkspaceActions, CHARACTER_FOLDER_EVENT } from '../../../context/WorkspaceContext';
+import { useWorkspaceActions, useWorkspaceData, CHARACTER_FOLDER_EVENT, CHARACTER_DELETED_EVENT } from '../../../context/WorkspaceContext';
 import { ApiService } from '../../../utils/ApiService';
 import CustomLoading from '../../common/CustomLoading';
 import LinearProgress from '@mui/material/LinearProgress';
@@ -37,8 +37,6 @@ import CharacterReadModal from '../../characters/CharacterReadModal';
 import CharacterExportModal from '../../characters/CharacterExportModal';
 import CopyGlobalConfirmModal from '../../characters/CopyGlobalConfirmModal';
 import CharacterFolderTreeItem, { InlineFolderInput } from '../../characters/CharacterFolderTree';
-import CharacterTagManagerModal from '../../characters/CharacterTagManagerModal';
-import CharacterArchetypeManagerModal from '../../characters/CharacterArchetypeManagerModal';
 import BatchTagAssignModal from '../../characters/BatchTagAssignModal';
 import MoveToFolderModal from '../../characters/MoveToFolderModal';
 import CustomButton from '../../common/CustomButton';
@@ -74,7 +72,11 @@ import { CHARACTER_ALIGNMENTS,
   CHARACTER_GENDERS,
   CHARACTER_ARCHETYPES, DEFAULT_ENTITY_COLOR } from '../../../constants/constants';
 import { useNotify } from '../../../context/FeedbackContext';
+import { useSidebarDetail } from '../../../context/SidebarDetailContext';
 import IconAction from '../../common/IconAction';
+import Illustration from '../../common/Illustration';
+import { corkBoardSx, boardLabelSx, boardLineColor } from '../../../constants/corkStyles';
+import { characterAvatarSx } from '../../../constants/characterAvatarStyles';
 
 export default function CharactersWorkspaceView({ storyId = null }) {
   const notify = useNotify();
@@ -86,42 +88,70 @@ export default function CharactersWorkspaceView({ storyId = null }) {
   const {
     charactersSearch,
     charactersRoleFilter,
-    setCharactersRoleFilter,
     charactersScope,
     setCharactersScope,
     charactersTag: tagFilter,
-    setCharactersTag: setTagFilter,
     charactersSort: sortBy,
     charactersViewMode: viewMode,
     charactersShowDescriptions: showDescriptions,
     charactersGroupByRole: groupByRole,
     setCharactersToolbar,
     hasWorkspaceNavbar,
+    isSubbarOpen,
   } = useWorkspaceView();
 
-  const { moveCharactersToFolder } = useWorkspaceActions();
+  const {
+    moveCharactersToFolder,
+    setCharacters: setSharedCharacters,
+    setRelationships: setSharedRelationships,
+  } = useWorkspaceActions();
+  const {
+    characters: sharedCharacters,
+    relationships: sharedRelationships,
+    characterTags: sharedTags,
+    customArchetypes: sharedArchetypes,
+    settledStoryId,
+  } = useWorkspaceData();
 
   // Guard: solo cargar una vez por story_id (evita re-fetches al alternar tabs)
   const hasLoadedRef = useRef(false);
   const loadedStoryRef = useRef(null);
 
-  const [characters, setCharacters] = useState([]);
-  const [relationships, setRelationships] = useState([]);
+  const [ownCharacters, setOwnCharacters] = useState([]);
+  const [ownRelationships, setOwnRelationships] = useState([]);
   const [folders, setFolders] = useState([]);
-  const [tags, setTags] = useState([]);
-  const [customArchetypes, setCustomArchetypes] = useState([]);
+  const [ownTags, setOwnTags] = useState([]);
+  const [ownArchetypes, setOwnArchetypes] = useState([]);
   const [dataLoading, setDataLoading] = useState(true);
+
+  // Con la historia activa ya cargada, la sección trabaja sobre los mismos datos que el panel y la
+  // barra lateral: lo que cambia en un sitio se ve en los demás. Los datos propios quedan para
+  // otra historia (página suelta) o mientras la activa termina de cargar.
+  const isShared = Boolean(story_id) && story_id === activeStoryId && story_id === settledStoryId;
+  const sharedStoryRef = useRef(null);
+  sharedStoryRef.current = isShared ? story_id : null;
+  // El destino se decide al aplicar el cambio: una respuesta que llega tarde no se mezcla con otra historia
+  const storySetter = (setShared, setOwn) => (update) => {
+    if (sharedStoryRef.current === story_id) setShared(update);
+    else setOwn(update);
+  };
+
+  const characters = isShared ? sharedCharacters : ownCharacters;
+  const relationships = isShared ? sharedRelationships : ownRelationships;
+  const tags = isShared ? sharedTags : ownTags;
+  const customArchetypes = isShared ? sharedArchetypes : ownArchetypes;
+  const setCharacters = storySetter(setSharedCharacters, setOwnCharacters);
+  const setRelationships = storySetter(setSharedRelationships, setOwnRelationships);
 
   // Modals & Selection States
   const [charModalOpen, setCharModalOpen] = useState(false);
   const [exportModalOpen, setExportModalOpen] = useState(false);
-  const [tagManagerOpen, setTagManagerOpen] = useState(false);
-  const [archetypeManagerOpen, setArchetypeManagerOpen] = useState(false);
   const [moveToFolderOpen, setMoveToFolderOpen] = useState(false);
   const [batchTagModalOpen, setBatchTagModalOpen] = useState(false);
   const [selectedCharacter, setSelectedCharacter] = useState(null);
   const [readCharacterId, setReadCharacterId] = useState(null); // ficha abierta en modo lectura
   const [isCloneCharMode, setIsCloneCharMode] = useState(false);
+  const [editorFolderId, setEditorFolderId] = useState(null); // carpeta inicial de la ficha abierta
   const [selectedCharacterIds, setSelectedCharacterIds] = useState([]);
   const [targetCharsForBatch, setTargetCharsForBatch] = useState([]);
 
@@ -161,20 +191,21 @@ export default function CharactersWorkspaceView({ storyId = null }) {
         ApiService.characterArchetypes.getAll(story_id, setLoading),
       ]);
 
-      setCharacters(charResult.data || []);
-      setRelationships(relResult.data || []);
+      // Esta lectura solo llena los datos propios: los compartidos los carga el workspace
+      setOwnCharacters(charResult.data || []);
+      setOwnRelationships(relResult.data || []);
       setFolders(folderResult.data || []);
-      setTags(tagResult.data || []);
-      setCustomArchetypes(archResult.data || []);
+      setOwnTags(tagResult.data || []);
+      setOwnArchetypes(archResult.data || []);
       hasLoadedRef.current = true;
       loadedStoryRef.current = story_id;
     } catch (e) {
       console.error(e);
-      setCharacters([]);
-      setRelationships([]);
+      setOwnCharacters([]);
+      setOwnRelationships([]);
       setFolders([]);
-      setTags([]);
-      setCustomArchetypes([]);
+      setOwnTags([]);
+      setOwnArchetypes([]);
     }
     setDataLoading(false);
   }, [story_id, setLoading]);
@@ -208,7 +239,10 @@ export default function CharactersWorkspaceView({ storyId = null }) {
     if (!deleteConfirmId) return;
     const charId = deleteConfirmId;
     setDeleteConfirmId(null);
+    // Si la ficha de ese personaje estaba abierta, se cierra
+    if ((charModalOpen && selectedCharacter?.id === charId) || readCharacterId === charId) closeCharacterTask();
     setCharacters((current) => current.filter((c) => c.id !== charId));
+    setRelationships((current) => current.filter((r) => r.source_character_id !== charId && r.target_character_id !== charId));
     setSelectedCharacterIds((current) => current.filter((id) => id !== charId));
     await ApiService.characters.delete(charId, setLoading);
   };
@@ -277,17 +311,76 @@ export default function CharactersWorkspaceView({ storyId = null }) {
     setConfirmCopyOpen(true);
   };
 
-  const openCreateCharacter = () => {
-    setSelectedCharacter(null);
-    setIsCloneCharMode(false);
+  // ─── Fichas en el panel de detalles (crear, editar, clonar y ver) ──────
+  const {
+    isOpen: isDetailOpen,
+    isExpanded: isDetailExpanded,
+    characterPanelKey,
+    characterSlot,
+    setCharacterPanelDirty,
+    requestCharacterPanel,
+    releaseCharacterPanel,
+    openCatalog,
+  } = useSidebarDetail();
+  const ownsCharacterPanel = Boolean(characterPanelKey?.startsWith('section:'));
+
+  const openCharacterEditor = async (char = null, isClone = false) => {
+    const mode = isClone ? 'clone' : char ? 'edit' : 'create';
+    const result = await requestCharacterPanel(`section:${mode}:${char?.id || 'new'}`);
+    if (result !== 'open') return; // 'same': ya estaba abierta y conserva lo escrito
+    setReadCharacterId(null);
+    setSelectedCharacter(char);
+    setIsCloneCharMode(isClone);
+    // La carpeta se fija al abrir: cambiar de carpeta mientras se escribe no reinicia el formulario
+    setEditorFolderId(activeFolderId !== 'all' ? activeFolderId : defaultFolder?.id);
     setCharModalOpen(true);
   };
 
-  const handleClone = (char) => {
-    setSelectedCharacter(char);
-    setIsCloneCharMode(true);
-    setCharModalOpen(true);
+  const openCharacterSheet = async (char) => {
+    const result = await requestCharacterPanel(`section:view:${char.id}`);
+    if (result !== 'open') return;
+    setCharModalOpen(false);
+    setReadCharacterId(char.id);
   };
+
+  const closeCharacterTask = () => {
+    setCharModalOpen(false);
+    setReadCharacterId(null);
+    releaseCharacterPanel('section');
+  };
+
+  const openCreateCharacter = () => openCharacterEditor();
+
+  const handleClone = (char) => openCharacterEditor(char, true);
+
+  // Otro acceso tomó el panel: se cierra la ficha de esta sección
+  useEffect(() => {
+    if (characterPanelKey && !ownsCharacterPanel) {
+      setCharModalOpen(false);
+      setReadCharacterId(null);
+    }
+  }, [characterPanelKey, ownsCharacterPanel]);
+
+  // La ficha de lectura no tiene nada que conservar: cerrar el panel la cierra
+  useEffect(() => {
+    if (!isDetailOpen && readCharacterId) closeCharacterTask();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isDetailOpen]);
+
+  // Al cambiar de historia se cierra la ficha para no guardarla en otra
+  const taskStoryRef = useRef(story_id);
+  useEffect(() => {
+    if (taskStoryRef.current === story_id) return;
+    taskStoryRef.current = story_id;
+    if (charModalOpen) notify.warning('Se cerró la ficha del personaje porque cambiaste de historia.');
+    if (charModalOpen || readCharacterId) closeCharacterTask();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [story_id]);
+
+  // Si la sección se desmonta, libera el panel
+  const releasePanelRef = useRef(releaseCharacterPanel);
+  releasePanelRef.current = releaseCharacterPanel;
+  useEffect(() => () => releasePanelRef.current('section'), []);
 
   const handleCloneCharacter = async (originalCharId, cloneOptions) => {
     if (!story_id) return;
@@ -304,7 +397,7 @@ export default function CharactersWorkspaceView({ storyId = null }) {
         [...current, result.data].sort((a, b) => a.name.localeCompare(b.name))
       );
     }
-    setCharModalOpen(false);
+    closeCharacterTask();
   };
 
   // Guardado optimista: el modal se cierra y la lista se actualiza al instante; si el servidor falla se revierte
@@ -314,7 +407,7 @@ export default function CharactersWorkspaceView({ storyId = null }) {
     // Default folder assignment if none specified
     const finalFolderId = charData.folder_id || (activeFolderId !== 'all' ? activeFolderId : defaultFolder?.id || null);
     const editing = selectedCharacter && !isCloneCharMode ? selectedCharacter : null;
-    setCharModalOpen(false);
+    closeCharacterTask();
 
     if (editing) {
       const previousCharacters = characters;
@@ -479,94 +572,22 @@ export default function CharactersWorkspaceView({ storyId = null }) {
     return () => window.removeEventListener(CHARACTER_FOLDER_EVENT, onFolderChanged);
   }, []);
 
-  // ─── Custom Tag Operations ──────────────────────────────────────────────
-  const handleCreateTag = async (tagData) => {
-    if (!story_id) return;
-    const result = await ApiService.characterTags.create(
-      {
-        ...tagData,
-        story_id,
-      },
-      setLoading
-    );
-    if (!result.error && result.data) {
-      setTags((current) => [...current, result.data]);
-    }
-  };
-
-  const handleUpdateTag = async (tagId, tagData) => {
-    setTags((current) =>
-      current.map((t) => (t.id === tagId ? { ...t, ...tagData } : t))
-    );
-    await ApiService.characterTags.update(tagId, tagData, setLoading);
-  };
-
-  const handleDeleteTag = async (tagId) => {
-    setTags((current) => current.filter((t) => t.id !== tagId));
-    // Remove from active characters
-    setCharacters((current) =>
-      current.map((c) => ({
-        ...c,
-        custom_tag_ids: Array.isArray(c.custom_tag_ids)
-          ? c.custom_tag_ids.filter((id) => id !== tagId)
-          : [],
-      }))
-    );
-    if (tagFilter === tagId) setTagFilter('all');
-    await ApiService.characterTags.delete(tagId, setLoading);
-  };
-
-  // ─── Custom Archetype Operations ────────────────────────────────────────
-  const handleCreateArchetype = async (archData) => {
-    if (!story_id) return;
-    const result = await ApiService.characterArchetypes.create(
-      {
-        ...archData,
-        story_id,
-      },
-      setLoading
-    );
-    if (!result.error && result.data) {
-      setCustomArchetypes((current) => [...current, result.data]);
-    }
-  };
-
-  const handleUpdateArchetype = async (archId, archData) => {
-    const oldArch = customArchetypes.find((a) => a.id === archId);
-    setCustomArchetypes((current) =>
-      current.map((a) => (a.id === archId ? { ...a, ...archData } : a))
-    );
-
-    // If archetype name was updated, update any characters using old name
-    if (oldArch && archData.name && oldArch.name !== archData.name) {
-      setCharacters((current) =>
-        current.map((c) =>
-          c.role_archetype === oldArch.name ? { ...c, role_archetype: archData.name } : c
-        )
-      );
-    }
-
-    await ApiService.characterArchetypes.update(archId, archData, setLoading);
-  };
-
-  const handleDeleteArchetype = async (arch) => {
-    const archId = typeof arch === 'object' ? arch.id : arch;
-    const archName = typeof arch === 'object' ? arch.name : customArchetypes.find((a) => a.id === archId)?.name;
-
-    setCustomArchetypes((current) => current.filter((a) => a.id !== archId));
-
-    // Reassign affected characters to default 'Secundario'
-    if (archName) {
-      setCharacters((current) =>
-        current.map((c) =>
-          c.role_archetype === archName ? { ...c, role_archetype: 'Secundario' } : c
-        )
-      );
-      if (charactersRoleFilter === archName) setCharactersRoleFilter('all');
-    }
-
-    await ApiService.characterArchetypes.delete(archId, setLoading);
-  };
+  // Personajes eliminados desde el panel o el árbol lateral: se quitan de aquí y se cierra su ficha
+  const openCharacterIdRef = useRef(null);
+  openCharacterIdRef.current = charModalOpen ? selectedCharacter?.id : readCharacterId;
+  const closeTaskRef = useRef(closeCharacterTask);
+  closeTaskRef.current = closeCharacterTask;
+  useEffect(() => {
+    const onDeleted = (event) => {
+      const charId = event.detail?.characterId;
+      if (!charId) return;
+      setCharacters((current) => current.filter((c) => c.id !== charId));
+      setSelectedCharacterIds((current) => current.filter((id) => id !== charId));
+      if (openCharacterIdRef.current === charId) closeTaskRef.current();
+    };
+    window.addEventListener(CHARACTER_DELETED_EVENT, onDeleted);
+    return () => window.removeEventListener(CHARACTER_DELETED_EVENT, onDeleted);
+  }, []);
 
   const handleOpenBatchTagAssign = (chars) => {
     const list = Array.isArray(chars) ? chars : [chars];
@@ -773,18 +794,20 @@ export default function CharactersWorkspaceView({ storyId = null }) {
       tags,
       roles: availableRoles,
       archetypesCount,
-      onOpenArchetypes: () => setArchetypeManagerOpen(true),
-      onOpenTags: () => setTagManagerOpen(true),
+      activeFolder: currentActiveFolder,
+      onClearFolder: () => setActiveFolderId('all'),
+      onOpenArchetypes: () => openCatalog('archetypes'),
+      onOpenTags: () => openCatalog('tags'),
       onOpenExport: () => setExportModalOpen(true),
       onCreate: openCreateCharacter,
     });
-  }, [setCharactersToolbar, localCount, globalCount, totalCount, shownCount, tags, availableRoles, archetypesCount]);
+  }, [setCharactersToolbar, localCount, globalCount, totalCount, shownCount, tags, availableRoles, archetypesCount, currentActiveFolder]);
 
   useEffect(() => () => setCharactersToolbar(null), [setCharactersToolbar]);
 
   if (authLoading || dataLoading) {
     return (
-      <Box sx={{ width: '100%', position: 'relative' }}>
+      <Box sx={{ width: '100%', height: '100%', position: 'relative', ...corkBoardSx }}>
         {/* Barra de progreso discreta en la parte superior — no bloquea la pantalla */}
         <LinearProgress
           sx={{
@@ -806,10 +829,11 @@ export default function CharactersWorkspaceView({ storyId = null }) {
             height: '60vh',
             flexDirection: 'column',
             gap: 2,
-            opacity: 0.7,
           }}
         >
-          <CustomLoading message="Cargando personajes..." subtitle="" size={48} />
+          <Box sx={{ ...boardLabelSx, py: 2 }}>
+            <CustomLoading message="Cargando personajes..." subtitle="" size={48} />
+          </Box>
         </Box>
       </Box>
     );
@@ -847,7 +871,7 @@ export default function CharactersWorkspaceView({ storyId = null }) {
 
   return (
     <>
-      <Box sx={{ display: 'flex', flexGrow: 1, height: '100%', overflow: 'hidden', bgcolor: 'background.default' }}>
+      <Box sx={{ display: 'flex', flexGrow: 1, height: '100%', overflow: 'hidden' }}>
         {/* ─── CONTENIDO PRINCIPAL: GESTOR DE PERSONAJES ─── */}
         <Box
           onClick={(event) => {
@@ -857,19 +881,19 @@ export default function CharactersWorkspaceView({ storyId = null }) {
             if (event.target.closest('[data-character-card], button, a, input, textarea, [role="button"], [role="menuitem"], .MuiChip-root')) return;
             setSelectedCharacterIds([]);
           }}
-          sx={{ flexGrow: 1, height: '100%', overflowY: 'auto', p: { xs: 1, sm: 2.5 }, minWidth: 0 }}
+          sx={{ flexGrow: 1, height: '100%', overflowY: 'auto', p: { xs: 1, sm: 2.5 }, minWidth: 0, ...corkBoardSx }}
         >
           <Container maxWidth="xl" disableGutters sx={{ px: { xs: 0.5, sm: 2 } }}>
             
-            {/* Con navbar solo se muestra la carpeta activa; el título lo da la pestaña */}
-            {hasWorkspaceNavbar && currentActiveFolder && (
+            {/* La carpeta activa vive en el navbar; con la barra oculta se muestra aquí */}
+            {hasWorkspaceNavbar && !isSubbarOpen && currentActiveFolder && (
               <Box sx={{ mb: 1.5 }}>
                 <Chip
                   icon={<FolderIcon sx={{ fontSize: '13px !important', color: currentActiveFolder.color }} />}
                   label={`Carpeta: ${currentActiveFolder.name}`}
                   onDelete={() => setActiveFolderId('all')}
                   size="small"
-                  sx={{ height: 24, fontWeight: 700, fontSize: '0.72rem', bgcolor: 'background.paper', border: '1px solid', borderColor: currentActiveFolder.color || 'divider' }}
+                  sx={{ height: 24, fontWeight: 700, fontSize: '0.72rem', bgcolor: 'background.paper', border: '1px solid', borderColor: currentActiveFolder.color || 'divider', boxShadow: '0 3px 6px rgba(0,0,0,0.28)' }}
                 />
               </Box>
             )}
@@ -884,6 +908,10 @@ export default function CharactersWorkspaceView({ storyId = null }) {
                 alignItems: 'center',
                 gap: 1.2,
                 mb: 1.8,
+                p: 1.2,
+                bgcolor: 'background.paper',
+                borderRadius: '4px',
+                boxShadow: '0 3px 8px rgba(0,0,0,0.28)',
               }}
             >
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.2, minWidth: 0, flexShrink: 1 }}>
@@ -981,8 +1009,12 @@ export default function CharactersWorkspaceView({ storyId = null }) {
 
             {/* ─── Listado de Personajes ─── */}
             {processedCharacters.length === 0 ? (
-              <Box sx={{ textAlign: 'center', py: 8, bgcolor: 'background.paper', borderRadius: 3, border: 1, borderColor: 'divider' }}>
-                <PeopleOutlineIcon sx={{ fontSize: 48, color: 'text.disabled', mb: 1.5 }} />
+              <Box sx={{ ...boardLabelSx, textAlign: 'center', py: { xs: 4, sm: 6 }, mt: 3, animation: 'soft-fade-in 420ms ease-out' }}>
+                <Illustration
+                  name={charactersSearch || charactersRoleFilter !== 'all' || tagFilter !== 'all' || activeFolderId !== 'all' ? 'search' : 'characters'}
+                  width={{ xs: 190, sm: 250 }}
+                  sx={{ mb: 1.5 }}
+                />
                 <Typography variant="h6" sx={{ fontWeight: 700, color: 'text.secondary', mb: 1 }}>
                   {charactersSearch || charactersRoleFilter !== 'all' || tagFilter !== 'all' || activeFolderId !== 'all'
                     ? 'No se encontraron personajes con estos filtros'
@@ -995,20 +1027,16 @@ export default function CharactersWorkspaceView({ storyId = null }) {
                 </Typography>
                 <CustomButton
                   startIcon={<AddIcon fontSize="small" />}
-                  onClick={() => {
-                    setSelectedCharacter(null);
-                    setIsCloneCharMode(false);
-                    setCharModalOpen(true);
-                  }}
+                  onClick={openCreateCharacter}
                 >
                   Crear Personaje
                 </CustomButton>
               </Box>
             ) : groupByRole ? (
               <>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
-                  <AccountTreeOutlinedIcon sx={{ fontSize: 14, color: 'text.disabled' }} />
-                  <Typography variant="caption" sx={{ color: 'text.disabled', fontWeight: 600, fontSize: '0.72rem' }}>
+                <Box sx={{ ...boardLabelSx, mx: 0, px: 1.4, py: 0.6, display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
+                  <AccountTreeOutlinedIcon sx={{ fontSize: 14, color: 'text.secondary' }} />
+                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: '0.72rem' }}>
                     Agrupando por:
                   </Typography>
                   <Chip
@@ -1020,30 +1048,33 @@ export default function CharactersWorkspaceView({ storyId = null }) {
                   />
                 </Box>
 
-                {Object.entries(groupedCharacters).map(([groupKey, chars]) => (
-                  <Box key={groupKey} sx={{ mb: 3.5 }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.2 }}>
-                      <Typography
-                        variant="caption"
-                        sx={{
-                          fontWeight: 800,
-                          textTransform: 'uppercase',
-                          letterSpacing: '0.06em',
-                          fontSize: '0.75rem',
-                          color:
-                            activeGroupColor === 'default' || activeGroupColor === 'primary'
-                              ? 'text.secondary'
-                              : `${activeGroupColor}.main`,
-                        }}
-                      >
-                        {groupKey}
-                      </Typography>
-                      <Chip
-                        label={chars.length}
-                        size="small"
-                        sx={{ height: 18, fontSize: '0.68rem', fontWeight: 700 }}
-                      />
-                      <Divider sx={{ flexGrow: 1, ml: 1 }} />
+                {Object.entries(groupedCharacters).map(([groupKey, chars], groupIndex) => (
+                  <Box key={groupKey} sx={{ mb: 3.5, animation: `rise-in 440ms cubic-bezier(0.22, 1, 0.36, 1) ${Math.min(groupIndex, 6) * 70}ms backwards` }}>
+                    {/* Rótulo del grupo: papel clavado sobre el corcho y una línea punteada */}
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.2, mb: 1.8 }}>
+                      <Box sx={{ ...boardLabelSx, mx: 0, px: 1.4, py: 0.5, display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <Typography
+                          variant="caption"
+                          sx={{
+                            fontWeight: 800,
+                            textTransform: 'uppercase',
+                            letterSpacing: '0.06em',
+                            fontSize: '0.75rem',
+                            color:
+                              activeGroupColor === 'default' || activeGroupColor === 'primary'
+                                ? 'text.secondary'
+                                : `${activeGroupColor}.main`,
+                          }}
+                        >
+                          {groupKey}
+                        </Typography>
+                        <Chip
+                          label={chars.length}
+                          size="small"
+                          sx={{ height: 18, fontSize: '0.68rem', fontWeight: 700 }}
+                        />
+                      </Box>
+                      <Divider sx={{ flexGrow: 1, borderStyle: 'dashed', borderColor: boardLineColor }} />
                     </Box>
 
                     <Box
@@ -1065,18 +1096,14 @@ export default function CharactersWorkspaceView({ storyId = null }) {
                           selectable
                           selected={selectedCharacterIds.includes(char.id)}
                           onSelect={toggleCharacterSelection}
-                          onEdit={(c) => {
-                            setSelectedCharacter(c);
-                            setIsCloneCharMode(false);
-                            setCharModalOpen(true);
-                          }}
+                          onEdit={(c) => openCharacterEditor(c)}
                           onDelete={handleDelete}
                           onClone={handleClone}
                           onMakeLocalCopy={(c) => handleRequestCopyAsLocal([c])}
                           onRoleChange={handleRoleChange}
                           onBiographyChange={handleBiographyChange}
                           onAvatarChange={handleAvatarChange}
-                          onView={(c) => setReadCharacterId(c.id)}
+                          onView={openCharacterSheet}
                           onMoveToFolder={(c) => handleOpenMoveToFolder([c])}
                           onAssignTags={(c) => handleOpenBatchTagAssign([c])}
                         />
@@ -1091,6 +1118,7 @@ export default function CharactersWorkspaceView({ storyId = null }) {
                   display: 'grid',
                   gridTemplateColumns: gridTemplateColumns,
                   gap: viewMode === 'gallery' ? 1 : viewMode === 'compact' ? 1.2 : 1.8,
+                  animation: 'rise-in 440ms cubic-bezier(0.22, 1, 0.36, 1)',
                 }}
               >
                 {processedCharacters.map((char) => (
@@ -1105,18 +1133,14 @@ export default function CharactersWorkspaceView({ storyId = null }) {
                     selectable
                     selected={selectedCharacterIds.includes(char.id)}
                     onSelect={toggleCharacterSelection}
-                    onEdit={(c) => {
-                      setSelectedCharacter(c);
-                      setIsCloneCharMode(false);
-                      setCharModalOpen(true);
-                    }}
+                    onEdit={(c) => openCharacterEditor(c)}
                     onDelete={handleDelete}
                     onClone={handleClone}
                     onMakeLocalCopy={(c) => handleRequestCopyAsLocal([c])}
                     onRoleChange={handleRoleChange}
                     onBiographyChange={handleBiographyChange}
                     onAvatarChange={handleAvatarChange}
-                    onView={(c) => setReadCharacterId(c.id)}
+                    onView={openCharacterSheet}
                     onMoveToFolder={(c) => handleOpenMoveToFolder([c])}
                     onAssignTags={(c) => handleOpenBatchTagAssign([c])}
                   />
@@ -1128,26 +1152,6 @@ export default function CharactersWorkspaceView({ storyId = null }) {
       </Box>
 
       {/* ─── MODALS ─── */}
-      <CharacterArchetypeManagerModal
-        open={archetypeManagerOpen}
-        onClose={() => setArchetypeManagerOpen(false)}
-        customArchetypes={customArchetypes}
-        characters={characters}
-        onCreateArchetype={handleCreateArchetype}
-        onUpdateArchetype={handleUpdateArchetype}
-        onDeleteArchetype={handleDeleteArchetype}
-      />
-
-      <CharacterTagManagerModal
-        open={tagManagerOpen}
-        onClose={() => setTagManagerOpen(false)}
-        tags={tags}
-        characters={characters}
-        onCreateTag={handleCreateTag}
-        onUpdateTag={handleUpdateTag}
-        onDeleteTag={handleDeleteTag}
-      />
-
       <MoveToFolderModal
         open={moveToFolderOpen}
         onClose={() => setMoveToFolderOpen(false)}
@@ -1174,38 +1178,36 @@ export default function CharactersWorkspaceView({ storyId = null }) {
       />
 
       <CharacterModal
+        variant="panel"
+        portalTarget={ownsCharacterPanel ? characterSlot : null}
+        wide={isDetailExpanded}
+        onDirtyChange={ownsCharacterPanel ? setCharacterPanelDirty : undefined}
         open={charModalOpen}
-        onClose={() => setCharModalOpen(false)}
+        onClose={closeCharacterTask}
         character={selectedCharacter}
         isCloneMode={isCloneCharMode}
         availableTags={tags}
         availableFolders={folders}
         customArchetypes={customArchetypes}
-        defaultFolderId={activeFolderId !== 'all' ? activeFolderId : defaultFolder?.id}
-        onOpenTagManager={() => {
-          // El modal de personaje se mantiene abierto debajo para no perder lo ya escrito
-          setTagManagerOpen(true);
-        }}
-        onOpenArchetypeManager={() => {
-          setArchetypeManagerOpen(true);
-        }}
+        defaultFolderId={editorFolderId}
+        // La ficha queda apartada en el panel (sin perder lo escrito) y vuelve al pulsar «Listo»
+        onOpenTagManager={() => openCatalog('tags')}
+        onOpenArchetypeManager={() => openCatalog('archetypes')}
         onSave={handleSaveCharacter}
         onClone={handleCloneCharacter}
       />
 
       <CharacterReadModal
+        variant="panel"
+        portalTarget={ownsCharacterPanel ? characterSlot : null}
+        wide={isDetailExpanded}
         open={Boolean(readCharacterId)}
-        onClose={() => setReadCharacterId(null)}
+        onClose={closeCharacterTask}
         character={characters.find((c) => c.id === readCharacterId) || null}
         availableTags={tags}
         availableFolders={folders}
         customArchetypes={customArchetypes}
-        onEdit={(c) => {
-          setReadCharacterId(null);
-          setSelectedCharacter(c);
-          setIsCloneCharMode(false);
-          setCharModalOpen(true);
-        }}
+        onEdit={(c) => openCharacterEditor(c)}
       />
 
       <CharacterExportModal
@@ -1261,7 +1263,7 @@ export default function CharactersWorkspaceView({ storyId = null }) {
             >
               <Avatar
                 src={pendingDeleteChar.avatar_url}
-                sx={{ width: 44, height: 44, bgcolor: 'primary.main', fontSize: '1rem', fontWeight: 700 }}
+                sx={{ width: 44, height: 44, bgcolor: pendingDeleteChar.color_tag || 'primary.main', fontSize: '1rem', fontWeight: 700, ...characterAvatarSx(pendingDeleteChar.color_tag) }}
               >
                 {pendingDeleteChar.name?.charAt(0) || 'P'}
               </Avatar>

@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
+import { savePreference, onPreferencesSynced } from '../utils/preferences';
+import { APP_FONT_VAR } from '../constants/fonts';
 
 const STORAGE_KEY = 'lorebook_writing_prefs';
 
@@ -11,6 +13,7 @@ export const WRITING_THEMES = {
 };
 
 export const WRITING_FONTS = {
+  app: { label: 'La de la app', family: APP_FONT_VAR },
   serif: { label: 'Con serifa', family: 'Merriweather, Georgia, "Times New Roman", serif' },
   sans: { label: 'Sin serifa', family: 'Inter, "Segoe UI", Roboto, Arial, sans-serif' },
 };
@@ -19,7 +22,7 @@ export const WRITING_WIDTHS = { sm: 'Estrecho', md: 'Medio', lg: 'Ancho' };
 
 export const DEFAULT_WRITING_PREFS = {
   theme: 'normal',
-  font: 'serif',
+  font: 'app',
   size: 18, // px
   lineHeight: 1.85,
   width: 'md',
@@ -37,21 +40,25 @@ const sanitize = (raw) => {
   return prefs;
 };
 
-/** Preferencias de escritura (tema, fuente, tamaño…) que se recuerdan en este navegador. */
+/** Preferencias de escritura (tema, fuente, tamaño…) que se recuerdan en el navegador y en la cuenta. */
 export function useWritingPrefs() {
   const [prefs, setPrefs] = useState(DEFAULT_WRITING_PREFS);
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) setPrefs(sanitize(JSON.parse(saved)));
-    } catch (e) { /* almacenamiento no disponible */ }
+    const readSavedPrefs = () => {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) setPrefs(sanitize(JSON.parse(saved)));
+      } catch (e) { /* almacenamiento no disponible */ }
+    };
+    readSavedPrefs();
+    return onPreferencesSynced(readSavedPrefs);
   }, []);
 
   const updatePrefs = useCallback((patch) => {
     setPrefs((current) => {
       const next = sanitize({ ...current, ...patch });
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch (e) { /* ignorar */ }
+      savePreference(STORAGE_KEY, JSON.stringify(next));
       return next;
     });
   }, []);

@@ -7,7 +7,7 @@ body {
   overflow: hidden;
   overscroll-behavior-y: auto;
   -webkit-overflow-scrolling: touch;
-  font-family: var(--font-outfit, 'Outfit'), var(--font-inter, 'Inter'), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--app-font, var(--font-outfit, 'Outfit')), var(--font-inter, 'Inter'), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -21,16 +21,6 @@ body {
 
 * {
   box-sizing: border-box;
-}
-
-/* React Flow custom matte overrides */
-.react-flow__handle {
-  border: 2px solid #ffffff !important;
-  transition: transform 0.15s ease;
-}
-
-.react-flow__handle:hover {
-  transform: scale(1.3);
 }
 
 /* EventNode owns the selected state styling. Prevent React Flow from adding a blue wrapper. */
@@ -107,6 +97,68 @@ body {
   cursor: grabbing !important;
 }
 
+/* Transiciones del panel de detalles: entrar a una ficha, volver a la lista y cambiar de pestaña */
+@keyframes detail-panel-in {
+  from { opacity: 0; transform: translateX(32px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes detail-panel-back {
+  from { opacity: 0; transform: translateX(-24px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes detail-fade-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Carga de una historia y cambio de vistas. Sin "forwards": al terminar no queda ningún transform aplicado */
+@keyframes soft-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes view-from-right {
+  from { opacity: 0; transform: translateX(28px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes view-from-left {
+  from { opacity: 0; transform: translateX(-28px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes drop-in {
+  from { opacity: 0; transform: translateY(-12px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Movimiento de las ilustraciones */
+@keyframes illo-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+@keyframes illo-sway {
+  0%, 100% { transform: rotate(-2.5deg); }
+  50% { transform: rotate(2.5deg); }
+}
+
+@keyframes illo-dash {
+  to { stroke-dashoffset: -28; }
+}
+
+@keyframes illo-pulse {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+
 /* Accesibilidad: foco visible para navegación por teclado */
 :focus-visible {
   outline: 2px solid currentColor;
@@ -119,9 +171,15 @@ body {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  /* La hoja que gira usa animación SVG, que la regla anterior no detiene */
+  .illo-page {
+    display: none;
   }
 }
 

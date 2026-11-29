@@ -7,30 +7,47 @@ import SidebarLore from './SidebarLore';
 import SidebarDetail from './sidebar-detail/SidebarDetail';
 import PullToRefresh from '../common/PullToRefresh';
 import { useStory } from '../../context/StoryContext';
-import { useWorkspaceData } from '../../context/WorkspaceContext';
+import { useWorkspaceData, useWorkspaceActions } from '../../context/WorkspaceContext';
 import { StorySelectorProvider } from '../../context/StorySelectorContext';
 import { useCharacterActions } from '../../hooks/useCharacterActions';
 import { useGlobalActions } from '../../context/GlobalActionsContext';
 import { useCharacterDrawer } from '../../context/CharacterDrawerContext';
 import { useQuickNotes } from '../../context/QuickNotesContext';
 import { useWorkspaceView, WORKSPACE_VIEW_KEYS } from '../../context/WorkspaceViewContext';
+import { useSidebarDetail } from '../../context/SidebarDetailContext';
+import { useNotify, useConfirm } from '../../context/FeedbackContext';
 
 // Modales pesados: se descargan solo la primera vez que se abren
 const StoryModal = dynamic(() => import('../stories/StoryModal'), { ssr: false });
 const CharacterModal = dynamic(() => import('../characters/CharacterModal'), { ssr: false });
+const EventPanelHost = dynamic(() => import('../canvas/EventPanelHost'), { ssr: false });
 
 export default function MainLayout({ children }) {
   const router = useRouter();
   const { setActiveView } = useWorkspaceView();
   const { stories, activeStory, activeStoryId, changeActiveStory, createStory, updateStory, deleteStory } = useStory();
-  const { characters, relationships, characterFolders, characterTags, customArchetypes } = useWorkspaceData();
-  const { charModalOpen, openCreateChar, closeCreateChar } = useGlobalActions();
+  const { characters, relationships, characterFolders, characterTags, customArchetypes, allEvents } = useWorkspaceData();
+  const { saveEvent, deleteEvent } = useWorkspaceActions();
+  const { charModalOpen, charModalRequest, openCreateChar, closeCreateChar, requestEventPanel } = useGlobalActions();
+  const {
+    isExpanded: isDetailExpanded,
+    characterPanelKey,
+    characterSlot,
+    setCharacterPanelDirty,
+    requestCharacterPanel,
+    releaseCharacterPanel,
+  } = useSidebarDetail();
+  const notify = useNotify();
+  const confirm = useConfirm();
+  // Ficha abierta desde los accesos globales: { character, isClone }
+  const [globalEditor, setGlobalEditor] = useState(null);
+  const ownsCharacterPanel = Boolean(characterPanelKey?.startsWith('global:'));
   const { isOpen: isNotesOpen, setIsOpen: setNotesOpen } = useQuickNotes();
   const {
     open: charDrawerOpen,
     focusedCharacterId,
-    selectedCharacter,
-    isCloneMode,
+    selectedCharacter: requestedCharacter,
+    isCloneMode: requestedCloneMode,
     openDrawer: openCharacterDrawer,
     closeDrawer: closeCharacterDrawer,
     prepareCreateChar,
@@ -62,12 +79,54 @@ export default function MainLayout({ children }) {
 
   const handleOpenStorySelector = useCallback(() => setStoryModalOpen(true), []);
   const handleCloseStorySelector = useCallback(() => setStoryModalOpen(false), []);
+  // Preferencias → «Ver la guía»: abre el selector de historias con la guía a la vista
+  const [storyGuideRequest, setStoryGuideRequest] = useState(0);
+  const handleShowStoryGuide = useCallback(() => {
+    setStoryGuideRequest((count) => count + 1);
+    setStoryModalOpen(true);
+  }, []);
 
   // ─── Character CRUD handlers (compartidos por todas las páginas) ─────────────
   const handleCloseCharacterModal = useCallback(() => {
+    setGlobalEditor(null);
     clearCharSelection();
     closeCreateChar();
-  }, [clearCharSelection, closeCreateChar]);
+    releaseCharacterPanel('global');
+  }, [clearCharSelection, closeCreateChar, releaseCharacterPanel]);
+
+  // La ficha se edita en el panel de detalles: cada solicitud nueva pide el panel
+  useEffect(() => {
+    if (!charModalRequest) return;
+    const character = requestedCharacter;
+    const isClone = requestedCloneMode;
+    const mode = isClone ? 'clone' : character ? 'edit' : 'create';
+    requestCharacterPanel(`global:${mode}:${character?.id || 'new'}`).then((result) => {
+      if (result === 'open') setGlobalEditor({ character, isClone });
+      // Si se siguió con la ficha de otra sección, esta solicitud se descarta
+      else if (!result && !globalEditor) closeCreateChar();
+    });
+    // Solo debe reaccionar a una solicitud nueva; si no, reabriría el panel después de cerrarlo
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [charModalRequest]);
+
+  // Otra sección tomó el panel: la ficha global se cierra
+  useEffect(() => {
+    if (globalEditor && characterPanelKey && !ownsCharacterPanel) handleCloseCharacterModal();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [characterPanelKey]);
+
+  // El panel no bloquea la app: si cambia la historia, la ficha abierta se cierra para no guardarla en otra
+  const editorStoryRef = useRef(null);
+  useEffect(() => {
+    if (!globalEditor) {
+      editorStoryRef.current = null;
+    } else if (editorStoryRef.current === null) {
+      editorStoryRef.current = activeStoryId;
+    } else if (editorStoryRef.current !== activeStoryId) {
+      handleCloseCharacterModal();
+      notify.warning('Se cerró la ficha del personaje porque cambiaste de historia.');
+    }
+  }, [globalEditor, activeStoryId, handleCloseCharacterModal, notify]);
 
   const {
     handleSave: handleSaveCharacter,
@@ -78,7 +137,11 @@ export default function MainLayout({ children }) {
     handleCreateRelationship,
     handleDeleteRelationship,
     handleRoleChange,
-  } = useCharacterActions({ selectedCharacter, isCloneMode, onSaved: handleCloseCharacterModal });
+  } = useCharacterActions({
+    selectedCharacter: globalEditor?.character || null,
+    isCloneMode: Boolean(globalEditor?.isClone),
+    onSaved: handleCloseCharacterModal,
+  });
 
   const handleOpenCreateCharacter = useCallback(() => {
     prepareCreateChar();
@@ -94,6 +157,45 @@ export default function MainLayout({ children }) {
     prepareCloneChar(char);
     openCreateChar();
   }, [prepareCloneChar, openCreateChar]);
+
+  // "Eliminar" en el árbol lateral: pide confirmación antes de borrar
+  const handleDeleteCharacterFromTree = useCallback(async (charId) => {
+    const character = characters.find((c) => c.id === charId);
+    const accepted = await confirm({
+      title: 'Eliminar personaje',
+      description: `Se eliminará de forma permanente a ${character?.name || 'este personaje'} junto con sus relaciones. Esta acción no se puede deshacer.`,
+      confirmText: 'Eliminar',
+      tone: 'danger',
+    });
+    if (!accepted) return;
+    if (globalEditor?.character?.id === charId) handleCloseCharacterModal();
+    const result = await handleDeleteCharacter(charId);
+    if (result?.error) notify.error('No se pudo eliminar el personaje.');
+  }, [characters, confirm, globalEditor, handleCloseCharacterModal, handleDeleteCharacter, notify]);
+
+  // Lápiz del árbol de tramas: cambia solo el nombre, sin salir del árbol
+  const handleRenameEventFromTree = useCallback((eventId, title) => {
+    saveEvent({ storyId: activeStoryId, eventData: { title }, selectedEventId: eventId });
+  }, [saveEvent, activeStoryId]);
+
+  // Clic en un evento del árbol: se muestra su ficha en el panel, sin cambiar de vista
+  const handleViewEventFromTree = useCallback((event) => {
+    requestEventPanel({ type: 'view', event });
+  }, [requestEventPanel]);
+
+  // Papelera del árbol de tramas: misma confirmación que en la carta
+  const handleDeleteEventFromTree = useCallback(async (eventId) => {
+    const target = allEvents.find((e) => e.id === eventId);
+    const accepted = await confirm({
+      title: 'Eliminar evento',
+      description: `Se eliminará de forma permanente ${target?.title ? `«${target.title}»` : 'este evento'} junto con sus conexiones. Esta acción no se puede deshacer.`,
+      confirmText: 'Eliminar',
+      tone: 'danger',
+    });
+    if (!accepted) return;
+    requestEventPanel({ type: 'deleted', eventId }); // cierra el panel si mostraba ese evento
+    deleteEvent({ storyId: activeStoryId, eventId });
+  }, [allEvents, confirm, requestEventPanel, deleteEvent, activeStoryId]);
 
   const handleUpdateStoryCover = useCallback(
     (storyId, coverUrl) => updateStory(storyId, { cover_url: coverUrl }),
@@ -121,7 +223,7 @@ export default function MainLayout({ children }) {
     <StorySelectorProvider value={handleOpenStorySelector}>
       <PullToRefresh>
         <Box sx={{ display: 'flex', flexDirection: 'column', height: '100dvh', overflow: 'hidden' }}>
-          <Navbar activeStory={activeStory} onOpenStorySelector={handleOpenStorySelector} />
+          <Navbar activeStory={activeStory} onOpenStorySelector={handleOpenStorySelector} onShowStoryGuide={handleShowStoryGuide} />
 
           <Box sx={{ flexGrow: 1, display: 'flex', overflow: 'hidden', position: 'relative' }}>
             {/* ─── Persistent Primary Left Sidebar (El Padre) ──────────────────── */}
@@ -130,6 +232,10 @@ export default function MainLayout({ children }) {
               characters={characters}
               characterFolders={characterFolders}
               onOpenCharactersDrawer={openCharacterDrawer}
+              onDeleteCharacter={handleDeleteCharacterFromTree}
+              onOpenEditEvent={handleViewEventFromTree}
+              onRenameEvent={handleRenameEventFromTree}
+              onDeleteEvent={handleDeleteEventFromTree}
               onOpenStorySelector={handleOpenStorySelector}
               onUpdateStoryCover={handleUpdateStoryCover}
             />
@@ -157,13 +263,17 @@ export default function MainLayout({ children }) {
             </Box>
           </Box>
 
-          {/* ─── Persistent CharacterModal ───────────────────────────────────── */}
+          {/* ─── Ficha de personaje: se muestra dentro del panel de detalles ──── */}
           {charModalMounted && (
             <CharacterModal
-              open={charModalOpen}
+              variant="panel"
+              portalTarget={ownsCharacterPanel ? characterSlot : null}
+              wide={isDetailExpanded}
+              onDirtyChange={ownsCharacterPanel ? setCharacterPanelDirty : undefined}
+              open={Boolean(globalEditor)}
               onClose={handleCloseCharacterModal}
-              character={selectedCharacter}
-              isCloneMode={isCloneMode}
+              character={globalEditor?.character || null}
+              isCloneMode={Boolean(globalEditor?.isClone)}
               availableTags={characterTags}
               availableFolders={characterFolders}
               customArchetypes={customArchetypes}
@@ -172,9 +282,13 @@ export default function MainLayout({ children }) {
             />
           )}
 
+          {/* ─── Eventos: ficha, edición, historial y respaldo en el panel ──── */}
+          <EventPanelHost />
+
           {storyModalMounted && (
             <StoryModal
               open={storyModalOpen}
+              guideRequest={storyGuideRequest}
               onClose={handleCloseStorySelector}
               stories={stories}
               activeStoryId={activeStoryId}

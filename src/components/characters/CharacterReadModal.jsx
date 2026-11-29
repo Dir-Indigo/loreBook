@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { Box, Typography, Avatar, Chip, Divider } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import PersonIcon from '@mui/icons-material/Person';
@@ -7,8 +8,10 @@ import StarIcon from '@mui/icons-material/Star';
 import PublicOutlinedIcon from '@mui/icons-material/PublicOutlined';
 import BookmarkBorderIcon from '@mui/icons-material/BookmarkBorder';
 import FolderOutlinedIcon from '@mui/icons-material/FolderOutlined';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import CustomModal from '../common/CustomModal';
 import CustomButton from '../common/CustomButton';
+import IconAction from '../common/IconAction';
 
 const EMPTY_ARRAY = [];
 
@@ -33,6 +36,7 @@ function ReadSection({ title, text }) {
 /**
  * CharacterReadModal — Vista de solo lectura de la ficha de un personaje.
  * El botón "Editar" delega en onEdit (que abre el CharacterModal de edición existente).
+ * `variant="modal"` la muestra en un diálogo; `variant="panel"` la monta en `portalTarget` (panel de detalles).
  */
 export default function CharacterReadModal({
   open,
@@ -42,8 +46,13 @@ export default function CharacterReadModal({
   availableFolders = EMPTY_ARRAY,
   customArchetypes = EMPTY_ARRAY,
   onEdit,
+  variant = 'modal',
+  portalTarget = null,
+  wide = false,
 }) {
   if (!character) return null;
+  const isPanel = variant === 'panel';
+  const narrow = isPanel && !wide;
 
   const attr = character.attributes || {};
   const color = character.color_tag || null;
@@ -63,27 +72,20 @@ export default function CharacterReadModal({
     (v) => v && String(v).trim()
   );
 
-  return (
-    <CustomModal
-      open={open}
-      onClose={onClose}
-      title="Ficha de Personaje"
-      subtitle="Modo lectura"
-      icon={PersonIcon}
-      maxWidth="md"
-      actions={
-        <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end', width: '100%' }}>
-          <CustomButton variant="outlined" onClick={onClose}>
-            Cerrar
-          </CustomButton>
-          {onEdit && (
-            <CustomButton startIcon={<EditOutlinedIcon />} onClick={() => onEdit(character)}>
-              Editar
-            </CustomButton>
-          )}
-        </Box>
-      }
-    >
+  const actions = (
+    <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end', width: '100%' }}>
+      <CustomButton variant="outlined" onClick={onClose}>
+        Cerrar
+      </CustomButton>
+      {onEdit && (
+        <CustomButton startIcon={<EditOutlinedIcon />} onClick={() => onEdit(character)}>
+          Editar
+        </CustomButton>
+      )}
+    </Box>
+  );
+
+  const content = (
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
         {/* Cabecera: foto + nombre + rol */}
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2.5, flexWrap: { xs: 'wrap', sm: 'nowrap' } }}>
@@ -92,8 +94,8 @@ export default function CharacterReadModal({
             alt={character.name}
             variant="rounded"
             sx={{
-              width: { xs: 96, sm: 128 },
-              height: { xs: 96, sm: 128 },
+              width: narrow ? 88 : { xs: 96, sm: 128 },
+              height: narrow ? 88 : { xs: 96, sm: 128 },
               borderRadius: 3,
               bgcolor: color || 'primary.main',
               color: '#ffffff',
@@ -168,6 +170,44 @@ export default function CharacterReadModal({
           </Typography>
         )}
       </Box>
+  );
+
+  if (isPanel) {
+    if (!open || !portalTarget) return null;
+    return createPortal(
+      // La clave cambia con el personaje: así se repite la animación al pasar de una ficha a otra
+      <Box key={character.id} sx={{ display: 'flex', flexDirection: 'column', flexGrow: 1, minHeight: 0, animation: 'detail-panel-in 260ms cubic-bezier(0.2, 0, 0, 1)' }}>
+        <Box className="detail-panel-bar" sx={{ display: 'flex', alignItems: 'center', gap: 1.2, px: 1.5, py: 1.2, borderBottom: 1, borderColor: 'divider', flexShrink: 0 }}>
+          <IconAction label="Volver" size="small" onClick={onClose} sx={{ border: 1, borderColor: 'divider', borderRadius: 1.5, bgcolor: 'background.paper' }}>
+            <ArrowBackIcon fontSize="small" />
+          </IconAction>
+          <Box sx={{ minWidth: 0 }}>
+            <Typography component="h2" sx={{ m: 0, fontWeight: 800, fontSize: '0.95rem', lineHeight: 1.3 }}>
+              Ficha de Personaje
+            </Typography>
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.3 }}>
+              Modo lectura
+            </Typography>
+          </Box>
+        </Box>
+        <Box sx={{ flexGrow: 1, minHeight: 0, overflowY: 'auto', p: 2 }}>{content}</Box>
+        <Box className="detail-panel-bar" sx={{ px: 2, py: 1.5, borderTop: 1, borderColor: 'divider', flexShrink: 0 }}>{actions}</Box>
+      </Box>,
+      portalTarget
+    );
+  }
+
+  return (
+    <CustomModal
+      open={open}
+      onClose={onClose}
+      title="Ficha de Personaje"
+      subtitle="Modo lectura"
+      icon={PersonIcon}
+      maxWidth="md"
+      actions={actions}
+    >
+      {content}
     </CustomModal>
   );
 }

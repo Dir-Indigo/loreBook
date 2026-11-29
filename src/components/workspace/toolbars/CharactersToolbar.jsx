@@ -1,17 +1,18 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Box,
   Button,
-  ButtonGroup,
   Chip,
-  Divider,
   FormControl,
   IconButton,
   InputAdornment,
+  Menu,
   MenuItem,
+  Popover,
   Select,
   TextField,
   Tooltip,
+  Typography,
 } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
 import ClearIcon from '@mui/icons-material/Clear';
@@ -27,6 +28,9 @@ import ViewAgendaIcon from '@mui/icons-material/ViewAgenda';
 import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined';
 import PaletteOutlinedIcon from '@mui/icons-material/PaletteOutlined';
 import AccountTreeOutlinedIcon from '@mui/icons-material/AccountTreeOutlined';
+import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
+import FolderIcon from '@mui/icons-material/Folder';
+import TuneIcon from '@mui/icons-material/Tune';
 
 import { useWorkspaceView } from '../../../context/WorkspaceViewContext';
 import { DEFAULT_ENTITY_COLOR } from '../../../constants/constants';
@@ -47,12 +51,13 @@ const VIEW_MODES = [
 
 const selectSx = {
   borderRadius: 1.8,
-  fontSize: '0.75rem',
+  fontSize: '0.8rem',
   fontWeight: 600,
-  height: 28,
-  bgcolor: 'background.paper',
+  height: 36,
   '& .MuiSelect-select': { py: 0 },
 };
+
+const filterLabelSx = { display: 'block', mb: 0.75, fontSize: '0.75rem', fontWeight: 600, color: 'text.secondary' };
 
 const toggleSx = (active) => ({
   border: 1,
@@ -61,15 +66,15 @@ const toggleSx = (active) => ({
   color: active ? 'primary.main' : 'text.secondary',
   borderRadius: 1.8,
   p: 0.5,
-  height: 28,
-  width: 28,
+  height: 34,
+  width: 34,
 });
 
-const manageBtnSx = {
-  height: 28,
+const toolbarBtnSx = {
+  height: 34,
   py: 0,
-  px: 1.1,
-  fontSize: '0.72rem',
+  px: 1.4,
+  fontSize: '0.8rem',
   fontWeight: 700,
   textTransform: 'none',
   borderRadius: 1.8,
@@ -77,6 +82,18 @@ const manageBtnSx = {
   bgcolor: 'background.paper',
   color: 'text.primary',
   whiteSpace: 'nowrap',
+};
+
+const segmentedSx = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: 0.25,
+  p: '3px',
+  height: 34,
+  bgcolor: 'background.paper',
+  borderRadius: 1.8,
+  border: 1,
+  borderColor: 'divider',
 };
 
 /**
@@ -105,6 +122,7 @@ export default function CharactersToolbar() {
     charactersColorCards,
     setCharactersColorCards,
     charactersToolbar,
+    hasWorkspaceNavbar,
   } = useWorkspaceView();
 
   const {
@@ -112,14 +130,27 @@ export default function CharactersToolbar() {
     tags = [],
     roles = [],
     archetypesCount = 0,
+    activeFolder = null,
+    onClearFolder,
     onOpenArchetypes,
     onOpenTags,
     onOpenExport,
   } = charactersToolbar || {};
 
+  const [filtersAnchor, setFiltersAnchor] = useState(null);
+  const [manageAnchor, setManageAnchor] = useState(null);
+
+  // El orden no cuenta: no oculta personajes
+  const activeFilters = (charactersTag !== 'all' ? 1 : 0) + (charactersRoleFilter !== 'all' ? 1 : 0);
+
+  const runManageAction = (action) => {
+    setManageAnchor(null);
+    action?.();
+  };
+
   return (
     <>
-      {/* ── Izquierda: búsqueda y filtros ── */}
+      {/* ── Izquierda: búsqueda, ámbito, filtros y carpeta activa ── */}
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
         <TextField
           size="small"
@@ -141,38 +172,30 @@ export default function CharactersToolbar() {
             ) : null,
           }}
           sx={{
-            width: { xs: 160, sm: 230 },
-            '& .MuiInputBase-root': { height: 28, fontSize: '0.78rem', bgcolor: 'background.paper', borderRadius: 1.8 },
+            width: { xs: 160, sm: 220 },
+            '& .MuiInputBase-root': { height: 34, fontSize: '0.82rem', bgcolor: 'background.paper', borderRadius: 1.8 },
           }}
         />
 
         {/* Ámbito: Locales / Globales / Todos (con conteo) */}
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            bgcolor: 'background.paper',
-            p: '2px',
-            borderRadius: 1.8,
-            border: 1,
-            borderColor: 'divider',
-          }}
-        >
+        <Box sx={segmentedSx}>
           {SCOPES.map((s) => {
             const active = charactersScope === s.value;
             return (
               <Button
                 key={s.value}
                 size="small"
+                aria-pressed={active}
                 onClick={() => setCharactersScope(s.value)}
                 sx={{
-                  py: 0.1,
-                  px: 1,
-                  fontSize: '0.7rem',
-                  fontWeight: active ? 800 : 500,
+                  py: 0,
+                  px: 1.2,
+                  height: '100%',
+                  fontSize: '0.76rem',
+                  fontWeight: active ? 700 : 600,
                   textTransform: 'none',
                   minWidth: 0,
-                  borderRadius: 1.4,
+                  borderRadius: 1.2,
                   bgcolor: active ? 'primary.main' : 'transparent',
                   color: active ? 'primary.contrastText' : 'text.secondary',
                   '&:hover': { bgcolor: active ? 'primary.dark' : 'action.hover' },
@@ -184,81 +207,150 @@ export default function CharactersToolbar() {
           })}
         </Box>
 
-        {/* Etiqueta */}
-        <FormControl size="small" sx={{ minWidth: 150 }}>
-          <Select
-            value={charactersTag}
-            onChange={(e) => setCharactersTag(e.target.value)}
-            startAdornment={<LocalOfferOutlinedIcon sx={{ fontSize: 16, mr: 0.5, color: 'text.secondary' }} />}
-            sx={selectSx}
-          >
-            <MenuItem value="all">Todas las etiquetas</MenuItem>
-            {tags.map((tag) => (
-              <MenuItem key={tag.id} value={tag.id}>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8 }}>
-                  <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: tag.color || DEFAULT_ENTITY_COLOR }} />
-                  {tag.name}
-                </Box>
-              </MenuItem>
-            ))}
-          </Select>
-        </FormControl>
+        <Button
+          variant="outlined"
+          color="inherit"
+          startIcon={<FilterListIcon sx={{ fontSize: 18 }} />}
+          onClick={(e) => setFiltersAnchor(e.currentTarget)}
+          aria-haspopup="dialog"
+          aria-expanded={Boolean(filtersAnchor)}
+          sx={toolbarBtnSx}
+        >
+          Filtros
+          {activeFilters > 0 && (
+            <Box
+              component="span"
+              sx={{ ml: 0.8, minWidth: 20, borderRadius: '10px', fontSize: '0.72rem', lineHeight: '20px', bgcolor: 'primary.main', color: 'primary.contrastText' }}
+            >
+              {activeFilters}
+            </Box>
+          )}
+        </Button>
 
-        {/* Rol / arquetipo */}
-        <FormControl size="small" sx={{ minWidth: 140 }}>
-          <Select
-            value={charactersRoleFilter}
-            onChange={(e) => setCharactersRoleFilter(e.target.value)}
-            startAdornment={<FilterListIcon sx={{ fontSize: 16, mr: 0.5, color: 'text.secondary' }} />}
-            sx={selectSx}
-          >
-            <MenuItem value="all">Todos los roles</MenuItem>
-            {roles.map((role) => (
-              <MenuItem key={role} value={role}>
-                {role}
-              </MenuItem>
-            ))}
-            <MenuItem value="Sin rol">Sin rol</MenuItem>
-          </Select>
-        </FormControl>
+        <Popover
+          anchorEl={filtersAnchor}
+          open={Boolean(filtersAnchor)}
+          onClose={() => setFiltersAnchor(null)}
+          anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+          transformOrigin={{ vertical: 'top', horizontal: 'left' }}
+          PaperProps={{
+            role: 'dialog',
+            'aria-label': 'Filtros de personajes',
+            sx: { mt: 0.8, p: 2, width: 300, maxWidth: 'calc(100vw - 32px)', borderRadius: 2.5, display: 'flex', flexDirection: 'column', gap: 1.8 },
+          }}
+        >
+          {/* Etiqueta */}
+          <Box>
+            <Typography variant="caption" sx={filterLabelSx}>Etiqueta</Typography>
+            <FormControl size="small" fullWidth>
+              <Select
+                value={charactersTag}
+                onChange={(e) => setCharactersTag(e.target.value)}
+                SelectDisplayProps={{ 'aria-label': 'Filtrar por etiqueta' }}
+                startAdornment={<LocalOfferOutlinedIcon sx={{ fontSize: 16, mr: 0.5, color: 'text.secondary' }} />}
+                sx={selectSx}
+              >
+                <MenuItem value="all">Todas las etiquetas</MenuItem>
+                {tags.map((tag) => (
+                  <MenuItem key={tag.id} value={tag.id}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8 }}>
+                      <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: tag.color || DEFAULT_ENTITY_COLOR }} />
+                      {tag.name}
+                    </Box>
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+          </Box>
 
-        {/* Orden */}
-        <FormControl size="small" sx={{ minWidth: 160 }}>
-          <Select
-            value={charactersSort}
-            onChange={(e) => setCharactersSort(e.target.value)}
-            startAdornment={<SortByAlphaIcon sx={{ fontSize: 16, mr: 0.5, color: 'text.secondary' }} />}
-            sx={selectSx}
-          >
-            <MenuItem value="name-asc">Nombre A-Z</MenuItem>
-            <MenuItem value="name-desc">Nombre Z-A</MenuItem>
-            <MenuItem value="recent">Más recientes</MenuItem>
-            <MenuItem value="has-image">Con imagen primero</MenuItem>
-            <MenuItem value="special">Especiales primero</MenuItem>
-            <MenuItem value="vital">Estado Vital</MenuItem>
-            <MenuItem value="life-stage">Etapa de Vida</MenuItem>
-            <MenuItem value="alignment">Alineamiento</MenuItem>
-            <MenuItem value="gender">Género</MenuItem>
-          </Select>
-        </FormControl>
+          {/* Rol / arquetipo */}
+          <Box>
+            <Typography variant="caption" sx={filterLabelSx}>Rol</Typography>
+            <FormControl size="small" fullWidth>
+              <Select
+                value={charactersRoleFilter}
+                onChange={(e) => setCharactersRoleFilter(e.target.value)}
+                SelectDisplayProps={{ 'aria-label': 'Filtrar por rol' }}
+                startAdornment={<FilterListIcon sx={{ fontSize: 16, mr: 0.5, color: 'text.secondary' }} />}
+                sx={selectSx}
+              >
+                <MenuItem value="all">Todos los roles</MenuItem>
+                {roles.map((role) => (
+                  <MenuItem key={role} value={role}>
+                    {role}
+                  </MenuItem>
+                ))}
+                <MenuItem value="Sin rol">Sin rol</MenuItem>
+              </Select>
+            </FormControl>
+          </Box>
+
+          {/* Orden */}
+          <Box>
+            <Typography variant="caption" sx={filterLabelSx}>Orden</Typography>
+            <FormControl size="small" fullWidth>
+              <Select
+                value={charactersSort}
+                onChange={(e) => setCharactersSort(e.target.value)}
+                SelectDisplayProps={{ 'aria-label': 'Ordenar personajes' }}
+                startAdornment={<SortByAlphaIcon sx={{ fontSize: 16, mr: 0.5, color: 'text.secondary' }} />}
+                sx={selectSx}
+              >
+                <MenuItem value="name-asc">Nombre A-Z</MenuItem>
+                <MenuItem value="name-desc">Nombre Z-A</MenuItem>
+                <MenuItem value="recent">Más recientes</MenuItem>
+                <MenuItem value="has-image">Con imagen primero</MenuItem>
+                <MenuItem value="special">Especiales primero</MenuItem>
+                <MenuItem value="vital">Estado Vital</MenuItem>
+                <MenuItem value="life-stage">Etapa de Vida</MenuItem>
+                <MenuItem value="alignment">Alineamiento</MenuItem>
+                <MenuItem value="gender">Género</MenuItem>
+              </Select>
+            </FormControl>
+          </Box>
+        </Popover>
+
+        {/* Carpeta activa: en páginas sueltas ya la muestra el encabezado de la vista */}
+        {hasWorkspaceNavbar && activeFolder && (
+          <Chip
+            icon={<FolderIcon sx={{ fontSize: '14px !important', color: `${activeFolder.color} !important` }} />}
+            label={`Carpeta: ${activeFolder.name}`}
+            onDelete={onClearFolder}
+            sx={{ height: 34, fontWeight: 700, fontSize: '0.78rem', borderRadius: 1.8, bgcolor: 'background.paper', border: '1px solid', borderColor: activeFolder.color || 'divider' }}
+          />
+        )}
       </Box>
 
-      {/* ── Fila 2: vista, gestión y total ── */}
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap', width: '100%' }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-        <ButtonGroup size="small" variant="outlined" sx={{ flexShrink: 0 }}>
-          {VIEW_MODES.map(({ value, label, Icon }) => (
-            <Tooltip key={value} title={label}>
-              <Button
-                variant={charactersViewMode === value ? 'contained' : 'outlined'}
-                onClick={() => setCharactersViewMode(value)}
-                sx={{ p: 0.4, minWidth: 30, height: 28 }}
-              >
-                <Icon sx={{ fontSize: 17 }} />
-              </Button>
-            </Tooltip>
-          ))}
-        </ButtonGroup>
+      {/* ── Derecha: total, vista y gestión ── */}
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, ml: 'auto', flexWrap: 'wrap' }}>
+        <Typography variant="caption" sx={{ fontSize: '0.8rem', color: 'text.secondary', whiteSpace: 'nowrap' }}>
+          {counts.shown} mostrados
+        </Typography>
+
+        <Box role="group" aria-label="Modo de vista" sx={segmentedSx}>
+          {VIEW_MODES.map(({ value, label, Icon }) => {
+            const active = charactersViewMode === value;
+            return (
+              <Tooltip key={value} title={label}>
+                <IconButton
+                  size="small"
+                  aria-pressed={active}
+                  onClick={() => setCharactersViewMode(value)}
+                  sx={{
+                    width: 30,
+                    height: '100%',
+                    borderRadius: 1.2,
+                    bgcolor: active ? 'primary.main' : 'transparent',
+                    color: active ? 'primary.contrastText' : 'text.secondary',
+                    '&:hover': { bgcolor: active ? 'primary.dark' : 'action.hover' },
+                  }}
+                >
+                  <Icon sx={{ fontSize: 17 }} />
+                </IconButton>
+              </Tooltip>
+            );
+          })}
+        </Box>
 
         <Tooltip title={charactersShowDescriptions ? 'Ocultar descripciones' : 'Mostrar descripciones'}>
           <IconButton size="small" onClick={() => setCharactersShowDescriptions(!charactersShowDescriptions)} sx={toggleSx(!charactersShowDescriptions)}>
@@ -278,25 +370,40 @@ export default function CharactersToolbar() {
           </IconButton>
         </Tooltip>
 
-        <Divider orientation="vertical" flexItem sx={{ my: 0.4 }} />
-
-        <Button size="small" variant="outlined" startIcon={<PsychologyOutlinedIcon sx={{ fontSize: 15 }} />} onClick={onOpenArchetypes} sx={manageBtnSx}>
-          Arquetipos ({archetypesCount})
-        </Button>
-        <Button size="small" variant="outlined" startIcon={<LocalOfferOutlinedIcon sx={{ fontSize: 15 }} />} onClick={onOpenTags} sx={manageBtnSx}>
-          Etiquetas ({tags.length})
-        </Button>
-        <Button size="small" variant="outlined" startIcon={<FileDownloadOutlinedIcon sx={{ fontSize: 15 }} />} onClick={onOpenExport} sx={manageBtnSx}>
-          Exportar
-        </Button>
-      </Box>
-
-        <Chip
-          size="small"
-          label={`${counts.shown} mostrados`}
+        <Button
           variant="outlined"
-          sx={{ height: 24, fontSize: '0.72rem', fontWeight: 600, borderColor: 'divider', bgcolor: 'background.paper' }}
-        />
+          color="inherit"
+          startIcon={<TuneIcon sx={{ fontSize: 17 }} />}
+          endIcon={<KeyboardArrowDownIcon sx={{ fontSize: 18 }} />}
+          onClick={(e) => setManageAnchor(e.currentTarget)}
+          aria-haspopup="menu"
+          aria-expanded={Boolean(manageAnchor)}
+          sx={toolbarBtnSx}
+        >
+          Gestionar
+        </Button>
+
+        <Menu
+          anchorEl={manageAnchor}
+          open={Boolean(manageAnchor)}
+          onClose={() => setManageAnchor(null)}
+          anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+          transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+          PaperProps={{ sx: { minWidth: 200, borderRadius: 2 } }}
+        >
+          <MenuItem onClick={() => runManageAction(onOpenArchetypes)} sx={{ gap: 1.2, fontSize: '0.85rem' }}>
+            <PsychologyOutlinedIcon fontSize="small" />
+            Arquetipos ({archetypesCount})
+          </MenuItem>
+          <MenuItem onClick={() => runManageAction(onOpenTags)} sx={{ gap: 1.2, fontSize: '0.85rem' }}>
+            <LocalOfferOutlinedIcon fontSize="small" />
+            Etiquetas ({tags.length})
+          </MenuItem>
+          <MenuItem onClick={() => runManageAction(onOpenExport)} sx={{ gap: 1.2, fontSize: '0.85rem' }}>
+            <FileDownloadOutlinedIcon fontSize="small" />
+            Exportar
+          </MenuItem>
+        </Menu>
       </Box>
     </>
   );

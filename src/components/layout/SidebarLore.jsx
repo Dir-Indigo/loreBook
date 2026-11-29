@@ -28,6 +28,7 @@ import {
   ListItemText,
   ListItemButton,
   InputAdornment,
+  ButtonBase,
   useMediaQuery,
   useTheme,
   Button,
@@ -103,6 +104,7 @@ function SidebarLore({
   onDeleteBoard,
   onChangeBoardColor,
   onOpenEditEvent,
+  onRenameEvent,
   onDeleteEvent,
   onDeleteCharacter,
 }) {
@@ -137,7 +139,7 @@ function SidebarLore({
     setIsOpen: setIsNotesOpen,
     toggleOpen: toggleNotesPanel,
   } = useQuickNotes();
-  const { openDetail, closeDetail, activeView, isOpen: isDetailOpen } = useSidebarDetail();
+  const { openDetail, toggleDetail, activeView, isOpen: isDetailOpen, openCatalog } = useSidebarDetail();
   const {
     activeView: workspaceActiveView,
     setActiveView: setWorkspaceActiveView,
@@ -155,6 +157,12 @@ function SidebarLore({
 
   const [collapsed, setCollapsed] = useState(false);
   const sidebarRef = useRef(null);
+  // La animación se activa tras el primer ajuste al tamaño de pantalla, para que no se vea al cargar
+  const [animateWidth, setAnimateWidth] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setAnimateWidth(true), 500);
+    return () => clearTimeout(timer);
+  }, []);
 
   // Swipe-to-close: swipe left → collapse (sidebar is on the left side)
   const handleCollapse = useCallback(() => setCollapsed(true), []);
@@ -481,6 +489,19 @@ function SidebarLore({
 
   const hasCover = Boolean(effectiveStory?.cover_url);
 
+  // Pestañas de la barra angosta; en el teléfono muestran además su nombre en vertical
+  const railTabs = [
+    { tab: 2, label: 'Ideas', hint: `Ideas de la historia (${storyNotes.length})`, Icon: LightbulbOutlinedIcon, active: isDetailOpen && activeView === DETAIL_VIEWS.NOTES, count: storyNotes.length, badgeColor: 'secondary' },
+    { tab: 1, label: 'Personajes', hint: `Personajes y Carpetas (${filteredCharacters.length})`, Icon: PeopleOutlineIcon, active: sidebarTab === 1, count: filteredCharacters.length, badgeColor: 'primary' },
+    { tab: 0, label: 'Tramas', hint: `Tramas (${effectiveBoards.length} tableros)`, Icon: AccountTreeOutlinedIcon, active: sidebarTab === 0 },
+    { tab: 3, label: 'Capítulos', hint: 'Capítulos del Manuscrito', Icon: AutoStoriesIcon, active: sidebarTab === 3 },
+    { tab: 4, label: 'Ficha', hint: 'Resumen e información', Icon: InfoOutlinedIcon, active: sidebarTab === 4 },
+  ];
+  const openRailTab = (tab) => {
+    selectSidebarTab(tab);
+    setCollapsed(false);
+  };
+
   return (
     <Box
       sx={{
@@ -489,13 +510,18 @@ function SidebarLore({
         flexShrink: 0,
         position: "relative",
         zIndex: 10,
+        // Abrir y cerrar anima el ancho; cada estado tiene medida fija y se va descubriendo
+        width: collapsed ? (isMobile ? 40 : 54) : 340,
+        overflow: 'hidden',
+        bgcolor: 'custom.sidebar',
+        transition: animateWidth ? 'width 260ms cubic-bezier(0.4, 0, 0.2, 1)' : 'none',
       }}
     >
-      {/* ─── Collapsed Slim Sidebar View (54px) ─────────────────────────── */}
+      {/* ─── Collapsed Slim Sidebar View (54px; 40px en el teléfono) ────── */}
       {collapsed ? (
         <Box
           sx={{
-            width: 54,
+            width: isMobile ? 40 : 54,
             height: "100%",
             bgcolor: "custom.sidebar",
             borderRight: 1,
@@ -503,9 +529,14 @@ function SidebarLore({
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
-            py: 1.5,
-            gap: 1.5,
+            py: isMobile ? 1 : 1.5,
+            gap: isMobile ? 0.6 : 1.5,
+            // En pantallas bajas los nombres en vertical pueden no caber: la barra se desplaza
+            overflowY: isMobile ? 'auto' : 'visible',
+            overflowX: isMobile ? 'hidden' : 'visible',
             zIndex: 5,
+            flexShrink: 0,
+            animation: 'soft-fade-in 260ms ease-out',
           }}
         >
           <Tooltip title="Expandir barra lateral" placement="right">
@@ -522,94 +553,63 @@ function SidebarLore({
             </IconButton>
           </Tooltip>
 
-          <Tooltip title={`Ideas de la historia (${storyNotes.length})`} placement="right">
-            <IconButton
-              size="small"
-              onClick={() => {
-                selectSidebarTab(2);
-                setCollapsed(false);
-              }}
-            >
-              <Badge badgeContent={storyNotes.length} color="secondary">
-                <LightbulbOutlinedIcon fontSize="small" color={isDetailOpen && activeView === DETAIL_VIEWS.NOTES ? 'primary' : 'action'} />
+          {railTabs.map(({ tab, label, hint, Icon, active, count, badgeColor }) => {
+            const icon = <Icon fontSize="small" color={active ? 'primary' : 'action'} />;
+            const badged = count === undefined ? icon : (
+              <Badge
+                badgeContent={count}
+                color={badgeColor}
+                slotProps={isMobile ? { badge: { sx: { fontSize: '0.58rem', height: 14, minWidth: 14, p: '0 3px' } } } : undefined}
+              >
+                {icon}
               </Badge>
-            </IconButton>
-          </Tooltip>
+            );
 
-          <Tooltip title={`Personajes y Carpetas (${filteredCharacters.length})`} placement="right">
-            <IconButton
-              size="small"
-              onClick={() => {
-                selectSidebarTab(1);
-                setCollapsed(false);
-              }}
-            >
-              <Badge badgeContent={filteredCharacters.length} color="primary">
-                <PeopleOutlineIcon fontSize="small" color={sidebarTab === 1 ? 'primary' : 'action'} />
-              </Badge>
-            </IconButton>
-          </Tooltip>
+            if (!isMobile) {
+              return (
+                <Tooltip key={tab} title={hint} placement="right">
+                  <IconButton size="small" onClick={() => openRailTab(tab)}>
+                    {badged}
+                  </IconButton>
+                </Tooltip>
+              );
+            }
 
-          <Tooltip title={`Tramas (${effectiveBoards.length} tableros)`} placement="right">
-            <IconButton
-              size="small"
-              onClick={() => {
-                selectSidebarTab(0);
-                setCollapsed(false);
-              }}
-              sx={{ color: sidebarTab === 0 ? 'primary.main' : 'action' }}
-            >
-              <AccountTreeOutlinedIcon fontSize="small" />
-            </IconButton>
-          </Tooltip>
-
-          <Tooltip title="Capítulos del Manuscrito" placement="right">
-            <IconButton
-              size="small"
-              onClick={() => { selectSidebarTab(3); setCollapsed(false); }}
-            >
-              <AutoStoriesIcon fontSize="small" color={sidebarTab === 3 ? 'primary' : 'action'} />
-            </IconButton>
-          </Tooltip>
-
-          <Tooltip title="Resumen e información" placement="right">
-            <IconButton
-              size="small"
-              onClick={() => { selectSidebarTab(4); setCollapsed(false); }}
-            >
-              <InfoOutlinedIcon fontSize="small" color={sidebarTab === 4 ? 'primary' : 'action'} />
-            </IconButton>
-          </Tooltip>
-
-          <Divider sx={{ width: "80%" }} />
-
-          {/* Botón de Detalles en modo colapsado */}
-          <Tooltip title="Abrir / Cerrar panel de detalles" placement="right">
-            <IconButton
-              size="small"
-              onClick={() => {
-                if (isDetailOpen) {
-                  closeDetail();
-                } else {
-                  // Abre la vista correspondiente al tab activo
-                  const tabToDetail = [
-                    DETAIL_VIEWS.PLOTS,
-                    DETAIL_VIEWS.CHARACTERS,
-                    DETAIL_VIEWS.NOTES,
-                    DETAIL_VIEWS.PLOTS,
-                    DETAIL_VIEWS.NOTES,
-                  ];
-                  openDetail(tabToDetail[sidebarTab] ?? DETAIL_VIEWS.NOTES);
-                }
-              }}
-              sx={{
-                color: isDetailOpen ? 'primary.main' : 'action',
-                bgcolor: isDetailOpen ? 'action.selected' : 'transparent',
-              }}
-            >
-              <ViewSidebarOutlinedIcon fontSize="small" />
-            </IconButton>
-          </Tooltip>
+            return (
+              <ButtonBase
+                key={tab}
+                aria-label={hint}
+                aria-current={active ? 'true' : undefined}
+                onClick={() => openRailTab(tab)}
+                sx={{
+                  flexShrink: 0,
+                  flexDirection: 'column',
+                  gap: 0.7,
+                  width: 34,
+                  py: 0.9,
+                  borderRadius: 2,
+                  bgcolor: active ? 'background.paper' : 'transparent',
+                }}
+              >
+                {badged}
+                {/* Nombre en vertical, de abajo hacia arriba */}
+                <Typography
+                  component="span"
+                  sx={{
+                    writingMode: 'vertical-rl',
+                    transform: 'rotate(180deg)',
+                    fontSize: '0.68rem',
+                    fontWeight: active ? 800 : 600,
+                    lineHeight: 1,
+                    letterSpacing: '0.02em',
+                    color: active ? 'primary.main' : 'text.secondary',
+                  }}
+                >
+                  {label}
+                </Typography>
+              </ButtonBase>
+            );
+          })}
 
           {effectiveActiveBoardId && (
             <Tooltip title="Crear Evento en Tablero Activo" placement="right">
@@ -636,14 +636,17 @@ function SidebarLore({
             display: "flex",
             flexDirection: "column",
             zIndex: 5,
-            transition: "width 0.2s ease",
             position: 'relative',
             overflowX: 'hidden',
+            animation: 'soft-fade-in 260ms ease-out',
           }}
         >
       {/* Cabecera unificada: la portada cubre el título del panel y el resumen de la historia */}
       <Box
+        // La clave repite la entrada de la cabecera cada vez que se carga otra historia
+        key={effectiveStory?.id || 'sin-historia'}
         sx={{
+          animation: 'drop-in 420ms cubic-bezier(0.22, 1, 0.36, 1)',
           position: 'relative',
           flexShrink: 0,
           borderBottom: 1,
@@ -677,7 +680,7 @@ function SidebarLore({
           {effectiveStory ? effectiveStory.title : 'Sin historia seleccionada'}
         </Typography>
 
-        {/* Grupo de acciones del header: botón Detalles + colapsar */}
+        {/* Grupo de acciones del header: vincular pestañas + colapsar */}
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.4, flexShrink: 0 }}>
           {/* Vincular pestañas: el sidebar y la barra de trabajo cambian juntos */}
           <Tooltip title={tabsLinked ? 'Pestañas vinculadas: desactivar' : 'Vincular pestañas del sidebar con las de trabajo'}>
@@ -699,54 +702,6 @@ function SidebarLore({
               {tabsLinked ? <LinkIcon sx={{ fontSize: 17 }} /> : <LinkOffIcon sx={{ fontSize: 17 }} />}
             </IconButton>
           </Tooltip>
-
-          {/* Botón universal de Detalles — abre SidebarDetail según el tab activo */}
-          {(() => {
-            // Mapeo: tab del sidebar → vista del SidebarDetail
-            const tabToDetail = [
-              DETAIL_VIEWS.PLOTS,      // tab 0: Tramas
-              DETAIL_VIEWS.CHARACTERS, // tab 1: Personajes
-              DETAIL_VIEWS.NOTES,      // tab 2: Ideas
-              DETAIL_VIEWS.PLOTS,      // tab 3: Capítulos (reusa PLOTS)
-              DETAIL_VIEWS.NOTES,      // tab 4: Ficha → Notas
-            ];
-            const targetView = tabToDetail[sidebarTab] ?? DETAIL_VIEWS.NOTES;
-            const isActive = isDetailOpen && activeView === targetView;
-
-            return (
-              <Tooltip
-                title={isActive ? 'Cerrar panel de detalles' : 'Abrir panel de detalles'}
-                placement="bottom"
-              >
-                <IconButton
-                  size="small"
-                  onClick={() => {
-                    if (isActive) {
-                      closeDetail();
-                    } else {
-                      openDetail(targetView);
-                    }
-                  }}
-                  sx={{
-                    border: 1,
-                    borderRadius: 1.5,
-                    p: 0.5,
-                    borderColor: isActive ? 'primary.main' : 'divider',
-                    color: isActive ? 'primary.main' : 'text.secondary',
-                    bgcolor: isActive ? 'action.selected' : 'transparent',
-                    transition: 'all 0.18s cubic-bezier(0.4,0,0.2,1)',
-                    '&:hover': {
-                      borderColor: 'primary.main',
-                      color: 'primary.main',
-                      bgcolor: 'action.hover',
-                    },
-                  }}
-                >
-                  <ViewSidebarOutlinedIcon sx={{ fontSize: 17 }} />
-                </IconButton>
-              </Tooltip>
-            );
-          })()}
 
           <Tooltip title="Colapsar panel lateral">
             <IconButton size="small" onClick={() => setCollapsed(true)}>
@@ -771,42 +726,40 @@ function SidebarLore({
         }}
       >
         <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1 }}>
-          <Typography variant="caption" sx={{ fontWeight: 700, fontSize: '0.74rem', opacity: 0.9, textTransform: 'uppercase', letterSpacing: '0.05em', minWidth: 0 }} noWrap>
-          {sidebarTab === 0
-            ? 'Líneas & Escenas'
-            : sidebarTab === 1
-            ? 'Personajes & Carpetas'
-            : sidebarTab === 2
-            ? 'Ideas del Proyecto'
-            : sidebarTab === 3
-            ? 'Capítulos & Manuscrito'
-            : 'Ficha de la Historia'}
-          </Typography>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexShrink: 0 }}>
-          <Chip
+          {/* Acceso al panel de detalles (ideas, personajes y tramas) */}
+          <Button
             size="small"
-            icon={<BookmarkBorderIcon style={{ fontSize: 12, color: '#fff' }} />}
-            label={story?.universe ? story.universe.title : "Historia Activa"}
-            variant="outlined"
+            color="inherit"
+            onClick={toggleDetail}
+            startIcon={<ViewSidebarOutlinedIcon sx={{ fontSize: '16px !important' }} />}
             sx={{
-              height: 18,
-              fontSize: "0.68rem",
+              height: 28,
+              minWidth: 0,
+              py: 0,
+              px: 1.2,
+              textTransform: 'none',
+              fontSize: '0.74rem',
               fontWeight: 700,
-              borderColor: "rgba(255,255,255,0.3)",
-              color: "#fff",
-              bgcolor: "rgba(0,0,0,0.25)",
+              borderRadius: 1.5,
+              border: '1px solid',
+              ...(isDetailOpen
+                ? { color: 'primary.contrastText', bgcolor: 'primary.main', borderColor: 'primary.main', '&:hover': { bgcolor: 'primary.dark' } }
+                : hasCover
+                ? { color: '#fff', bgcolor: 'rgba(58,43,31,0.45)', borderColor: 'rgba(255,255,255,0.35)', '&:hover': { bgcolor: 'rgba(58,43,31,0.7)', borderColor: 'rgba(255,255,255,0.6)' } }
+                : { color: 'text.primary', bgcolor: 'background.paper', borderColor: 'divider', '&:hover': { bgcolor: 'action.hover', borderColor: 'primary.main' } }),
             }}
-          />
+          >
+            {isDetailOpen ? 'Cerrar panel' : 'Abrir panel'}
+          </Button>
           <Tooltip title="Cambiar portada">
             <IconButton
               size="small"
               onClick={handleOpenQuickCover}
-              sx={{ color: "rgba(255,255,255,0.8)", p: 0.2 }}
+              sx={{ color: hasCover ? "rgba(255,255,255,0.8)" : "text.secondary", p: 0.2 }}
             >
               <PhotoCameraIcon sx={{ fontSize: 15 }} />
             </IconButton>
           </Tooltip>
-          </Box>
         </Box>
       </Box>
 
@@ -819,6 +772,7 @@ function SidebarLore({
         variant="fullWidth"
         sx={{
           minHeight: 44,
+          flexShrink: 0, // una lista larga debajo no debe aplastar las pestañas
           borderBottom: 1,
           borderColor: 'divider',
           bgcolor: 'background.paper',
@@ -910,6 +864,7 @@ function SidebarLore({
                   onChangeColor={(boardId, color) => handleChangeBoardColorAction(boardId, color)}
                   onOpenCreateEventForBoard={(boardId) => handleOpenCreateEventAction(boardId)}
                   onOpenEditEvent={onOpenEditEvent}
+                  onRenameEvent={onRenameEvent}
                   onDeleteEvent={onDeleteEvent}
                 />
               ))
@@ -1092,6 +1047,7 @@ function SidebarLore({
                   } else {
                     setWorkspaceActiveView(WORKSPACE_VIEW_KEYS.CHARACTERS);
                     if (router.pathname !== '/dashboard') router.push('/dashboard');
+                    openCatalog('archetypes');
                   }
                 }}
                 sx={{ fontSize: '0.7rem', py: 0.4, px: 0.5, textTransform: 'none' }}
@@ -1108,6 +1064,7 @@ function SidebarLore({
                   } else {
                     setWorkspaceActiveView(WORKSPACE_VIEW_KEYS.CHARACTERS);
                     if (router.pathname !== '/dashboard') router.push('/dashboard');
+                    openCatalog('tags');
                   }
                 }}
                 sx={{ fontSize: '0.7rem', py: 0.4, px: 0.5, textTransform: 'none' }}
@@ -1386,7 +1343,7 @@ function SidebarLore({
                   width: "100%",
                   height: 110,
                   borderRadius: 2,
-                  backgroundImage: `linear-gradient(to bottom, rgba(0,0,0,0.1), rgba(0,0,0,0.6)), url(${newCoverUrl})`,
+                  backgroundImage: `linear-gradient(to bottom, rgba(58,43,31,0.1), rgba(58,43,31,0.72)), url(${newCoverUrl})`,
                   backgroundSize: "cover",
                   backgroundPosition: "center",
                   border: 1,
@@ -1409,7 +1366,7 @@ function SidebarLore({
                     position: 'absolute',
                     top: 6,
                     right: 6,
-                    bgcolor: 'rgba(0,0,0,0.6)',
+                    bgcolor: 'rgba(58,43,31,0.75)',
                     color: '#fff',
                     '&:hover': { bgcolor: 'rgba(211, 47, 47, 0.9)' },
                   }}

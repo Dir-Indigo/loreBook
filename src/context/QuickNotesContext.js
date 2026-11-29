@@ -3,6 +3,8 @@ import { ApiService } from '../utils/ApiService';
 import { useAuth } from './AuthContext';
 import { useStory } from './StoryContext';
 import { useWorkspaceView } from './WorkspaceViewContext';
+import { savePreference, onPreferencesSynced } from '../utils/preferences';
+import { getLuminance } from '@mui/material/styles';
 
 const QuickNotesContext = createContext(null);
 
@@ -18,6 +20,9 @@ export const NOTE_COLORS = [
   '#e0f2f1', // teal
   '#263238', // dark slate (dark mode note)
 ];
+
+// Con un fondo oscuro (el gris pizarra o un color propio) la nota se escribe en tinta clara
+export const isDarkNoteColor = (color) => /^#[0-9a-f]{6}$/i.test(color || '') && getLuminance(color) < 0.22;
 
 export const NOTE_STATUSES = [
   { value: 'idea',      label: 'Idea',       color: '#8c6d53' },
@@ -221,14 +226,27 @@ export const QuickNotesProvider = ({ children }) => {
   }, [user?.id, page, pageSize, scopeFilter, statusFilter, searchQuery, activeStoryId, storyReady]);
 
   // Preferencias guardadas: este efecto debe ir antes del de la carga inicial
+  const [syncedPrefsVersion, setSyncedPrefsVersion] = useState(0);
   useEffect(() => {
-    try {
-      const sort = getSortOption(localStorage.getItem(SORT_STORAGE_KEY)).value;
-      const all = localStorage.getItem(SHOW_ALL_STORAGE_KEY) === 'true';
-      viewPrefsRef.current = { sort, showAll: all };
-      setNoteSortState(sort);
-      setShowAllState(all);
-    } catch (e) { /* almacenamiento no disponible */ }
+    // Devuelve true si cambió algo respecto a lo que ya se estaba usando
+    const readSavedPrefs = () => {
+      try {
+        const sort = getSortOption(localStorage.getItem(SORT_STORAGE_KEY)).value;
+        const all = localStorage.getItem(SHOW_ALL_STORAGE_KEY) === 'true';
+        const changed = sort !== viewPrefsRef.current.sort || all !== viewPrefsRef.current.showAll;
+        viewPrefsRef.current = { ...viewPrefsRef.current, sort, showAll: all };
+        setNoteSortState(sort);
+        setShowAllState(all);
+        return changed;
+      } catch (e) {
+        return false; // almacenamiento no disponible
+      }
+    };
+    readSavedPrefs();
+    // Si la cuenta trae otro orden o "cargar todas", la lista se vuelve a pedir
+    return onPreferencesSynced(() => {
+      if (readSavedPrefs()) setSyncedPrefsVersion((version) => version + 1);
+    });
   }, []);
 
   // Carga inicial y recarga al cambiar de historia o de filtro: por defecto, la historia seleccionada
@@ -244,7 +262,7 @@ export const QuickNotesProvider = ({ children }) => {
     setScopeFilter(scope);
     setPage(1);
     loadNotes({ scope, page: 1 });
-  }, [user?.id, storyReady, activeStoryId, wholeWorkspace]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [user?.id, storyReady, activeStoryId, wholeWorkspace, syncedPrefsVersion]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Pagination Actions
   const handleSetPage = useCallback((newPage) => {
@@ -286,7 +304,7 @@ export const QuickNotesProvider = ({ children }) => {
   const setNoteSort = useCallback((sort) => {
     viewPrefsRef.current = { ...viewPrefsRef.current, sort };
     setNoteSortState(sort);
-    try { localStorage.setItem(SORT_STORAGE_KEY, sort); } catch (e) { /* ignorar */ }
+    savePreference(SORT_STORAGE_KEY, sort);
     setPage(1);
     loadNotes({ page: 1 });
   }, [loadNotes]);
@@ -294,7 +312,7 @@ export const QuickNotesProvider = ({ children }) => {
   const setShowAll = useCallback((value) => {
     viewPrefsRef.current = { ...viewPrefsRef.current, showAll: value };
     setShowAllState(value);
-    try { localStorage.setItem(SHOW_ALL_STORAGE_KEY, String(value)); } catch (e) { /* ignorar */ }
+    savePreference(SHOW_ALL_STORAGE_KEY, String(value));
     setPage(1);
     loadNotes({ page: 1 });
   }, [loadNotes]);

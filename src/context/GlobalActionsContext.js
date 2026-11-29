@@ -10,9 +10,13 @@ export function GlobalActionsProvider({ children }) {
   const [eventModalConfig, setEventModalConfig] = useState(null);
   const [charModalConfig, setCharModalConfig] = useState(null);
 
+  // Cambia en cada solicitud de crear un evento, aunque la anterior siguiera pendiente
+  const [eventModalRequest, setEventModalRequest] = useState(0);
+
   const openCreateEvent = useCallback((config = null) => {
     setEventModalConfig(config);
     setEventModalOpen(true);
+    setEventModalRequest((count) => count + 1);
   }, []);
 
   const closeCreateEvent = useCallback(() => {
@@ -20,9 +24,37 @@ export function GlobalActionsProvider({ children }) {
     setEventModalConfig(null);
   }, []);
 
+  // Peticiones al panel de eventos (las atiende EventPanelHost):
+  // { type: 'view' | 'edit', event } | { type: 'create' } | { type: 'versions', eventId, title }
+  // | { type: 'backup', eventId } | { type: 'deleted', eventId }
+  const [eventPanelRequest, setEventPanelRequest] = useState(null);
+
+  const requestEventPanel = useCallback((request) => {
+    setEventPanelRequest({ ...request });
+  }, []);
+
+  const clearEventPanelRequest = useCallback(() => {
+    setEventPanelRequest(null);
+  }, []);
+
+  // «Ver en Tramas»: id del evento que el lienzo debe centrar en cuanto lo tenga
+  const [eventFocusRequest, setEventFocusRequest] = useState(null);
+
+  const requestEventFocus = useCallback((eventId) => {
+    setEventFocusRequest(eventId);
+  }, []);
+
+  const clearEventFocus = useCallback(() => {
+    setEventFocusRequest(null);
+  }, []);
+
+  // Cambia en cada solicitud de abrir la ficha, aunque ya estuviera abierta
+  const [charModalRequest, setCharModalRequest] = useState(0);
+
   const openCreateChar = useCallback((config = null) => {
     setCharModalConfig(config);
     setCharModalOpen(true);
+    setCharModalRequest((count) => count + 1);
   }, []);
 
   const closeCreateChar = useCallback(() => {
@@ -35,19 +67,35 @@ export function GlobalActionsProvider({ children }) {
       closeCreateEvent,
       eventModalOpen,
       eventModalConfig,
+      eventModalRequest,
       openCreateChar,
       closeCreateChar,
       charModalOpen,
       charModalConfig,
+      charModalRequest,
+      eventPanelRequest,
+      requestEventPanel,
+      clearEventPanelRequest,
+      eventFocusRequest,
+      requestEventFocus,
+      clearEventFocus,
   }), [
       openCreateEvent,
       closeCreateEvent,
       eventModalOpen,
       eventModalConfig,
+      eventModalRequest,
       openCreateChar,
       closeCreateChar,
       charModalOpen,
       charModalConfig,
+      charModalRequest,
+      eventPanelRequest,
+      requestEventPanel,
+      clearEventPanelRequest,
+      eventFocusRequest,
+      requestEventFocus,
+      clearEventFocus,
   ]);
 
   return (

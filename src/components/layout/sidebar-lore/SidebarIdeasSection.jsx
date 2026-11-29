@@ -17,7 +17,7 @@ import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import PushPinIcon from '@mui/icons-material/PushPin';
 import { useIdeaCelebration, ideaBounceSx, TypingMirror } from '../../common/IdeaSendBurst';
 import { useSidebarDetail, DETAIL_VIEWS } from '../../../context/SidebarDetailContext';
-import { useQuickNotes, NOTE_STATUSES } from '../../../context/QuickNotesContext';
+import { useQuickNotes, NOTE_STATUSES, isDarkNoteColor } from '../../../context/QuickNotesContext';
 import { useWorkspaceView, WORKSPACE_VIEW_KEYS } from '../../../context/WorkspaceViewContext';
 
 export default function SidebarIdeasSection({ story, storyNotes = [] }) {
@@ -311,7 +311,7 @@ export default function SidebarIdeasSection({ story, storyNotes = [] }) {
                     p: 1,
                     borderRadius: 1.5,
                     bgcolor: n.color || 'action.hover',
-                    border: '1px solid rgba(0,0,0,0.1)',
+                    border: '1px solid rgba(122,86,45,0.18)',
                     cursor: 'pointer',
                     display: 'flex',
                     alignItems: 'center',
@@ -321,7 +321,7 @@ export default function SidebarIdeasSection({ story, storyNotes = [] }) {
                   }}
                 >
                   <PushPinIcon sx={{ fontSize: 13, color: 'error.main' }} />
-                  <Typography variant="caption" sx={{ fontWeight: 600, fontSize: '0.74rem', color: '#111', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  <Typography variant="caption" sx={{ fontWeight: 600, fontSize: '0.74rem', color: isDarkNoteColor(n.color) ? '#f1f5f9' : n.color ? '#3a2b1f' : 'text.primary', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                     {n.content}
                   </Typography>
                 </Box>

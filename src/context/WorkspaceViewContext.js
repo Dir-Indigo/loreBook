@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useRouter } from 'next/router';
 import { useStory } from './StoryContext';
+import { savePreference, onPreferencesSynced } from '../utils/preferences';
 import AccountTreeOutlinedIcon from '@mui/icons-material/AccountTreeOutlined';
 import PeopleOutlineIcon from '@mui/icons-material/PeopleOutline';
 import LightbulbOutlinedIcon from '@mui/icons-material/LightbulbOutlined';
@@ -57,6 +58,66 @@ export const WORKSPACE_VIEWS_CONFIG = [
   },
 ];
 
+const START_VIEW_KEY = 'lorebook_start_view';
+
+// Sección elegida para abrir una historia; null si no se eligió ninguna
+const readStartView = () => {
+  try {
+    const saved = localStorage.getItem(START_VIEW_KEY);
+    return Object.values(WORKSPACE_VIEW_KEYS).includes(saved) ? saved : null;
+  } catch (e) {
+    return null;
+  }
+};
+
+// Color por defecto elegido en un selector del panel (personajes e ideas); null = sin elegir
+function useDefaultColor(storageKey) {
+  const [color, setColorState] = useState(null);
+  useEffect(() => {
+    const readSavedChoice = () => {
+      try {
+        const saved = localStorage.getItem(storageKey);
+        // Vacío = se volvió al automático
+        if (saved !== null) setColorState(/^#[0-9a-f]{6}$/i.test(saved) ? saved : null);
+      } catch (e) { /* almacenamiento no disponible */ }
+    };
+    readSavedChoice();
+    return onPreferencesSynced(readSavedChoice);
+  }, [storageKey]);
+  const setColor = useCallback((value) => {
+    setColorState(value);
+    savePreference(storageKey, value || '');
+  }, [storageKey]);
+  return [color, setColor];
+}
+
+// Opciones válidas de cada elección de vista
+const ON_OFF = [true, false];
+const CHARACTER_VIEW_MODES = ['gallery', 'compact', 'medium', 'detailed'];
+const IDEA_VIEW_MODES = ['grid', 'kanban'];
+const NOTES_PANEL_VIEWS = ['cards', 'dense'];
+
+// Elección de vista que se mantiene al recargar y acompaña a la cuenta. `options` debe ser una lista fija
+function useSavedChoice(storageKey, fallback, options) {
+  const [choice, setChoiceState] = useState(fallback);
+  useEffect(() => {
+    const readSavedChoice = () => {
+      try {
+        const saved = localStorage.getItem(storageKey);
+        const match = options.find((option) => String(option) === saved);
+        if (match !== undefined) setChoiceState(match);
+      } catch (e) { /* almacenamiento no disponible */ }
+    };
+    readSavedChoice();
+    return onPreferencesSynced(readSavedChoice);
+  }, [storageKey, options]);
+  const setChoice = useCallback((value) => {
+    setChoiceState(value);
+    savePreference(storageKey, String(value));
+  }, [storageKey]);
+  return [choice, setChoice];
+}
+
 export function WorkspaceViewProvider({ children }) {
   const router = useRouter();
 
@@ -105,32 +166,75 @@ export function WorkspaceViewProvider({ children }) {
   const [charactersScope, setCharactersScope] = useState(0); // 0=Locales, 1=Globales, 2=Todos
   const [charactersTag, setCharactersTag] = useState('all'); // 'all' | tag.id
   const [charactersSort, setCharactersSort] = useState('name-asc');
-  const [charactersViewMode, setCharactersViewMode] = useState('compact'); // 'gallery' | 'compact' | 'medium' | 'detailed'
-  const [charactersShowDescriptions, setCharactersShowDescriptions] = useState(true);
-  const [charactersGroupByRole, setCharactersGroupByRole] = useState(true);
+  // Cómo se ven las fichas; la vista media es la inicial
+  const [charactersViewMode, setCharactersViewMode] = useSavedChoice('lorebook_characters_view_mode', 'medium', CHARACTER_VIEW_MODES);
+  const [charactersShowDescriptions, setCharactersShowDescriptions] = useSavedChoice('lorebook_characters_show_descriptions', true, ON_OFF);
+  const [charactersGroupByRole, setCharactersGroupByRole] = useSavedChoice('lorebook_characters_group_by_role', true, ON_OFF);
   // Tarjetas de personaje con color de fondo (true) o neutras con acento lateral (false); se recuerda
   const [charactersColorCards, setCharactersColorCardsState] = useState(true);
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem('lorebook_characters_color_cards');
-      if (saved !== null) setCharactersColorCardsState(saved === 'true');
-    } catch (e) { /* almacenamiento no disponible */ }
+    const readSavedChoice = () => {
+      try {
+        const saved = localStorage.getItem('lorebook_characters_color_cards');
+        if (saved !== null) setCharactersColorCardsState(saved === 'true');
+      } catch (e) { /* almacenamiento no disponible */ }
+    };
+    readSavedChoice();
+    return onPreferencesSynced(readSavedChoice);
   }, []);
   const setCharactersColorCards = useCallback((value) => {
     setCharactersColorCardsState(value);
-    try { localStorage.setItem('lorebook_characters_color_cards', String(value)); } catch (e) { /* ignorar */ }
+    savePreference('lorebook_characters_color_cards', String(value));
   }, []);
   // Si está activo, cambiar la pestaña del sidebar cambia la vista de trabajo y viceversa
   const [tabsLinked, setTabsLinkedState] = useState(false);
   useEffect(() => {
-    try {
-      setTabsLinkedState(localStorage.getItem('lorebook_tabs_linked') === 'true');
-    } catch (e) { /* almacenamiento no disponible */ }
+    const readSavedChoice = () => {
+      try {
+        setTabsLinkedState(localStorage.getItem('lorebook_tabs_linked') === 'true');
+      } catch (e) { /* almacenamiento no disponible */ }
+    };
+    readSavedChoice();
+    return onPreferencesSynced(readSavedChoice);
   }, []);
   const setTabsLinked = useCallback((value) => {
     setTabsLinkedState(value);
-    try { localStorage.setItem('lorebook_tabs_linked', String(value)); } catch (e) { /* ignorar */ }
+    savePreference('lorebook_tabs_linked', String(value));
   }, []);
+  // Si está activo (por defecto), abrir un evento estando en Tramas centra su carta en el lienzo
+  const [followEventsInCanvas, setFollowEventsInCanvasState] = useState(true);
+  useEffect(() => {
+    const readSavedChoice = () => {
+      try {
+        setFollowEventsInCanvasState(localStorage.getItem('lorebook_events_follow_canvas') !== 'false');
+      } catch (e) { /* almacenamiento no disponible */ }
+    };
+    readSavedChoice();
+    return onPreferencesSynced(readSavedChoice);
+  }, []);
+  const setFollowEventsInCanvas = useCallback((value) => {
+    setFollowEventsInCanvasState(value);
+    savePreference('lorebook_events_follow_canvas', String(value));
+  }, []);
+  // Color con el que nacen los eventos nuevos; null = sin elegir (se mantiene el comportamiento de siempre)
+  const [defaultEventColor, setDefaultEventColorState] = useState(null);
+  useEffect(() => {
+    const readSavedChoice = () => {
+      try {
+        const saved = localStorage.getItem('lorebook_event_default_color');
+        // Vacío = se volvió al automático
+        if (saved !== null) setDefaultEventColorState(/^#[0-9a-f]{6}$/i.test(saved) ? saved : null);
+      } catch (e) { /* almacenamiento no disponible */ }
+    };
+    readSavedChoice();
+    return onPreferencesSynced(readSavedChoice);
+  }, []);
+  const setDefaultEventColor = useCallback((value) => {
+    setDefaultEventColorState(value);
+    savePreference('lorebook_event_default_color', value || '');
+  }, []);
+  const [defaultCharacterColor, setDefaultCharacterColor] = useDefaultColor('lorebook_character_default_color');
+  const [defaultNoteColor, setDefaultNoteColor] = useDefaultColor('lorebook_note_default_color');
   // Datos y acciones que la vista de personajes registra para que el navbar los muestre (tags, roles, conteos, modales)
   const [charactersToolbar, setCharactersToolbar] = useState(null);
   const [ideasSearch, setIdeasSearch] = useState('');
@@ -145,10 +249,16 @@ export function WorkspaceViewProvider({ children }) {
     if (previousStoryRef.current && previousStoryRef.current !== activeStoryId) setIdeasStoryFilter(null);
     previousStoryRef.current = activeStoryId;
   }, [activeStoryId]);
-  const [ideasViewMode, setIdeasViewMode] = useState('grid'); // 'grid' | 'kanban'
-  const [eventsCompact, setEventsCompact] = useState(false);
+  const [ideasViewMode, setIdeasViewMode] = useSavedChoice('lorebook_ideas_view_mode', 'grid', IDEA_VIEW_MODES);
+  // Notas del panel de detalles: tarjetas o lista compacta
+  const [notesPanelView, setNotesPanelView] = useSavedChoice('lorebook_notes_panel_view', 'cards', NOTES_PANEL_VIEWS);
+  const [eventsCompact, setEventsCompact] = useSavedChoice('lorebook_events_summary', false, ON_OFF);
+  // El lienzo avisa cuando el zoom está tan alejado que muestra el resumen por sí solo
+  const [eventsAutoCompact, setEventsAutoCompact] = useState(false);
   // Indica si el WorkspaceNavbar está montado (si no, las vistas muestran su propia barra)
   const [hasWorkspaceNavbar, setHasWorkspaceNavbar] = useState(false);
+  // Nodo del navbar donde la vista de Ideas monta su captura rápida
+  const [ideasCaptureSlot, setIdeasCaptureSlot] = useState(null);
 
   // Sync state if user navigates via browser back/forward or route
   useEffect(() => {
@@ -164,6 +274,18 @@ export function WorkspaceViewProvider({ children }) {
       setActiveViewState(WORKSPACE_VIEW_KEYS.EVENTS);
     }
   }, [router.isReady, router.pathname, router.query.view]);
+
+  // Preferencia «sección al abrir una historia»; null = automático (el comportamiento de siempre)
+  const [startView, setStartViewState] = useState(null);
+  useEffect(() => {
+    const readSavedChoice = () => setStartViewState(readStartView());
+    readSavedChoice();
+    return onPreferencesSynced(readSavedChoice);
+  }, []);
+  const setStartView = useCallback((value) => {
+    setStartViewState(value);
+    savePreference(START_VIEW_KEY, value || '');
+  }, []);
 
   /**
    * Cambia la vista del lienzo SIN recargar la página
@@ -184,6 +306,21 @@ export function WorkspaceViewProvider({ children }) {
       window.history.replaceState({}, '', url.toString());
     }
   }, [router.isReady]);
+
+  // Se aplica al abrir el estudio y al cambiar de historia. Va después de la sincronía con la ruta
+  // para prevalecer sobre su vista por defecto
+  const openedStoryRef = useRef(null);
+  useEffect(() => {
+    if (!router.isReady || router.pathname !== '/dashboard' || !activeStoryId) return;
+    if (openedStoryRef.current === activeStoryId) return;
+    const isFirstOpen = openedStoryRef.current === null;
+    openedStoryRef.current = activeStoryId;
+    if (isFirstOpen && router.query.view) return; // un enlace a una vista concreta manda
+    const preferred = readStartView();
+    if (preferred) setActiveView(preferred);
+    // Solo al abrir una historia: cambiar de vista después no debe volver a aplicarla
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [router.isReady, router.pathname, activeStoryId]);
 
   const value = useMemo(() => ({
     activeView,
@@ -226,12 +363,28 @@ export function WorkspaceViewProvider({ children }) {
     setIdeasStoryFilter,
     ideasViewMode,
     setIdeasViewMode,
+    notesPanelView,
+    setNotesPanelView,
     eventsCompact,
     setEventsCompact,
+    eventsAutoCompact,
+    setEventsAutoCompact,
     hasWorkspaceNavbar,
     setHasWorkspaceNavbar,
+    ideasCaptureSlot,
+    setIdeasCaptureSlot,
     tabsLinked,
     setTabsLinked,
+    followEventsInCanvas,
+    setFollowEventsInCanvas,
+    defaultEventColor,
+    setDefaultEventColor,
+    defaultCharacterColor,
+    setDefaultCharacterColor,
+    defaultNoteColor,
+    setDefaultNoteColor,
+    startView,
+    setStartView,
   }), [
     activeView,
     setActiveView,
@@ -252,10 +405,23 @@ export function WorkspaceViewProvider({ children }) {
     ideasStatus,
     ideasStoryFilter,
     ideasViewMode,
+    notesPanelView,
     eventsCompact,
+    eventsAutoCompact,
     hasWorkspaceNavbar,
+    ideasCaptureSlot,
     tabsLinked,
     setTabsLinked,
+    followEventsInCanvas,
+    setFollowEventsInCanvas,
+    defaultEventColor,
+    setDefaultEventColor,
+    defaultCharacterColor,
+    setDefaultCharacterColor,
+    defaultNoteColor,
+    setDefaultNoteColor,
+    startView,
+    setStartView,
   ]);
 
   return (
@@ -289,7 +455,7 @@ export function useWorkspaceView() {
       setCharactersTag: () => {},
       charactersSort: 'name-asc',
       setCharactersSort: () => {},
-      charactersViewMode: 'compact',
+      charactersViewMode: 'medium',
       setCharactersViewMode: () => {},
       charactersShowDescriptions: true,
       setCharactersShowDescriptions: () => {},
@@ -307,12 +473,28 @@ export function useWorkspaceView() {
       setIdeasStoryFilter: () => {},
       ideasViewMode: 'grid',
       setIdeasViewMode: () => {},
+      notesPanelView: 'cards',
+      setNotesPanelView: () => {},
       eventsCompact: false,
       setEventsCompact: () => {},
+      eventsAutoCompact: false,
+      setEventsAutoCompact: () => {},
       hasWorkspaceNavbar: false,
       setHasWorkspaceNavbar: () => {},
+      ideasCaptureSlot: null,
+      setIdeasCaptureSlot: () => {},
       tabsLinked: false,
       setTabsLinked: () => {},
+      followEventsInCanvas: true,
+      setFollowEventsInCanvas: () => {},
+      defaultEventColor: null,
+      setDefaultEventColor: () => {},
+      defaultCharacterColor: null,
+      setDefaultCharacterColor: () => {},
+      defaultNoteColor: null,
+      setDefaultNoteColor: () => {},
+      startView: null,
+      setStartView: () => {},
     };
   }
   return context;
