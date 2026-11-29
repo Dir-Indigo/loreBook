@@ -51,6 +51,7 @@ import { CHARACTER_ARCHETYPES,
   CHARACTER_LIFE_STAGES,
   CHARACTER_VITAL_STATUSES } from '../../constants/constants';
 import IconAction from '../common/IconAction';
+import { submitOnShortcut } from '../../utils/formShortcuts';
 import EventColorSelector from '../canvas/EventColorSelector';
 import { useWorkspaceView } from '../../context/WorkspaceViewContext';
 
@@ -132,6 +133,8 @@ export default function CharacterModal({
 
   // Sección adicional abierta: 'psychology' | 'traits' | 'settings' | null
   const [openSection, setOpenSection] = useState(null);
+  // «Más opciones» guarda las tres secciones y empieza plegado
+  const [showMore, setShowMore] = useState(false);
 
   // Avatar upload & cropping state
   const [avatarMode, setAvatarMode] = useState('upload');
@@ -208,6 +211,7 @@ export default function CharacterModal({
       setAvatarMode('upload');
     }
     setCloneSuffix(' (Versión Alterna)');
+    setShowMore(false);
     setInitToken((token) => token + 1);
   }, [character, open, isCloneMode, defaultFolderId]);
 
@@ -409,7 +413,7 @@ export default function CharacterModal({
           onChange={handleFileChange}
         />
 
-        <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 2, ...(isPanel && { flex: '1 0 auto' }) }}>
+        <Box component="form" onSubmit={handleSubmit} onKeyDown={submitOnShortcut} sx={{ display: 'flex', flexDirection: 'column', gap: 2, ...(isPanel && { flex: '1 0 auto' }) }}>
           {isCloneMode ? (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <Typography variant="body2" color="text.secondary">
@@ -762,8 +766,23 @@ export default function CharacterModal({
                 InputProps={{ sx: { fontSize: '0.9rem' } }}
               />
 
-              {/* ─── 5. OPCIONES ADICIONALES (secciones plegables) ─── */}
-              <Box>
+              {/* ─── 5. MÁS OPCIONES: reúne las secciones plegables ─── */}
+              <Box sx={{ borderTop: 1, borderColor: 'divider' }}>
+                <ButtonBase
+                  type="button"
+                  aria-expanded={showMore}
+                  onClick={() => setShowMore((value) => !value)}
+                  sx={{ width: '100%', display: 'flex', alignItems: 'center', gap: 1, py: 1.5, px: 0.5, textAlign: 'left', borderRadius: 1, '&:hover': { bgcolor: 'action.hover' } }}
+                >
+                  <Typography component="span" sx={{ flexGrow: 1, fontSize: '0.88rem', fontWeight: 700 }}>
+                    Más opciones
+                  </Typography>
+                  <ExpandMoreIcon
+                    sx={{ fontSize: 20, color: 'text.secondary', transform: showMore ? 'rotate(180deg)' : 'none', transition: 'transform 0.22s ease' }}
+                  />
+                </ButtonBase>
+                <Collapse in={showMore} timeout={220} unmountOnExit>
+                  <Box sx={{ pl: 1.5 }}>
                 {/* Psicología y trasfondo profundo */}
                 {renderSection('psychology', 'Psicología y narrativa', psychologyCount ? `${psychologyCount} de 5` : '', (
                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.8 }}>
@@ -1057,6 +1076,8 @@ export default function CharacterModal({
                       {*/}
                     </Box>
                 ))}
+                  </Box>
+                </Collapse>
               </Box>
             </>
           )}
@@ -1096,7 +1117,7 @@ export default function CharacterModal({
     const panel = (
       // La clave cambia al cargar otra ficha: así se repite la animación de entrada
       <Box key={initToken} sx={{ display: 'flex', flexDirection: 'column', flexGrow: 1, minHeight: 0, animation: 'detail-panel-in 260ms cubic-bezier(0.2, 0, 0, 1)' }}>
-        <Box className="detail-panel-bar" sx={{ display: 'flex', alignItems: 'center', gap: 1.2, px: 1.5, py: 1.2, borderBottom: 1, borderColor: 'divider', flexShrink: 0 }}>
+        <Box className="detail-panel-bar detail-subheader" sx={{ display: 'flex', alignItems: 'center', gap: 1.2, px: 1.5, py: 1.2, borderBottom: 1, borderColor: 'divider', flexShrink: 0 }}>
           <IconAction label="Volver a la lista" size="small" onClick={requestClose} sx={{ border: 1, borderColor: 'divider', borderRadius: 1.5, bgcolor: 'background.paper' }}>
             <ArrowBackIcon fontSize="small" />
           </IconAction>

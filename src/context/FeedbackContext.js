@@ -19,6 +19,7 @@ import {
 const FeedbackContext = createContext(null);
 
 const NOTIFY_DURATION = { success: 4000, info: 4000, warning: 6000, error: 7000 };
+const ACTION_DURATION = 8000; // los avisos con botón dan tiempo a pulsarlo
 
 export const FeedbackProvider = ({ children }) => {
   const [dialog, setDialog] = useState(null);
@@ -48,15 +49,16 @@ export const FeedbackProvider = ({ children }) => {
     });
   }), []);
 
-  const showToast = useCallback((severity, message) => {
-    setToast({ key: Date.now(), severity, message, open: true });
+  // `options`: { actionLabel, onAction } añade un botón al aviso, p. ej. «Deshacer»
+  const showToast = useCallback((severity, message, options = {}) => {
+    setToast({ key: Date.now(), severity, message, open: true, ...options });
   }, []);
 
   const notify = useMemo(() => ({
-    success: (message) => showToast('success', message),
-    error: (message) => showToast('error', message),
-    info: (message) => showToast('info', message),
-    warning: (message) => showToast('warning', message),
+    success: (message, options) => showToast('success', message, options),
+    error: (message, options) => showToast('error', message, options),
+    info: (message, options) => showToast('info', message, options),
+    warning: (message, options) => showToast('warning', message, options),
   }), [showToast]);
 
   const value = useMemo(() => ({ confirm, notify }), [confirm, notify]);
@@ -113,7 +115,7 @@ export const FeedbackProvider = ({ children }) => {
       <Snackbar
         key={toast?.key}
         open={Boolean(toast?.open)}
-        autoHideDuration={toast ? NOTIFY_DURATION[toast.severity] : 4000}
+        autoHideDuration={toast ? (toast.actionLabel ? ACTION_DURATION : NOTIFY_DURATION[toast.severity]) : 4000}
         onClose={(_, reason) => {
           if (reason === 'clickaway') return;
           setToast((prev) => (prev ? { ...prev, open: false } : prev));
@@ -124,6 +126,19 @@ export const FeedbackProvider = ({ children }) => {
           severity={toast?.severity || 'info'}
           variant="filled"
           onClose={() => setToast((prev) => (prev ? { ...prev, open: false } : prev))}
+          action={toast?.actionLabel ? (
+            <Button
+              color="inherit"
+              size="small"
+              sx={{ fontWeight: 800 }}
+              onClick={() => {
+                setToast((prev) => (prev ? { ...prev, open: false } : prev));
+                toast.onAction?.();
+              }}
+            >
+              {toast.actionLabel}
+            </Button>
+          ) : undefined}
           sx={{ width: '100%' }}
         >
           {toast?.message}

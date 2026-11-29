@@ -38,6 +38,8 @@ import { useIdeaCelebration, ideaBounceSx, TypingMirror } from '../../common/Ide
 import { corkBoardSx, boardLabelSx, boardLineColor } from '../../../constants/corkStyles';
 import IdeaCard from '../../ideas/IdeaCard';
 import EventColorSelector from '../../canvas/EventColorSelector';
+import { useDraft } from '../../../hooks/useDraft';
+import { IDEA_CAPTURE_ID } from '../../../utils/focusWhenReady';
 
 // ─── Masonry en orden de lectura ──────────────────────────────────────────────
 // Cada celda ocupa tantas filas de la grilla como mide su contenido: así el muro se lee
@@ -227,7 +229,8 @@ export default function CentralizedIdeasPage() {
   const captureInHeader = Boolean(ideasCaptureSlot) && !isNarrow;
 
   // Fast note creation
-  const [quickInput, setQuickInput] = useState('');
+  // Lo escrito sin enviar sobrevive a una recarga accidental
+  const [quickInput, setQuickInput] = useDraft('idea_board');
   const { celebration, celebrate } = useIdeaCelebration();
   const mirrorRef = useRef(null);
   // Sin elegir otro, la idea nace con el color por defecto
@@ -349,6 +352,7 @@ export default function CentralizedIdeasPage() {
   // El estado de la captura se queda en la vista: lo escrito se conserva al cambiar de pestaña
   const quickCapture = (
     <Paper
+      data-tour="idea-capture"
       elevation={captureInHeader ? 0 : 1}
       component="form"
       onSubmit={handleCreateFast}
@@ -369,6 +373,7 @@ export default function CentralizedIdeasPage() {
       }}
     >
       <TextField
+        id={IDEA_CAPTURE_ID}
         value={quickInput}
         onChange={(e) => setQuickInput(e.target.value)}
         multiline

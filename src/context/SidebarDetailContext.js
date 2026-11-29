@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import { useCharacterDrawer } from './CharacterDrawerContext';
 import { useQuickNotes } from './QuickNotesContext';
 import { useConfirm } from './FeedbackContext';
+import { useUnsavedWarning } from '../hooks/useUnsavedWarning';
 
 const SidebarDetailContext = createContext(null);
 
@@ -43,10 +44,7 @@ export function SidebarDetailProvider({ children }) {
   // Initialize persisted preferences from localStorage safely
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      const savedExpanded = localStorage.getItem('lorebook_sidebar_detail_expanded');
-      if (savedExpanded === 'true') {
-        setIsExpandedState(true);
-      }
+      // El ancho ampliado ya no se restaura: sin su botón, quien lo dejó así no podría volver
       const savedPinned = localStorage.getItem('lorebook_sidebar_detail_pinned');
       if (savedPinned === 'true') {
         setIsPinnedState(true);
@@ -161,6 +159,9 @@ export function SidebarDetailProvider({ children }) {
   const setCharacterPanelDirty = useCallback((dirty) => {
     characterPanelRef.current.dirty = dirty;
   }, []);
+
+  // Recargar o cerrar la pestaña con una ficha a medias pide confirmación
+  useUnsavedWarning(() => Boolean(characterPanelRef.current.dirty));
 
   /**
    * Pide el panel para una ficha. Devuelve 'same' si esa ficha ya estaba abierta (se conserva el borrador),

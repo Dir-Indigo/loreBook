@@ -221,3 +221,13 @@ body {
 .MuiOutlinedInput-root {
   transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease !important;
 }
+
+/* En pantallas táctiles no hay cursor: las acciones que aparecen al pasar por encima se ven siempre */
+@media (hover: none) {
+  .board-actions,
+  .ev-actions,
+  .folder-actions,
+  .char-item-actions {
+    opacity: 1 !important;
+  }
+}

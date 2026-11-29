@@ -2,6 +2,7 @@ import React from 'react';
 import { Box, Typography } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import IconAction from '../common/IconAction';
+import { submitOnShortcut } from '../../utils/formShortcuts';
 
 /**
  * Marco de las tareas de una escena dentro del panel de detalles:
@@ -22,7 +23,7 @@ export default function EventPanelFrame({
 }) {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', flexGrow: 1, minHeight: 0, animation: 'detail-panel-in 260ms cubic-bezier(0.2, 0, 0, 1)' }}>
-      <Box className="detail-panel-bar" sx={{ display: 'flex', alignItems: 'center', gap: 1.2, px: 1.5, py: 1.2, borderBottom: 1, borderColor: 'divider', flexShrink: 0 }}>
+      <Box className="detail-panel-bar detail-subheader" sx={{ display: 'flex', alignItems: 'center', gap: 1.2, px: 1.5, py: 1.2, borderBottom: 1, borderColor: 'divider', flexShrink: 0 }}>
         <IconAction label="Volver" size="small" onClick={onBack} sx={{ border: 1, borderColor: 'divider', borderRadius: 1.5, bgcolor: 'background.paper' }}>
           <ArrowBackIcon fontSize="small" />
         </IconAction>
@@ -57,6 +58,7 @@ export default function EventPanelFrame({
       <Box
         component={onSubmit ? 'form' : 'div'}
         onSubmit={onSubmit}
+        onKeyDown={onSubmit ? submitOnShortcut : undefined}
         sx={{ display: 'flex', flexDirection: 'column', flexGrow: 1, minHeight: 0 }}
       >
         <Box {...bodyProps} sx={{ flexGrow: 1, minHeight: 0, overflowY: 'auto', overflowX: 'hidden', p: 2 }}>

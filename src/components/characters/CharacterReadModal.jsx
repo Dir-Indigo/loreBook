@@ -177,7 +177,7 @@ export default function CharacterReadModal({
     return createPortal(
       // La clave cambia con el personaje: así se repite la animación al pasar de una ficha a otra
       <Box key={character.id} sx={{ display: 'flex', flexDirection: 'column', flexGrow: 1, minHeight: 0, animation: 'detail-panel-in 260ms cubic-bezier(0.2, 0, 0, 1)' }}>
-        <Box className="detail-panel-bar" sx={{ display: 'flex', alignItems: 'center', gap: 1.2, px: 1.5, py: 1.2, borderBottom: 1, borderColor: 'divider', flexShrink: 0 }}>
+        <Box className="detail-panel-bar detail-subheader" sx={{ display: 'flex', alignItems: 'center', gap: 1.2, px: 1.5, py: 1.2, borderBottom: 1, borderColor: 'divider', flexShrink: 0 }}>
           <IconAction label="Volver" size="small" onClick={onClose} sx={{ border: 1, borderColor: 'divider', borderRadius: 1.5, bgcolor: 'background.paper' }}>
             <ArrowBackIcon fontSize="small" />
           </IconAction>

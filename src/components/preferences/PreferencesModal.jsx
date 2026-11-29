@@ -16,6 +16,7 @@ import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import CloudDoneOutlinedIcon from '@mui/icons-material/CloudDoneOutlined';
 import CloudOffOutlinedIcon from '@mui/icons-material/CloudOffOutlined';
 import AutoAwesomeOutlinedIcon from '@mui/icons-material/AutoAwesomeOutlined';
+import ExploreOutlinedIcon from '@mui/icons-material/ExploreOutlined';
 import { useLoreTheme } from '../../context/ThemeContext';
 import { useWorkspaceView, WORKSPACE_VIEW_KEYS } from '../../context/WorkspaceViewContext';
 import { useUserSettings } from '../../context/UserSettingsContext';
@@ -155,7 +156,7 @@ function StartViewPicker({ views, value, onSelect }) {
  * (apariencia del editor, orden de ideas, vistas…) se cambia en su propia pantalla.
  * Los cambios se aplican al momento.
  */
-export default function PreferencesModal({ open, onClose, onShowStoryGuide }) {
+export default function PreferencesModal({ open, onClose, onShowStoryGuide, onStartTour }) {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const { activeThemeKey, setThemeKey, themes, appFontKey, setAppFontKey } = useLoreTheme();
@@ -209,6 +210,13 @@ export default function PreferencesModal({ open, onClose, onShowStoryGuide }) {
         >
           <StartViewPicker views={views} value={startView} onSelect={setStartView} />
         </Block>
+        {onStartTour && (
+          <Block title="Tutorial" description="Recorre las funciones principales y practica creando una idea, un personaje y un evento.">
+            <Button size="small" variant="outlined" startIcon={<ExploreOutlinedIcon />} onClick={onStartTour} sx={{ mt: 1.2, fontWeight: 700 }}>
+              Ver el tutorial
+            </Button>
+          </Block>
+        )}
         {onShowStoryGuide && (
           <Block title="Guía de historias" description="Vuelve a ver el recorrido por el selector de historias.">
             <Button size="small" variant="outlined" startIcon={<HelpOutlineIcon />} onClick={onShowStoryGuide} sx={{ mt: 1.2, fontWeight: 700 }}>

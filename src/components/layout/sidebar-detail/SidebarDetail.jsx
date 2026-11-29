@@ -3,7 +3,7 @@ import {
   Box,
   IconButton,
   Tooltip,
-  Drawer,
+  SwipeableDrawer,
   Button,
   useMediaQuery,
   useTheme,
@@ -13,14 +13,13 @@ import CloseIcon from '@mui/icons-material/Close';
 import PersonIcon from '@mui/icons-material/Person';
 import LightbulbOutlinedIcon from '@mui/icons-material/LightbulbOutlined';
 import AccountTreeOutlinedIcon from '@mui/icons-material/AccountTreeOutlined';
-import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
-import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import PushPinIcon from '@mui/icons-material/PushPin';
 import PushPinOutlinedIcon from '@mui/icons-material/PushPinOutlined';
 import { useSidebarDetail, DETAIL_VIEWS } from '../../../context/SidebarDetailContext';
 import CharactersDetailView from './CharactersDetailView';
 import NotesDetailView from './NotesDetailView';
 import PlotsDetailView from './PlotsDetailView';
+import { TOP_ROW_HEIGHT, SUB_ROW_HEIGHT } from '../../../constants/barLayout';
 
 // Secciones del panel, en el mismo orden que las pestañas de la barra lateral
 const PANEL_VIEWS = [
@@ -35,6 +34,8 @@ const PANEL_VIEWS = [
 const panelSurfaceSx = {
   bgcolor: 'custom.canvas',
   '& .detail-panel-bar': { bgcolor: 'custom.sidebar' },
+  // La cabecera de cada vista mide lo mismo que la barra de herramientas de la zona de trabajo
+  '& .detail-subheader': { minHeight: SUB_ROW_HEIGHT },
   '& .MuiOutlinedInput-root': { bgcolor: 'background.paper' },
 };
 
@@ -70,7 +71,6 @@ function SidebarDetail({
     activeView,
     isExpanded,
     isPinned,
-    toggleExpand,
     togglePinned,
     closeDetail,
     setDetailView,
@@ -134,7 +134,7 @@ function SidebarDetail({
           justifyContent: 'space-between',
           borderBottom: 1,
           borderColor: 'divider',
-          minHeight: 52,
+          minHeight: TOP_ROW_HEIGHT,
           flexShrink: 0,
           gap: 1,
         }}
@@ -176,22 +176,8 @@ function SidebarDetail({
           })}
         </Box>
 
-        {/* Action Controls: Grow / Pin / Close */}
+        {/* Action Controls: Pin / Close */}
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.6, flexShrink: 0 }}>
-          {/* Capaz de Crecer: Grow / Shrink Toggle */}
-          {!isMobile && (
-            <Tooltip title={isExpanded ? 'Reducir al ancho estándar' : 'Ampliar el panel'}>
-              <IconButton
-                size="small"
-                onClick={toggleExpand}
-                color={isExpanded ? 'primary' : 'default'}
-                sx={panelControlSx(isExpanded)}
-              >
-                {isExpanded ? <ChevronLeftIcon fontSize="small" /> : <ChevronRightIcon fontSize="small" />}
-              </IconButton>
-            </Tooltip>
-          )}
-
           {/* Pin/Dock Button on Desktop */}
           {!isMobile && (
             <Tooltip title={isPinned ? 'Desacoplar panel' : 'Fijar panel al lateral'}>
@@ -297,10 +283,13 @@ function SidebarDetail({
   // Mobile Drawer vs Desktop Stationary Flex Container
   if (isMobile) {
     return (
-      <Drawer
+      // Se cierra también deslizando hacia abajo; lo escrito en una ficha se conserva
+      <SwipeableDrawer
         anchor="bottom"
         open={isOpen}
         onClose={closeDetail}
+        onOpen={() => {}}
+        disableSwipeToOpen
         PaperProps={{
           sx: {
             height: '85vh',
@@ -312,7 +301,7 @@ function SidebarDetail({
         }}
       >
         {containerContent}
-      </Drawer>
+      </SwipeableDrawer>
     );
   }
 

@@ -22,9 +22,8 @@ export const LoreThemeProvider = ({ children }) => {
     const readSavedTheme = () => {
       try {
         const savedTheme = localStorage.getItem('lorebook_theme_key');
-        if (savedTheme && MATTE_THEMES[savedTheme]) {
-          setActiveThemeKey(savedTheme);
-        }
+        // Sin tema guardado (p. ej. una cuenta nueva) se vuelve al original
+        setActiveThemeKey(savedTheme && MATTE_THEMES[savedTheme] ? savedTheme : 'warm_sand');
       } catch (e) {
         console.warn('Could not read theme from localStorage', e);
       }
@@ -48,7 +47,7 @@ export const LoreThemeProvider = ({ children }) => {
     const readSavedFont = () => {
       try {
         const saved = localStorage.getItem('lorebook_app_font');
-        if (saved && APP_FONTS[saved]) setAppFontKeyState(saved);
+        setAppFontKeyState(saved && APP_FONTS[saved] ? saved : DEFAULT_APP_FONT);
       } catch (e) { /* almacenamiento no disponible */ }
     };
     readSavedFont();

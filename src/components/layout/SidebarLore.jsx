@@ -13,7 +13,6 @@ import {
   Tooltip,
   Divider,
   Chip,
-  Badge,
   Dialog,
   DialogTitle,
   DialogContent,
@@ -32,6 +31,7 @@ import {
   useMediaQuery,
   useTheme,
   Button,
+  SwipeableDrawer,
   ButtonGroup,
   CircularProgress,
 } from "@mui/material";
@@ -64,6 +64,7 @@ import StoryExportModal from "../stories/StoryExportModal";
 import FileDownloadOutlinedIcon from "@mui/icons-material/FileDownloadOutlined";
 import SidebarIdeasSection from "./sidebar-lore/SidebarIdeasSection";
 import SidebarManuscriptSection from "./sidebar-lore/SidebarManuscriptSection";
+import { TOOL_BUTTON_SX, FOOTER_BUTTON_SX, FOOTER_SX } from "./sidebar-lore/SidebarParts";
 import AutoStoriesIcon from "@mui/icons-material/AutoStories";
 import ViewSidebarOutlinedIcon from "@mui/icons-material/ViewSidebarOutlined";
 import { useSidebarDetail, DETAIL_VIEWS } from "../../context/SidebarDetailContext";
@@ -74,6 +75,17 @@ import { useSwipeToClose } from '../../hooks/useSwipeToClose';
 import { APP_CONFIG, DEFAULT_ENTITY_COLOR } from '../../constants/constants';
 import { ApiService } from '../../utils/ApiService';
 import { useNotify } from '../../context/FeedbackContext';
+
+// En el teléfono la barra abierta se superpone al contenido (en lugar de aplastarlo) y se cierra
+// tocando fuera o deslizando hacia la izquierda
+function SidebarShell({ asDrawer, open, onClose, children }) {
+  if (!asDrawer) return children;
+  return (
+    <SwipeableDrawer anchor="left" open={open} onClose={onClose} onOpen={() => {}} disableSwipeToOpen PaperProps={{ sx: { overflow: 'hidden' } }}>
+      {children}
+    </SwipeableDrawer>
+  );
+}
 
 function SidebarLore({
   view = 'dashboard',
@@ -94,6 +106,8 @@ function SidebarLore({
   onOpenStorySelector,
   onOpenCharactersDrawer,
   onOpenCharacterModal,
+  onViewCharacter,
+  onEditCharacterSheet,
   onOpenArchetypeManager,
   onOpenTagManager,
   onOpenCreateEvent,
@@ -166,7 +180,7 @@ function SidebarLore({
 
   // Swipe-to-close: swipe left → collapse (sidebar is on the left side)
   const handleCollapse = useCallback(() => setCollapsed(true), []);
-  useSwipeToClose(sidebarRef, handleCollapse, 'left', 60, !collapsed);
+  useSwipeToClose(sidebarRef, handleCollapse, 'left', 60, !collapsed && !isMobile);
   
   // Persist sidebarTab (safe against SSR hydration mismatch)
   const [sidebarTab, setSidebarTab] = useState(0);
@@ -247,11 +261,19 @@ function SidebarLore({
   }, [effectiveFolders]);
 
   // Default to collapsed on mobile/tablets upon initial mount or viewport resize
+  // La barra superpuesta del teléfono solo se puede abrir después de ese ajuste, para que no parpadee al cargar
+  const [mobileReady, setMobileReady] = useState(false);
   useEffect(() => {
     if (isMobile) {
       setCollapsed(true);
+      setMobileReady(true);
     }
   }, [isMobile]);
+
+  // En el teléfono, abrir el panel de detalles recoge la barra para que no queden una sobre otra
+  useEffect(() => {
+    if (isMobile && isDetailOpen) setCollapsed(true);
+  }, [isMobile, isDetailOpen]);
 
   const [storyExportOpen, setStoryExportOpen] = useState(false);
   const [quickCoverOpen, setQuickCoverOpen] = useState(false);
@@ -491,8 +513,8 @@ function SidebarLore({
 
   // Pestañas de la barra angosta; en el teléfono muestran además su nombre en vertical
   const railTabs = [
-    { tab: 2, label: 'Ideas', hint: `Ideas de la historia (${storyNotes.length})`, Icon: LightbulbOutlinedIcon, active: isDetailOpen && activeView === DETAIL_VIEWS.NOTES, count: storyNotes.length, badgeColor: 'secondary' },
-    { tab: 1, label: 'Personajes', hint: `Personajes y Carpetas (${filteredCharacters.length})`, Icon: PeopleOutlineIcon, active: sidebarTab === 1, count: filteredCharacters.length, badgeColor: 'primary' },
+    { tab: 2, label: 'Ideas', hint: `Ideas de la historia (${storyNotes.length})`, Icon: LightbulbOutlinedIcon, active: isDetailOpen && activeView === DETAIL_VIEWS.NOTES },
+    { tab: 1, label: 'Personajes', hint: `Personajes y Carpetas (${filteredCharacters.length})`, Icon: PeopleOutlineIcon, active: sidebarTab === 1 },
     { tab: 0, label: 'Tramas', hint: `Tramas (${effectiveBoards.length} tableros)`, Icon: AccountTreeOutlinedIcon, active: sidebarTab === 0 },
     { tab: 3, label: 'Capítulos', hint: 'Capítulos del Manuscrito', Icon: AutoStoriesIcon, active: sidebarTab === 3 },
     { tab: 4, label: 'Ficha', hint: 'Resumen e información', Icon: InfoOutlinedIcon, active: sidebarTab === 4 },
@@ -504,6 +526,7 @@ function SidebarLore({
 
   return (
     <Box
+      data-tour="sidebar"
       sx={{
         display: "flex",
         height: "100%",
@@ -511,14 +534,14 @@ function SidebarLore({
         position: "relative",
         zIndex: 10,
         // Abrir y cerrar anima el ancho; cada estado tiene medida fija y se va descubriendo
-        width: collapsed ? (isMobile ? 40 : 54) : 340,
+        width: isMobile ? 40 : collapsed ? 54 : 340,
         overflow: 'hidden',
         bgcolor: 'custom.sidebar',
         transition: animateWidth ? 'width 260ms cubic-bezier(0.4, 0, 0.2, 1)' : 'none',
       }}
     >
       {/* ─── Collapsed Slim Sidebar View (54px; 40px en el teléfono) ────── */}
-      {collapsed ? (
+      {(collapsed || isMobile) && (
         <Box
           sx={{
             width: isMobile ? 40 : 54,
@@ -553,23 +576,14 @@ function SidebarLore({
             </IconButton>
           </Tooltip>
 
-          {railTabs.map(({ tab, label, hint, Icon, active, count, badgeColor }) => {
+          {railTabs.map(({ tab, label, hint, Icon, active }) => {
             const icon = <Icon fontSize="small" color={active ? 'primary' : 'action'} />;
-            const badged = count === undefined ? icon : (
-              <Badge
-                badgeContent={count}
-                color={badgeColor}
-                slotProps={isMobile ? { badge: { sx: { fontSize: '0.58rem', height: 14, minWidth: 14, p: '0 3px' } } } : undefined}
-              >
-                {icon}
-              </Badge>
-            );
 
             if (!isMobile) {
               return (
                 <Tooltip key={tab} title={hint} placement="right">
                   <IconButton size="small" onClick={() => openRailTab(tab)}>
-                    {badged}
+                    {icon}
                   </IconButton>
                 </Tooltip>
               );
@@ -591,7 +605,7 @@ function SidebarLore({
                   bgcolor: active ? 'background.paper' : 'transparent',
                 }}
               >
-                {badged}
+                {icon}
                 {/* Nombre en vertical, de abajo hacia arriba */}
                 <Typography
                   component="span"
@@ -623,12 +637,15 @@ function SidebarLore({
             </Tooltip>
           )}
         </Box>
-      ) : (
+      )}
+
+      {(!collapsed || isMobile) && (
+        <SidebarShell asDrawer={isMobile} open={mobileReady && !collapsed} onClose={handleCollapse}>
         <Box
           ref={sidebarRef}
           sx={{
-            width: 340,
-            minWidth: 340,
+            width: isMobile ? 'min(340px, 88vw)' : 340,
+            minWidth: isMobile ? 0 : 340,
             height: "100%",
             bgcolor: "custom.sidebar",
             borderRight: 1,
@@ -728,6 +745,7 @@ function SidebarLore({
         <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1 }}>
           {/* Acceso al panel de detalles (ideas, personajes y tramas) */}
           <Button
+            data-tour="open-panel"
             size="small"
             color="inherit"
             onClick={toggleDetail}
@@ -787,64 +805,59 @@ function SidebarLore({
           },
         }}
       >
-        <Tab
-          value={2}
-          icon={
-            <Badge badgeContent={storyNotes.length} color="secondary" slotProps={{ badge: { sx: { fontSize: '0.6rem', height: 14, minWidth: 14, p: '0 2px' } } }}>
-              <LightbulbOutlinedIcon sx={{ fontSize: 18 }} />
-            </Badge>
-          }
-          label="Ideas"
-        />
-        <Tab
-          value={1}
-          icon={
-            <Badge badgeContent={filteredCharacters.length} color="primary" slotProps={{ badge: { sx: { fontSize: '0.6rem', height: 14, minWidth: 14, p: '0 2px' } } }}>
-              <PeopleOutlineIcon sx={{ fontSize: 18 }} />
-            </Badge>
-          }
-          label="Personajes"
-        />
+        <Tab value={2} icon={<LightbulbOutlinedIcon sx={{ fontSize: 18 }} />} label="Ideas" />
+        <Tab value={1} icon={<PeopleOutlineIcon sx={{ fontSize: 18 }} />} label="Personajes" />
         <Tab value={0} icon={<AccountTreeOutlinedIcon sx={{ fontSize: 18 }} />} label="Tramas" />
         <Tab value={3} icon={<AutoStoriesIcon sx={{ fontSize: 18 }} />} label="Capítulos" />
         <Tab value={4} icon={<InfoOutlinedIcon sx={{ fontSize: 18 }} />} label="Ficha" />
       </Tabs>
+
+      {/* La clave hace que el contenido de cada pestaña entre con una transición corta */}
+      <Box key={sidebarTab} sx={{ display: 'flex', flexDirection: 'column', flexGrow: 1, minHeight: 0, animation: 'detail-fade-in 220ms ease-out' }}>
 
       {/* ─── SECTION 0: TRAMAS (Líneas Narrativas & Eventos) ──────────────── */}
       {sidebarTab === 0 && (
         <Box sx={{ display: 'flex', flexDirection: 'column', flexGrow: 1, overflow: 'hidden' }}>
           <Box
             sx={{
-              p: 1.2,
-              px: 2,
+              flexShrink: 0,
+              px: 1.6,
+              py: 1,
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
-              borderBottom: '1px solid rgba(0,0,0,0.05)',
+              gap: 1,
+              borderBottom: 1,
+              borderColor: 'divider',
             }}
           >
-            <Box sx={{ display: "flex", alignItems: "center", gap: 0.8 }}>
-              <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 800, textTransform: "uppercase", fontSize: '0.7rem' }}>
-                Tableros Narrativos ({effectiveBoards.length})
+            <Box sx={{ minWidth: 0 }}>
+              <Typography noWrap sx={{ fontWeight: 800, fontSize: '0.86rem', lineHeight: 1.3 }}>
+                Tableros narrativos
+              </Typography>
+              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', fontSize: '0.68rem', lineHeight: 1.3 }}>
+                {effectiveBoards.length} en esta historia
               </Typography>
             </Box>
             <Tooltip title="Crear nuevo tablero raíz">
-              <IconButton
+              <CustomButton
+                variant="outlined"
                 size="small"
+                startIcon={<AddIcon />}
                 onClick={() => handleRequestCreateBoard(null)}
-                sx={{ color: "primary.main", p: 0.4 }}
+                sx={{ flexShrink: 0, height: 34, fontSize: '0.76rem', fontWeight: 700, bgcolor: 'background.paper' }}
               >
-                <AddIcon fontSize="small" />
-              </IconButton>
+                Nuevo
+              </CustomButton>
             </Tooltip>
           </Box>
 
-          <Box sx={{ flexGrow: 1, overflowY: "auto", px: 1, pb: 2 }}>
+          <Box sx={{ flexGrow: 1, overflowY: "auto", px: 1, pb: 1, display: 'flex', flexDirection: 'column', '& > :first-of-type': { borderTop: 0 } }}>
             {rootBoards.length === 0 ? (
               <Box sx={{ textAlign: 'center', py: 4, px: 2 }}>
                 <AccountTreeOutlinedIcon sx={{ fontSize: 32, color: 'text.disabled', mb: 1 }} />
                 <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.8rem' }}>
-                  No hay tableros creados. Haz clic en + para crear tu primera línea narrativa.
+                  No hay tableros creados. Pulsa «Nuevo» para crear tu primera línea narrativa.
                 </Typography>
               </Box>
             ) : (
@@ -877,7 +890,7 @@ function SidebarLore({
       {sidebarTab === 1 && (
         <Box sx={{ display: 'flex', flexDirection: 'column', flexGrow: 1, overflow: 'hidden' }}>
           {/* Top Actions & Search */}
-          <Box sx={{ p: 1, px: 1.5, display: 'flex', gap: 0.8, alignItems: 'center', borderBottom: 1, borderColor: 'divider' }}>
+          <Box sx={{ flexShrink: 0, px: 1.2, py: 1, display: 'flex', gap: 0.6, alignItems: 'center', borderBottom: 1, borderColor: 'divider' }}>
             <TextField
               size="small"
               placeholder="Buscar personaje..."
@@ -890,12 +903,13 @@ function SidebarLore({
                     <SearchIcon sx={{ fontSize: 16, color: 'text.secondary' }} />
                   </InputAdornment>
                 ),
-                sx: { height: 30, fontSize: '0.8rem', borderRadius: 1.5 },
+                sx: { height: 34, fontSize: '0.8rem', borderRadius: 2, bgcolor: 'background.paper' },
               }}
             />
             <Tooltip title="Abrir panel lateral de personajes">
               <IconButton
                 size="small"
+                aria-label="Abrir panel lateral de personajes"
                 onClick={() => {
                   openDetail(DETAIL_VIEWS.CHARACTERS);
                   if (onOpenCharactersDrawer) {
@@ -906,7 +920,7 @@ function SidebarLore({
                     openCreateChar();
                   }
                 }}
-                sx={{ border: 1, borderColor: 'divider', borderRadius: 1.5, p: 0.5, color: 'primary.main' }}
+                sx={{ ...TOOL_BUTTON_SX, color: 'primary.main' }}
               >
                 <PeopleOutlineIcon fontSize="small" />
               </IconButton>
@@ -914,8 +928,9 @@ function SidebarLore({
             <Tooltip title="Crear carpeta de personajes">
               <IconButton
                 size="small"
+                aria-label="Crear carpeta de personajes"
                 onClick={() => setIsCreatingRootCharFolder(true)}
-                sx={{ border: 1, borderColor: 'divider', borderRadius: 1.5, p: 0.5, color: 'text.secondary' }}
+                sx={{ ...TOOL_BUTTON_SX, color: 'text.secondary' }}
               >
                 <CreateNewFolderOutlinedIcon fontSize="small" />
               </IconButton>
@@ -923,8 +938,9 @@ function SidebarLore({
             <Tooltip title="Abrir gestor completo de personajes">
               <IconButton
                 size="small"
+                aria-label="Abrir gestor completo de personajes"
                 onClick={() => setWorkspaceActiveView(WORKSPACE_VIEW_KEYS.CHARACTERS)}
-                sx={{ border: 1, borderColor: 'divider', borderRadius: 1.5, p: 0.5 }}
+                sx={TOOL_BUTTON_SX}
               >
                 <OpenInNewIcon fontSize="small" />
               </IconButton>
@@ -932,55 +948,36 @@ function SidebarLore({
           </Box>
 
           {/* Character Folder Tree with Characters Inside */}
-          <Box sx={{ flexGrow: 1, overflowY: "auto", px: 0.8, py: 1, display: 'flex', flexDirection: 'column', gap: 0.2 }}>
+          <Box sx={{ flexGrow: 1, overflowY: "auto", px: 1, py: 1, display: 'flex', flexDirection: 'column' }}>
             {/* Option 'Todos los personajes' */}
-            <Box
+            <ButtonBase
+              aria-pressed={activeCharacterFolderId === 'all'}
               onClick={() => {
                 if (onSelectCharacterFolder) onSelectCharacterFolder('all');
               }}
               sx={{
-                display: 'flex',
-                alignItems: 'center',
+                flexShrink: 0,
+                width: '100%',
+                justifyContent: 'flex-start',
                 gap: 0.8,
-                px: 1,
-                py: 0.5,
+                px: 0.8,
+                minHeight: 36,
+                mb: 0.5,
+                textAlign: 'left',
+                fontFamily: 'inherit',
                 borderRadius: 1.5,
-                cursor: 'pointer',
                 bgcolor: activeCharacterFolderId === 'all' ? 'action.selected' : 'transparent',
-                borderLeft: activeCharacterFolderId === 'all' ? '3px solid' : '3px solid transparent',
-                borderColor: activeCharacterFolderId === 'all' ? 'primary.main' : 'transparent',
-                transition: 'all 0.15s ease',
-                '&:hover': { bgcolor: 'action.hover' },
+                '&:hover': { bgcolor: activeCharacterFolderId === 'all' ? 'action.selected' : 'action.hover' },
               }}
             >
-              <PeopleOutlineIcon sx={{ fontSize: 16, color: 'primary.main' }} />
-              <Typography
-                sx={{
-                  flexGrow: 1,
-                  fontSize: '0.82rem',
-                  fontWeight: activeCharacterFolderId === 'all' ? 700 : 500,
-                }}
-              >
+              <PeopleOutlineIcon sx={{ fontSize: 18, color: 'primary.main' }} />
+              <Typography component="span" sx={{ flexGrow: 1, fontSize: '0.86rem', fontWeight: 800 }}>
                 Todos los Personajes
               </Typography>
-              <Typography
-                variant="caption"
-                sx={{
-                  fontSize: '0.68rem',
-                  fontWeight: 700,
-                  color: 'text.disabled',
-                  bgcolor: 'background.subtle',
-                  border: '1px solid',
-                  borderColor: 'divider',
-                  borderRadius: 0.8,
-                  px: 0.6,
-                }}
-              >
+              <Typography component="span" sx={{ fontSize: '0.72rem', fontWeight: 700, color: 'text.secondary' }}>
                 {filteredCharacters.length}
               </Typography>
-            </Box>
-
-            <Divider sx={{ my: 0.4 }} />
+            </ButtonBase>
 
             {/* Inline creator for root character folder */}
             {isCreatingRootCharFolder && (
@@ -993,7 +990,7 @@ function SidebarLore({
 
             {/* Tree of character folders with collapsible character lists */}
             {rootCharacterFolders.length === 0 ? (
-              <Box sx={{ textAlign: 'center', py: 3, px: 2 }}>
+              <Box sx={{ textAlign: 'center', py: 3, px: 2, borderTop: 1, borderColor: 'divider' }}>
                 <PeopleOutlineIcon sx={{ fontSize: 28, color: 'text.disabled', mb: 0.5 }} />
                 <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.78rem' }}>
                   No hay carpetas de personajes. Haz clic en el icono de carpeta + para crear una.
@@ -1016,8 +1013,9 @@ function SidebarLore({
                   onRenameFolder={handleRenameCharFolder}
                   onDeleteFolder={handleDeleteCharFolder}
                   onChangeColorFolder={handleChangeCharFolderColor}
-                  onSelectCharacter={(char) => onOpenCharactersDrawer ? onOpenCharactersDrawer(char) : onOpenCharacterModal ? onOpenCharacterModal(char) : null}
-                  onEditCharacter={(char) => onOpenCharacterModal ? onOpenCharacterModal(char) : onOpenCharactersDrawer ? onOpenCharactersDrawer(char) : null}
+                  // Clic: la ficha de lectura en el panel. «Editar ficha» abre el formulario
+                  onSelectCharacter={(char) => onViewCharacter ? onViewCharacter(char) : onOpenCharactersDrawer ? onOpenCharactersDrawer(char) : null}
+                  onEditCharacter={(char) => onEditCharacterSheet ? onEditCharacterSheet(char) : onOpenCharacterModal ? onOpenCharacterModal(char) : null}
                   onMoveCharacter={(char) => setSidebarMoveChar(char)}
                   onMoveCharacterToFolder={(charId, targetFolderId) => {
                     if (onMoveCharacterToFolder) {
@@ -1032,13 +1030,12 @@ function SidebarLore({
             )}
           </Box>
 
-          <Divider />
-
           {/* Bottom Bar: Arquetipos, Etiquetas y Cajón */}
-          <Box sx={{ p: 1, display: 'flex', flexDirection: 'column', gap: 0.8, bgcolor: 'background.subtle' }}>
+          <Box sx={FOOTER_SX}>
             <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 0.8 }}>
               <CustomButton
-                variant="outlined"
+                variant="text"
+                color="inherit"
                 size="small"
                 startIcon={<PsychologyOutlinedIcon fontSize="small" />}
                 onClick={() => {
@@ -1050,12 +1047,13 @@ function SidebarLore({
                     openCatalog('archetypes');
                   }
                 }}
-                sx={{ fontSize: '0.7rem', py: 0.4, px: 0.5, textTransform: 'none' }}
+                sx={FOOTER_BUTTON_SX}
               >
                 Arquetipos
               </CustomButton>
               <CustomButton
-                variant="outlined"
+                variant="text"
+                color="inherit"
                 size="small"
                 startIcon={<LocalOfferOutlinedIcon fontSize="small" />}
                 onClick={() => {
@@ -1067,7 +1065,7 @@ function SidebarLore({
                     openCatalog('tags');
                   }
                 }}
-                sx={{ fontSize: '0.7rem', py: 0.4, px: 0.5, textTransform: 'none' }}
+                sx={FOOTER_BUTTON_SX}
               >
                 Etiquetas
               </CustomButton>
@@ -1088,7 +1086,7 @@ function SidebarLore({
                   openCreateChar();
                 }
               }}
-              sx={{ fontSize: '0.75rem', py: 0.4 }}
+              sx={{ height: 36, fontSize: '0.78rem', fontWeight: 700 }}
             >
               Cajón de Personajes
             </CustomButton>
@@ -1202,15 +1200,17 @@ function SidebarLore({
         );
       })()}
 
-      {/* Version display */}
-      <Box sx={{ p: 1, pl: 2, textAlign: 'left', position: 'absolute', bottom: 0, width: '100%', pointerEvents: 'none' }}>
-        <Typography variant="caption" sx={{ fontSize: '0.68rem', color: 'text.disabled' }}>
+      </Box>
+
+      {/* Version display. Ocupa su propia línea para no quedar encima de los botones de cada pestaña */}
+      <Box sx={{ flexShrink: 0, px: 1.5, py: 0.2, textAlign: 'right' }}>
+        <Typography variant="caption" sx={{ display: 'block', fontSize: '0.64rem', color: 'text.disabled' }}>
           {APP_CONFIG.VERSION}
         </Typography>
       </Box>
     </Box>
-  )}
-
+        </SidebarShell>
+      )}
 
       {/* ─── Move Character Modal in Sidebar ──────────────────────────────── */}
       <MoveToFolderModal

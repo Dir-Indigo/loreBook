@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import {
   Box,
   Typography,
@@ -28,6 +28,7 @@ import CloudOffOutlinedIcon from '@mui/icons-material/CloudOffOutlined';
 import RateReviewOutlinedIcon from '@mui/icons-material/RateReviewOutlined';
 
 import { useManuscript } from '../../../context/ManuscriptContext';
+import { useWorkspaceView, WORKSPACE_VIEW_KEYS } from '../../../context/WorkspaceViewContext';
 import CommitModal from '../../manuscript/CommitModal';
 import DiffViewerModal from '../../manuscript/DiffViewerModal';
 import VersionHistoryDrawer from '../../manuscript/VersionHistoryDrawer';
@@ -192,6 +193,20 @@ export default function ManuscriptWorkspaceView() {
   } = useManuscript();
 
   const [showSummary, setShowSummary] = useState(false);
+
+  // Ctrl/⌘ + S guarda al momento en lugar de abrir «Guardar página» del navegador
+  const { activeView } = useWorkspaceView();
+  const isManuscriptActive = activeView === WORKSPACE_VIEW_KEYS.MANUSCRIPT;
+  useEffect(() => {
+    if (!isManuscriptActive) return undefined;
+    const handleSave = (event) => {
+      if (event.defaultPrevented || !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 's') return;
+      event.preventDefault();
+      saveDraft(true);
+    };
+    window.addEventListener('keydown', handleSave);
+    return () => window.removeEventListener('keydown', handleSave);
+  }, [isManuscriptActive, saveDraft]);
 
   // Tema, fuente y espaciado (se eligen desde la barra del navbar y se recuerdan en este navegador)
   const tone = WRITING_THEMES[prefs.theme];

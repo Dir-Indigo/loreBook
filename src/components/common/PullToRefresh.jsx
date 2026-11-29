@@ -5,6 +5,16 @@ import { useLoreTheme } from '../../context/ThemeContext';
 
 const THRESHOLD = 65;
 const MAX_PULL = 110;
+// Donde arrastrar hacia abajo ya significa otra cosa: el lienzo, paneles emergentes y campos de texto
+const OWN_GESTURES = '.react-flow, .MuiModal-root, input, textarea, [contenteditable="true"]';
+
+// Si hay algo desplazado bajo el dedo, el gesto es para recorrerlo, no para recargar
+const hasScrolledParent = (element) => {
+  for (let node = element; node && node !== document.body; node = node.parentElement) {
+    if (node.scrollTop > 0) return true;
+  }
+  return false;
+};
 
 export default function PullToRefresh({ children }) {
   const { currentThemeConfig } = useLoreTheme();
@@ -21,7 +31,8 @@ export default function PullToRefresh({ children }) {
 
       // Check if near top of the screen (top 140px, or window/scrollable container at scrollTop === 0)
       const isNearTop = touch.clientY <= 140;
-      if (isNearTop) {
+      const { target } = e;
+      if (isNearTop && e.touches.length === 1 && !target.closest?.(OWN_GESTURES) && !hasScrolledParent(target)) {
         startYRef.current = touch.clientY;
         isPullingRef.current = true;
       }

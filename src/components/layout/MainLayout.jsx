@@ -20,7 +20,10 @@ import { useNotify, useConfirm } from '../../context/FeedbackContext';
 // Modales pesados: se descargan solo la primera vez que se abren
 const StoryModal = dynamic(() => import('../stories/StoryModal'), { ssr: false });
 const CharacterModal = dynamic(() => import('../characters/CharacterModal'), { ssr: false });
+const CharacterReadModal = dynamic(() => import('../characters/CharacterReadModal'), { ssr: false });
 const EventPanelHost = dynamic(() => import('../canvas/EventPanelHost'), { ssr: false });
+const AppTour = dynamic(() => import('../tour/AppTour'), { ssr: false });
+const CommandPalette = dynamic(() => import('../command/CommandPalette'), { ssr: false });
 
 export default function MainLayout({ children }) {
   const router = useRouter();
@@ -30,6 +33,7 @@ export default function MainLayout({ children }) {
   const { saveEvent, deleteEvent } = useWorkspaceActions();
   const { charModalOpen, charModalRequest, openCreateChar, closeCreateChar, requestEventPanel } = useGlobalActions();
   const {
+    isOpen: isDetailOpen,
     isExpanded: isDetailExpanded,
     characterPanelKey,
     characterSlot,
@@ -41,6 +45,8 @@ export default function MainLayout({ children }) {
   const confirm = useConfirm();
   // Ficha abierta desde los accesos globales: { character, isClone }
   const [globalEditor, setGlobalEditor] = useState(null);
+  // Ficha de lectura abierta desde el árbol de la barra lateral
+  const [readCharacterId, setReadCharacterId] = useState(null);
   const ownsCharacterPanel = Boolean(characterPanelKey?.startsWith('global:'));
   const { isOpen: isNotesOpen, setIsOpen: setNotesOpen } = useQuickNotes();
   const {
@@ -85,6 +91,23 @@ export default function MainLayout({ children }) {
     setStoryGuideRequest((count) => count + 1);
     setStoryModalOpen(true);
   }, []);
+  // Preferencias → «Ver el tutorial»: el recorrido inicial se puede repetir
+  const [tourRequest, setTourRequest] = useState(0);
+  const handleStartTour = useCallback(() => setTourRequest((count) => count + 1), []);
+
+  // Buscador rápido (Ctrl/⌘ + K). `null` hasta el primer uso, para no descargarlo si no se usa
+  const [searchOpen, setSearchOpen] = useState(null);
+  const handleOpenSearch = useCallback(() => setSearchOpen(true), []);
+  useEffect(() => {
+    const handleShortcut = (event) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== 'k') return;
+      if (['/', '/login', '/404'].includes(router.pathname)) return;
+      event.preventDefault();
+      setSearchOpen((current) => !current);
+    };
+    window.addEventListener('keydown', handleShortcut);
+    return () => window.removeEventListener('keydown', handleShortcut);
+  }, [router.pathname]);
 
   // ─── Character CRUD handlers (compartidos por todas las páginas) ─────────────
   const handleCloseCharacterModal = useCallback(() => {
@@ -101,7 +124,10 @@ export default function MainLayout({ children }) {
     const isClone = requestedCloneMode;
     const mode = isClone ? 'clone' : character ? 'edit' : 'create';
     requestCharacterPanel(`global:${mode}:${character?.id || 'new'}`).then((result) => {
-      if (result === 'open') setGlobalEditor({ character, isClone });
+      if (result === 'open') {
+        setReadCharacterId(null);
+        setGlobalEditor({ character, isClone });
+      }
       // Si se siguió con la ficha de otra sección, esta solicitud se descarta
       else if (!result && !globalEditor) closeCreateChar();
     });
@@ -112,8 +138,36 @@ export default function MainLayout({ children }) {
   // Otra sección tomó el panel: la ficha global se cierra
   useEffect(() => {
     if (globalEditor && characterPanelKey && !ownsCharacterPanel) handleCloseCharacterModal();
+    if (readCharacterId && characterPanelKey && !ownsCharacterPanel) setReadCharacterId(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [characterPanelKey]);
+
+  const closeCharacterSheet = useCallback(() => {
+    setReadCharacterId(null);
+    releaseCharacterPanel('global');
+  }, [releaseCharacterPanel]);
+
+  // Clic en un personaje del árbol lateral: su ficha de lectura en el panel, sin cambiar de sección
+  const handleViewCharacterFromTree = useCallback(async (character) => {
+    const result = await requestCharacterPanel(`global:view:${character.id}`);
+    if (result !== 'open') return; // ya estaba abierta, o se siguió con una ficha sin guardar
+    setGlobalEditor(null);
+    clearCharSelection();
+    closeCreateChar();
+    setReadCharacterId(character.id);
+  }, [requestCharacterPanel, clearCharSelection, closeCreateChar]);
+
+  // La ficha de lectura no tiene nada que conservar: cerrar el panel la cierra
+  useEffect(() => {
+    if (!isDetailOpen && readCharacterId) closeCharacterSheet();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isDetailOpen]);
+
+  // El personaje que se leía ya no está (se eliminó o cambió la historia)
+  const readCharacter = readCharacterId ? characters.find((c) => c.id === readCharacterId) || null : null;
+  useEffect(() => {
+    if (readCharacterId && !readCharacter) closeCharacterSheet();
+  }, [readCharacterId, readCharacter, closeCharacterSheet]);
 
   // El panel no bloquea la app: si cambia la historia, la ficha abierta se cierra para no guardarla en otra
   const editorStoryRef = useRef(null);
@@ -223,7 +277,7 @@ export default function MainLayout({ children }) {
     <StorySelectorProvider value={handleOpenStorySelector}>
       <PullToRefresh>
         <Box sx={{ display: 'flex', flexDirection: 'column', height: '100dvh', overflow: 'hidden' }}>
-          <Navbar activeStory={activeStory} onOpenStorySelector={handleOpenStorySelector} onShowStoryGuide={handleShowStoryGuide} />
+          <Navbar activeStory={activeStory} onOpenStorySelector={handleOpenStorySelector} onShowStoryGuide={handleShowStoryGuide} onStartTour={handleStartTour} onOpenSearch={handleOpenSearch} />
 
           <Box sx={{ flexGrow: 1, display: 'flex', overflow: 'hidden', position: 'relative' }}>
             {/* ─── Persistent Primary Left Sidebar (El Padre) ──────────────────── */}
@@ -232,6 +286,8 @@ export default function MainLayout({ children }) {
               characters={characters}
               characterFolders={characterFolders}
               onOpenCharactersDrawer={openCharacterDrawer}
+              onViewCharacter={handleViewCharacterFromTree}
+              onEditCharacterSheet={handleOpenEditCharacter}
               onDeleteCharacter={handleDeleteCharacterFromTree}
               onOpenEditEvent={handleViewEventFromTree}
               onRenameEvent={handleRenameEventFromTree}
@@ -258,7 +314,8 @@ export default function MainLayout({ children }) {
             />
 
             {/* ─── Page Content (Lienzo / Workspace amplio y despejado) ───────── */}
-            <Box sx={{ flexGrow: 1, height: '100%', overflow: 'hidden', display: 'flex', minWidth: 0 }}>
+            {/* La clave hace que cada página entre con un fundido al navegar */}
+            <Box key={router.pathname} sx={{ flexGrow: 1, height: '100%', overflow: 'hidden', display: 'flex', minWidth: 0, animation: 'soft-fade-in 300ms ease-out' }}>
               {children}
             </Box>
           </Box>
@@ -282,8 +339,35 @@ export default function MainLayout({ children }) {
             />
           )}
 
+          {readCharacterId && (
+            <CharacterReadModal
+              variant="panel"
+              portalTarget={ownsCharacterPanel ? characterSlot : null}
+              wide={isDetailExpanded}
+              open
+              onClose={closeCharacterSheet}
+              character={readCharacter}
+              availableTags={characterTags}
+              availableFolders={characterFolders}
+              customArchetypes={customArchetypes}
+              onEdit={handleOpenEditCharacter}
+            />
+          )}
+
           {/* ─── Eventos: ficha, edición, historial y respaldo en el panel ──── */}
           <EventPanelHost />
+
+          {/* ─── Recorrido inicial para quien llega por primera vez ──── */}
+          <AppTour startRequest={tourRequest} onOpenStorySelector={handleOpenStorySelector} />
+
+          {searchOpen !== null && (
+            <CommandPalette
+              open={searchOpen}
+              onClose={() => setSearchOpen(false)}
+              onOpenStories={handleOpenStorySelector}
+              onStartTour={handleStartTour}
+            />
+          )}
 
           {storyModalMounted && (
             <StoryModal

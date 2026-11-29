@@ -20,12 +20,19 @@ import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import PaletteOutlinedIcon from '@mui/icons-material/PaletteOutlined';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import AccountTreeOutlinedIcon from '@mui/icons-material/AccountTreeOutlined';
 import FlareIcon from '@mui/icons-material/Flare';
 import PostAddOutlinedIcon from '@mui/icons-material/PostAddOutlined';
+import { getLuminance } from '@mui/material/styles';
 import IconAction from '../common/IconAction';
 import { APP_CONFIG, DEFAULT_ENTITY_COLOR, normalizeImportance } from '../../constants/constants';
+import {
+  treeSectionSx, treeHeaderSx, treeIconSx, treeTitleSx, treeCountSx, treeBodySx, treeRowSx,
+  revealActionsSx, treeInlineInputSx,
+} from '../../constants/treeStyles';
+
+// El mismo marcador numerado de las cartas de evento
+const RIBBON_SHAPE = 'polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%)';
 
 const BOARD_COLORS = [
   '#8c6d53', '#6d7a8c', '#5a8c6d', '#8c5a6d',
@@ -58,21 +65,7 @@ export function InlineFolderInput({ level = 0, onCommit, onCancel }) {
   };
 
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 0.8,
-        pl: `${8 + level * 16}px`,
-        pr: 1,
-        py: 0.45,
-        borderRadius: 1.5,
-        bgcolor: 'action.hover',
-        border: '1px solid',
-        borderColor: 'primary.main',
-        my: 0.3,
-      }}
-    >
+    <Box sx={treeInlineInputSx}>
       <FolderIcon sx={{ fontSize: 16, color: 'primary.main', flexShrink: 0 }} />
       <TextField
         inputRef={inputRef}
@@ -172,10 +165,10 @@ export default function BoardTreeItem({
     setEditingName(false);
   };
 
-  const INDENT = 16;
+  const color = board.color || 'primary.main';
 
   return (
-    <Box>
+    <Box sx={treeSectionSx(level)}>
       {/* Board / Folder Row */}
       <Box
         onClick={(e) => {
@@ -192,23 +185,8 @@ export default function BoardTreeItem({
           if (onSelect) onSelect(board);
         }}
         sx={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 0.5,
-          pl: `${8 + level * INDENT}px`,
-          pr: 0.5,
-          py: 0.5,
-          borderRadius: 1.5,
-          cursor: 'pointer',
-          bgcolor: isActive ? 'action.selected' : 'transparent',
-          borderLeft: isActive
-            ? `3px solid ${board.color || DEFAULT_ENTITY_COLOR}`
-            : '3px solid transparent',
-          transition: 'all 0.15s ease',
-          '&:hover': {
-            bgcolor: isActive ? 'action.selected' : 'action.hover',
-            '& .board-actions': { opacity: 1 },
-          },
+          ...treeHeaderSx(isActive),
+          ...revealActionsSx('board-actions', 'board-meta'),
         }}
       >
         {/* Expand / Collapse arrow */}
@@ -221,11 +199,7 @@ export default function BoardTreeItem({
             }}
             sx={{ p: 0.2, flexShrink: 0, color: 'text.secondary' }}
           >
-            {open ? (
-              <ExpandLessIcon sx={{ fontSize: 14 }} />
-            ) : (
-              <ExpandMoreIcon sx={{ fontSize: 14 }} />
-            )}
+            <ExpandMoreIcon sx={{ fontSize: 18, transform: open ? 'none' : 'rotate(-90deg)', transition: 'transform 0.18s ease' }} />
           </IconAction>
         ) : (
           <Box sx={{ width: 22, flexShrink: 0 }} />
@@ -233,13 +207,9 @@ export default function BoardTreeItem({
 
         {/* Folder Icon */}
         {open && hasExpandableContent ? (
-          <FolderOpenIcon
-            sx={{ fontSize: 16, color: board.color || 'primary.main', flexShrink: 0 }}
-          />
+          <FolderOpenIcon sx={treeIconSx(level, color)} />
         ) : (
-          <FolderIcon
-            sx={{ fontSize: 16, color: board.color || 'primary.main', flexShrink: 0 }}
-          />
+          <FolderIcon sx={treeIconSx(level, color)} />
         )}
 
         {/* Folder Name (or Inline Renaming) */}
@@ -260,41 +230,18 @@ export default function BoardTreeItem({
             onClick={(e) => e.stopPropagation()}
             size="small"
             variant="standard"
-            sx={{ flexGrow: 1, ml: 0.5 }}
-            inputProps={{ style: { fontSize: '0.8rem', fontWeight: 600, padding: '1px 0' } }}
+            sx={{ flexGrow: 1 }}
+            inputProps={{ style: { fontSize: '0.82rem', fontWeight: 700, padding: '1px 0' } }}
           />
         ) : (
-          <Typography
-            noWrap
-            sx={{
-              flexGrow: 1,
-              fontSize: '0.82rem',
-              fontWeight: isActive ? 700 : 500,
-              color: isActive ? 'text.primary' : 'text.secondary',
-              lineHeight: 1.3,
-              ml: 0.5,
-            }}
-          >
+          <Typography noWrap sx={treeTitleSx(level)}>
             {board.name}
           </Typography>
         )}
 
-        {/* Event Count Badge */}
+        {/* Total de eventos */}
         {boardEvents.length > 0 && !editingName && (
-          <Typography
-            variant="caption"
-            sx={{
-              fontSize: '0.68rem',
-              fontWeight: 700,
-              color: 'text.disabled',
-              bgcolor: 'background.subtle',
-              border: '1px solid',
-              borderColor: 'divider',
-              borderRadius: 0.8,
-              px: 0.6,
-              flexShrink: 0,
-            }}
-          >
+          <Typography component="span" className="board-meta" sx={treeCountSx}>
             {boardEvents.length}
           </Typography>
         )}
@@ -302,7 +249,7 @@ export default function BoardTreeItem({
         {/* Hover Actions */}
         <Box
           className="board-actions"
-          sx={{ display: 'flex', opacity: 0, transition: 'opacity 0.15s', flexShrink: 0 }}
+          sx={{ bgcolor: 'background.paper', borderRadius: 1.5, flexShrink: 0 }}
         >
           <Tooltip title="Crear sub-carpeta (sub-tablero)">
             <IconButton
@@ -425,7 +372,8 @@ export default function BoardTreeItem({
       </Menu>
 
       {/* Expanded Content: Sub-boards + Events */}
-      <Collapse in={open} timeout="auto" sx={{ borderLeft: level > 0 ? '1px solid' : 0, borderColor: 'divider', ml: level > 0 ? 1.5 : 0 }}>
+      <Collapse in={open} timeout="auto">
+        <Box sx={hasExpandableContent || isCreatingChildHere ? treeBodySx : undefined}>
         {/* Inline Folder Creator for Sub-board */}
         {isCreatingChildHere && (
           <InlineFolderInput
@@ -463,7 +411,11 @@ export default function BoardTreeItem({
         </Box>
 
         {/* Events (Files inside this folder) */}
-        {boardEvents.map((ev) => (
+        {boardEvents.map((ev) => {
+          const accent = ev.color_tag || board.color || DEFAULT_ENTITY_COLOR;
+          // Sobre colores claros el número va en café para que se lea
+          const isLightAccent = accent.startsWith('#') && getLuminance(accent) > 0.4;
+          return (
           <Box
             key={ev.id}
             // Clic: muestra la ficha del evento en el panel. El lápiz renombra aquí mismo
@@ -473,47 +425,27 @@ export default function BoardTreeItem({
               }
               onOpenEditEvent && onOpenEditEvent(ev);
             }}
-            sx={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 0.8,
-              pl: `${12 + (level + 1) * INDENT}px`,
-              pr: 0.5,
-              py: 0.45,
-              borderRadius: 1.5,
-              cursor: 'pointer',
-              transition: 'all 0.12s ease',
-              borderLeft: '2px solid transparent',
-              '&:hover': {
-                borderLeftColor: board.color || 'primary.main',
-                bgcolor: 'action.hover',
-                '& .ev-actions': { opacity: 1 },
-              },
-            }}
+            sx={{ ...treeRowSx, cursor: 'pointer', ...revealActionsSx('ev-actions', 'ev-meta') }}
           >
-            {/* Event Dot */}
+            {/* Marcador numerado, igual que en la carta del lienzo */}
             <Box
               sx={{
-                width: 7,
-                height: 7,
-                borderRadius: '50%',
-                bgcolor: ev.color_tag || board.color || 'primary.main',
+                width: 21,
+                height: 27,
+                pt: '5px',
+                alignSelf: 'flex-start',
                 flexShrink: 0,
-              }}
-            />
-
-            {/* Event Order */}
-            <Typography
-              variant="caption"
-              sx={{
-                fontSize: '0.68rem',
-                fontWeight: 700,
-                color: 'text.disabled',
-                flexShrink: 0,
+                textAlign: 'center',
+                bgcolor: accent,
+                color: isLightAccent ? '#5c3a1c' : '#fff',
+                clipPath: RIBBON_SHAPE,
+                fontSize: '0.66rem',
+                fontWeight: 800,
+                lineHeight: 1.2,
               }}
             >
-              #{eventOrderMap.get(ev.id) ?? Math.round(Number(ev.order_index) || 1)}
-            </Typography>
+              {eventOrderMap.get(ev.id) ?? Math.round(Number(ev.order_index) || 1)}
+            </Box>
 
             {/* Event Title (or Inline Renaming) */}
             {eventDraft?.id === ev.id ? (
@@ -535,7 +467,7 @@ export default function BoardTreeItem({
                 inputProps={{
                   'aria-label': 'Nombre del evento',
                   maxLength: APP_CONFIG.EVENT_TITLE_MAX_LENGTH,
-                  style: { fontSize: '0.78rem', fontWeight: 600, padding: '1px 0' },
+                  style: { fontSize: '0.8rem', fontWeight: 600, padding: '1px 0' },
                 }}
               />
             ) : (
@@ -543,43 +475,45 @@ export default function BoardTreeItem({
                 noWrap
                 sx={{
                   flexGrow: 1,
-                  fontSize: '0.78rem',
-                  fontWeight: 500,
-                  color: 'text.secondary',
-                  lineHeight: 1.25,
+                  fontSize: '0.8rem',
+                  fontWeight: 600,
+                  color: 'text.primary',
+                  lineHeight: 1.3,
                 }}
               >
                 {ev.title}
               </Typography>
             )}
 
-            {/* Legendary / Major Event Icon */}
-            {normalizeImportance(ev.importance_level) === 'high' && (
-              <FlareIcon sx={{ fontSize: 13, color: 'secondary.main', flexShrink: 0 }} />
-            )}
+            <Box className="ev-meta" sx={{ display: 'flex', alignItems: 'center', gap: 0.6, flexShrink: 0 }}>
+              {/* Legendary / Major Event Icon */}
+              {normalizeImportance(ev.importance_level) === 'high' && (
+                <FlareIcon sx={{ fontSize: 14, color: 'secondary.main', flexShrink: 0 }} />
+              )}
 
-            {/* Event Character color dots preview */}
-            {ev.event_characters && ev.event_characters.length > 0 && (
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.3, flexShrink: 0 }}>
-                {ev.event_characters.slice(0, 3).map((ec) => (
-                  <Box
-                    key={ec.id}
-                    sx={{
-                      width: 5,
-                      height: 5,
-                      borderRadius: '50%',
-                      bgcolor: ec.character?.color_tag || 'text.disabled',
-                    }}
-                  />
-                ))}
-              </Box>
-            )}
+              {/* Event Character color dots preview */}
+              {ev.event_characters && ev.event_characters.length > 0 && (
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.3, flexShrink: 0 }}>
+                  {ev.event_characters.slice(0, 3).map((ec) => (
+                    <Box
+                      key={ec.id}
+                      sx={{
+                        width: 7,
+                        height: 7,
+                        borderRadius: '50%',
+                        bgcolor: ec.character?.color_tag || 'text.disabled',
+                      }}
+                    />
+                  ))}
+                </Box>
+              )}
+            </Box>
 
             {/* Hover Actions for Event */}
             {eventDraft?.id !== ev.id && (
               <Box
                 className="ev-actions"
-                sx={{ display: 'flex', opacity: 0, transition: 'opacity 0.15s', flexShrink: 0 }}
+                sx={{ bgcolor: 'background.paper', borderRadius: 1.5, flexShrink: 0 }}
               >
                 <Tooltip title="Renombrar evento">
                   <IconButton
@@ -609,7 +543,9 @@ export default function BoardTreeItem({
               </Box>
             )}
           </Box>
-        ))}
+          );
+        })}
+        </Box>
       </Collapse>
     </Box>
   );

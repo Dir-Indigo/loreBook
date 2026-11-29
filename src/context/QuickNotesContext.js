@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import { ApiService } from '../utils/ApiService';
 import { useAuth } from './AuthContext';
 import { useStory } from './StoryContext';
+import { useNotify } from './FeedbackContext';
 import { useWorkspaceView } from './WorkspaceViewContext';
 import { savePreference, onPreferencesSynced } from '../utils/preferences';
 import { getLuminance } from '@mui/material/styles';
@@ -81,6 +82,7 @@ export const compareNotes = (sortBy = DEFAULT_NOTE_SORT, stories = []) => {
 
 export const QuickNotesProvider = ({ children }) => {
   const { user } = useAuth();
+  const notify = useNotify();
   const [notes, setNotes] = useState([]);
   const [notesLoading, setNotesLoading] = useState(false);
   const [totalCount, setTotalCount] = useState(0);
@@ -371,9 +373,23 @@ export const QuickNotesProvider = ({ children }) => {
     return result;
   }, [loadNotes]);
 
+  // «Deshacer» vuelve a crear la idea con su texto, color, estado, historia y chincheta
+  const restoreNote = useCallback(async (note) => {
+    const result = await createNote({ content: note.content, color: note.color, story_id: note.story_id, status: note.status });
+    if (result.error || !result.data) {
+      notify.error('No se pudo recuperar la idea.');
+      return;
+    }
+    if (note.is_pinned) updateNote(result.data.id, { is_pinned: true });
+  }, [createNote, updateNote, notify]);
+  // El aviso conserva el botón unos segundos: se usa la versión vigente de la función
+  const restoreNoteRef = useRef(restoreNote);
+  restoreNoteRef.current = restoreNote;
+
   const deleteNote = useCallback(async (id) => {
     // Optimistic delete
     const previous = notes;
+    const removed = notes.find((n) => n.id === id);
     setNotes((prev) => prev.filter((n) => n.id !== id));
     setTotalCount((c) => Math.max(0, c - 1));
 
@@ -381,9 +397,12 @@ export const QuickNotesProvider = ({ children }) => {
     if (result.error) {
       setNotes(previous);
       setTotalCount((c) => c + 1);
+      notify.error('No se pudo eliminar la idea.');
+    } else if (removed?.content?.trim()) {
+      notify.info('Idea eliminada.', { actionLabel: 'Deshacer', onAction: () => restoreNoteRef.current(removed) });
     }
     return result;
-  }, [notes]);
+  }, [notes, notify]);
 
   const togglePin = useCallback((id) => {
     const note = notes.find((n) => n.id === id);

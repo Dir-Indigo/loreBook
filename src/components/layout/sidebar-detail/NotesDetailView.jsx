@@ -26,6 +26,7 @@ import IconAction from '../../common/IconAction';
 import EventColorSelector from '../../canvas/EventColorSelector';
 import Illustration from '../../common/Illustration';
 import IdeaCard from '../../ideas/IdeaCard';
+import { useDraft } from '../../../hooks/useDraft';
 import { corkBoardSx, boardLabelSx } from '../../../constants/corkStyles';
 
 // ─── Ultra-Dense Row View (List Mode) ─────────────────────────────────────────
@@ -122,7 +123,8 @@ export default function NotesDetailView({ isExpanded = false }) {
     togglePin,
   } = useQuickNotes();
 
-  const [quickText, setQuickText] = useState('');
+  // Lo escrito sin enviar se conserva al cambiar de sección del panel o recargar
+  const [quickText, setQuickText] = useDraft('idea_panel');
   // Sin elegir otro, la idea nace con el color por defecto
   const [pickedColor, setPickedColor] = useState(null);
   const selectedColor = pickedColor || defaultNoteColor || NOTE_COLORS[0];
@@ -155,7 +157,7 @@ export default function NotesDetailView({ isExpanded = false }) {
     <Box sx={{ display: 'flex', flexDirection: 'column', flexGrow: 1, overflow: 'hidden' }}>
       {/* ─── Compact Controls Bar: Scope Filters & View Toggles ──────────── */}
       <Box
-        className="detail-panel-bar"
+        className="detail-panel-bar detail-subheader"
         sx={{
           px: 1.2,
           py: 0.6,

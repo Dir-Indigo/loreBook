@@ -12,7 +12,6 @@ import {
   Divider,
   TextField,
   Avatar,
-  Chip,
 } from '@mui/material';
 import FolderOpenIcon from '@mui/icons-material/FolderOpen';
 import FolderIcon from '@mui/icons-material/Folder';
@@ -23,7 +22,6 @@ import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import PaletteOutlinedIcon from '@mui/icons-material/PaletteOutlined';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import LocalOfferOutlinedIcon from '@mui/icons-material/LocalOfferOutlined';
 import DriveFileMoveOutlinedIcon from '@mui/icons-material/DriveFileMoveOutlined';
 import AccountTreeOutlinedIcon from '@mui/icons-material/AccountTreeOutlined';
@@ -32,6 +30,10 @@ import PublicOutlinedIcon from '@mui/icons-material/PublicOutlined';
 import IconAction from '../common/IconAction';
 import { DEFAULT_ENTITY_COLOR } from '../../constants/constants';
 import { characterAvatarSx } from '../../constants/characterAvatarStyles';
+import {
+  treeSectionSx, treeHeaderSx, treeIconSx, treeTitleSx, treeCountSx, treeBodySx, treeRowSx,
+  revealActionsSx, treeInlineInputSx,
+} from '../../constants/treeStyles';
 
 const FOLDER_COLORS = [
   '#8c6d53', '#6d7a8c', '#5a8c6d', '#8c5a6d',
@@ -64,21 +66,7 @@ export function InlineFolderInput({ level = 0, onCommit, onCancel }) {
   };
 
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 0.8,
-        pl: `${8 + level * 16}px`,
-        pr: 1,
-        py: 0.45,
-        borderRadius: 1.5,
-        bgcolor: 'action.hover',
-        border: '1px solid',
-        borderColor: 'primary.main',
-        my: 0.3,
-      }}
-    >
+    <Box sx={treeInlineInputSx}>
       <FolderIcon sx={{ fontSize: 16, color: 'primary.main', flexShrink: 0 }} />
       <TextField
         inputRef={inputRef}
@@ -166,7 +154,7 @@ export default function CharacterFolderTreeItem({
     setEditingName(false);
   };
 
-  const INDENT = 16;
+  const color = folder.color || 'primary.main';
 
   const isCharacterDrag = (e) => (
     e.dataTransfer.types.includes('application/lorebook-character-id') || e.dataTransfer.types.includes('text/plain')
@@ -202,8 +190,9 @@ export default function CharacterFolderTreeItem({
       }}
       sx={{
         borderRadius: 1.5,
-        outline: isDragOverFolder ? `2px dashed ${folder.color || 'primary.main'}` : '2px dashed transparent',
-        outlineOffset: -1,
+        ...treeSectionSx(level),
+        outline: isDragOverFolder ? `2px dashed ${folder.color || DEFAULT_ENTITY_COLOR}` : '2px dashed transparent',
+        outlineOffset: -2,
         bgcolor: isDragOverFolder ? 'action.hover' : 'transparent',
         transition: 'background-color 0.12s ease, outline-color 0.12s ease',
       }}
@@ -223,23 +212,8 @@ export default function CharacterFolderTreeItem({
           if (onSelectFolder) onSelectFolder(folder.id);
         }}
         sx={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 0.5,
-          pl: `${8 + level * INDENT}px`,
-          pr: 0.5,
-          py: 0.5,
-          borderRadius: 1.5,
-          cursor: 'pointer',
-          bgcolor: isActive ? 'action.selected' : 'transparent',
-          borderLeft: isActive
-            ? `3px solid ${folder.color || DEFAULT_ENTITY_COLOR}`
-            : '3px solid transparent',
-          transition: 'all 0.15s ease',
-          '&:hover': {
-            bgcolor: isActive ? 'action.selected' : 'action.hover',
-            '& .folder-actions': { opacity: 1 },
-          },
+          ...treeHeaderSx(isActive),
+          ...revealActionsSx('folder-actions', 'folder-meta'),
         }}
       >
         {/* Expand / Collapse arrow */}
@@ -252,11 +226,7 @@ export default function CharacterFolderTreeItem({
             }}
             sx={{ p: 0.2, flexShrink: 0, color: 'text.secondary' }}
           >
-            {open ? (
-              <ExpandLessIcon sx={{ fontSize: 14 }} />
-            ) : (
-              <ExpandMoreIcon sx={{ fontSize: 14 }} />
-            )}
+            <ExpandMoreIcon sx={{ fontSize: 18, transform: open ? 'none' : 'rotate(-90deg)', transition: 'transform 0.18s ease' }} />
           </IconAction>
         ) : (
           <Box sx={{ width: 22, flexShrink: 0 }} />
@@ -264,17 +234,11 @@ export default function CharacterFolderTreeItem({
 
         {/* Folder Icon */}
         {isDefault ? (
-          <FolderSpecialIcon
-            sx={{ fontSize: 16, color: folder.color || 'primary.main', flexShrink: 0 }}
-          />
+          <FolderSpecialIcon sx={treeIconSx(level, color)} />
         ) : open && hasExpandableContent ? (
-          <FolderOpenIcon
-            sx={{ fontSize: 16, color: folder.color || 'primary.main', flexShrink: 0 }}
-          />
+          <FolderOpenIcon sx={treeIconSx(level, color)} />
         ) : (
-          <FolderIcon
-            sx={{ fontSize: 16, color: folder.color || 'primary.main', flexShrink: 0 }}
-          />
+          <FolderIcon sx={treeIconSx(level, color)} />
         )}
 
         {/* Folder Name (or Inline Renaming) */}
@@ -295,41 +259,18 @@ export default function CharacterFolderTreeItem({
             onClick={(e) => e.stopPropagation()}
             size="small"
             variant="standard"
-            sx={{ flexGrow: 1, ml: 0.5 }}
-            inputProps={{ style: { fontSize: '0.8rem', fontWeight: 600, padding: '1px 0' } }}
+            sx={{ flexGrow: 1 }}
+            inputProps={{ style: { fontSize: '0.82rem', fontWeight: 700, padding: '1px 0' } }}
           />
         ) : (
-          <Typography
-            noWrap
-            sx={{
-              flexGrow: 1,
-              fontSize: '0.82rem',
-              fontWeight: isActive ? 700 : 500,
-              color: isActive ? 'text.primary' : 'text.secondary',
-              lineHeight: 1.3,
-              ml: 0.5,
-            }}
-          >
+          <Typography noWrap sx={treeTitleSx(level)}>
             {folder.name}
           </Typography>
         )}
 
-        {/* Character Count Badge */}
+        {/* Total de personajes */}
         {!editingName && (
-          <Typography
-            variant="caption"
-            sx={{
-              fontSize: '0.68rem',
-              fontWeight: 700,
-              color: 'text.disabled',
-              bgcolor: 'background.subtle',
-              border: '1px solid',
-              borderColor: 'divider',
-              borderRadius: 0.8,
-              px: 0.6,
-              flexShrink: 0,
-            }}
-          >
+          <Typography component="span" className="folder-meta" sx={treeCountSx}>
             {folderChars.length}
           </Typography>
         )}
@@ -337,7 +278,7 @@ export default function CharacterFolderTreeItem({
         {/* Hover Actions */}
         <Box
           className="folder-actions"
-          sx={{ display: 'flex', opacity: 0, transition: 'opacity 0.15s', flexShrink: 0 }}
+          sx={{ bgcolor: 'background.paper', borderRadius: 1.5, flexShrink: 0 }}
         >
           <Tooltip title="Crear subcarpeta">
             <IconButton
@@ -465,7 +406,8 @@ export default function CharacterFolderTreeItem({
       </Menu>
 
       {/* Expanded Content: Sub-folders + Characters inside this folder */}
-      <Collapse in={open} timeout="auto" sx={{ borderLeft: level > 0 ? '1px solid' : 0, borderColor: 'divider', ml: level > 0 ? 1.5 : 0 }}>
+      <Collapse in={open} timeout="auto">
+        <Box sx={hasExpandableContent || isCreatingChildHere ? treeBodySx : undefined}>
         {/* Inline Folder Creator for Sub-folder */}
         {isCreatingChildHere && (
           <InlineFolderInput
@@ -517,36 +459,24 @@ export default function CharacterFolderTreeItem({
               if (onSelectCharacter) onSelectCharacter(char);
             }}
             sx={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 0.8,
-              pl: `${12 + (level + 1) * INDENT}px`,
-              pr: 0.5,
-              py: 0.4,
-              borderRadius: 1.5,
+              ...treeRowSx,
               cursor: 'grab',
-              transition: 'all 0.12s ease',
-              borderLeft: '2px solid transparent',
               '&:active': { cursor: 'grabbing' },
-              '&:hover': {
-                borderLeftColor: char.color_tag || folder.color || 'primary.main',
-                bgcolor: 'action.hover',
-                '& .char-item-actions': { opacity: 1 },
-              },
+              ...revealActionsSx('char-item-actions', 'char-item-meta'),
             }}
           >
-            {/* Character Dot / Mini Avatar */}
+            {/* Retrato */}
             <Avatar
               src={char.avatar_url || ''}
               sx={{
-                width: 18,
-                height: 18,
-                fontSize: '0.68rem',
-                fontWeight: 700,
+                width: 28,
+                height: 28,
+                fontSize: '0.78rem',
+                fontWeight: 800,
                 bgcolor: char.color_tag || folder.color || 'primary.main',
                 color: '#fff',
                 flexShrink: 0,
-                ...characterAvatarSx(char.color_tag || folder.color, 1),
+                ...characterAvatarSx(char.color_tag || folder.color, 2),
               }}
             >
               {char.name?.charAt(0)}
@@ -557,41 +487,33 @@ export default function CharacterFolderTreeItem({
               noWrap
               sx={{
                 flexGrow: 1,
-                fontSize: '0.78rem',
+                fontSize: '0.82rem',
                 fontWeight: 600,
-                color: 'text.secondary',
-                lineHeight: 1.25,
+                color: 'text.primary',
+                lineHeight: 1.3,
               }}
             >
               {char.name}
             </Typography>
 
-            {/* Character Role / Archetype Chip */}
-            {char.role_archetype && (
-              <Chip
-                label={char.role_archetype}
-                size="small"
-                sx={{
-                  height: 16,
-                  fontSize: '0.68rem',
-                  fontWeight: 600,
-                  bgcolor: 'background.subtle',
-                  flexShrink: 0,
-                  maxWidth: 80,
-                  '& .MuiChip-label': { px: 0.4 },
-                }}
-              />
-            )}
+            <Box className="char-item-meta" sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexShrink: 0 }}>
+              {/* Rol o arquetipo, como texto discreto */}
+              {char.role_archetype && (
+                <Typography noWrap variant="caption" sx={{ fontSize: '0.68rem', color: 'text.secondary', maxWidth: 96 }}>
+                  {char.role_archetype}
+                </Typography>
+              )}
 
-            {/* Global Icon */}
-            {char.is_global && (
-              <PublicOutlinedIcon sx={{ fontSize: 12, color: 'secondary.main', flexShrink: 0 }} />
-            )}
+              {/* Global Icon */}
+              {char.is_global && (
+                <PublicOutlinedIcon sx={{ fontSize: 13, color: 'secondary.main', flexShrink: 0 }} />
+              )}
+            </Box>
 
             {/* Hover Actions for Character */}
             <Box
               className="char-item-actions"
-              sx={{ display: 'flex', opacity: 0, transition: 'opacity 0.15s', flexShrink: 0 }}
+              sx={{ bgcolor: 'background.paper', borderRadius: 1.5, flexShrink: 0 }}
             >
               <Tooltip title="Mover a otra carpeta">
                 <IconButton
@@ -622,6 +544,7 @@ export default function CharacterFolderTreeItem({
             </Box>
           </Box>
         ))}
+        </Box>
       </Collapse>
 
       {/* Context Menu for Individual Character in Tree */}

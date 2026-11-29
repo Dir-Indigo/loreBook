@@ -4,15 +4,10 @@ import {
   Typography,
   IconButton,
   Button,
-  List,
-  ListItem,
-  ListItemText,
-  Chip,
   Tooltip,
   Menu,
   MenuItem,
   ListItemIcon,
-  Paper,
   Divider,
 } from '@mui/material';
 import AutoStoriesIcon from '@mui/icons-material/AutoStories';
@@ -26,6 +21,8 @@ import { useManuscriptCore } from '../../../context/ManuscriptContext';
 import { useWorkspaceView, WORKSPACE_VIEW_KEYS } from '../../../context/WorkspaceViewContext';
 import { useConfirm } from '../../../context/FeedbackContext';
 import IconAction from '../../common/IconAction';
+import CustomButton from '../../common/CustomButton';
+import { SidebarHeader, TOOL_BUTTON_SX } from './SidebarParts';
 
 export default function SidebarManuscriptSection({ story }) {
   const confirm = useConfirm();
@@ -71,74 +68,41 @@ export default function SidebarManuscriptSection({ story }) {
   };
 
   const statusColors = {
-    draft: { label: 'Borrador', color: 'default' },
-    review: { label: 'Revisión', color: 'warning' },
-    done: { label: 'Finalizado', color: 'success' },
+    draft: { label: 'Borrador', color: 'text.disabled' },
+    review: { label: 'Revisión', color: 'warning.main' },
+    done: { label: 'Finalizado', color: 'success.main' },
   };
+
+  const chapterCount = `${chapters.length} ${chapters.length === 1 ? 'capítulo' : 'capítulos'}`;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', flexGrow: 1, overflow: 'hidden' }}>
-      {/* ── Header ──────────────────────────────────────────────────────── */}
-      <Box
-        sx={{
-          p: 1.2,
-          px: 2,
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          borderBottom: 1,
-          borderColor: 'divider',
-        }}
-      >
-        <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary', textTransform: 'uppercase', fontSize: '0.7rem' }}>
-          Capítulos ({chapters.length})
-        </Typography>
+      {/* ── Header, con la extensión acumulada de la obra ───────────────── */}
+      <SidebarHeader title="Capítulos" caption={`${chapterCount} · ${totalManuscriptWords.toLocaleString()} palabras`}>
+        <CustomButton
+          variant="outlined"
+          size="small"
+          startIcon={<AddIcon />}
+          onClick={() => createChapter()}
+          sx={{ height: 34, fontSize: '0.76rem', fontWeight: 700, bgcolor: 'background.paper' }}
+        >
+          Nuevo
+        </CustomButton>
 
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.6 }}>
-          <Tooltip title="Abrir editor en la pizarra">
-            <IconButton
-              size="small"
-              onClick={() => setActiveView(WORKSPACE_VIEW_KEYS.MANUSCRIPT)}
-              sx={{ p: 0.4 }}
-            >
-              <OpenInNewIcon sx={{ fontSize: 16 }} />
-            </IconButton>
-          </Tooltip>
-
-          <Button
+        <Tooltip title="Abrir editor en la pizarra">
+          <IconButton
             size="small"
-            variant="contained"
-            color="primary"
-            startIcon={<AddIcon sx={{ fontSize: 14 }} />}
-            onClick={() => createChapter()}
-            sx={{
-              fontSize: '0.68rem',
-              fontWeight: 700,
-              textTransform: 'none',
-              py: 0.2,
-              px: 1,
-              borderRadius: 1.5,
-            }}
+            aria-label="Abrir editor en la pizarra"
+            onClick={() => setActiveView(WORKSPACE_VIEW_KEYS.MANUSCRIPT)}
+            sx={TOOL_BUTTON_SX}
           >
-            Nuevo
-          </Button>
-        </Box>
-      </Box>
-
-      {/* ── Resumen de Palabras de la Obra ──────────────────────────────── */}
-      <Box sx={{ px: 2, py: 1.2, borderBottom: 1, borderColor: 'divider', bgcolor: 'background.subtle' }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
-            Extensión acumulada:
-          </Typography>
-          <Typography variant="caption" sx={{ fontWeight: 800, color: 'primary.main' }}>
-            {totalManuscriptWords.toLocaleString()} palabras
-          </Typography>
-        </Box>
-      </Box>
+            <OpenInNewIcon fontSize="small" />
+          </IconButton>
+        </Tooltip>
+      </SidebarHeader>
 
       {/* ── Lista de Capítulos ──────────────────────────────────────────── */}
-      <Box sx={{ flexGrow: 1, overflowY: 'auto', p: 1.2 }}>
+      <Box sx={{ flexGrow: 1, overflowY: 'auto', px: 1, pb: 1 }}>
         {chapters.length === 0 ? (
           <Box sx={{ textAlign: 'center', py: 4, px: 2 }}>
             <AutoStoriesIcon sx={{ fontSize: 36, opacity: 0.3, mb: 1 }} />
@@ -156,79 +120,59 @@ export default function SidebarManuscriptSection({ story }) {
             </Button>
           </Box>
         ) : (
-          <List disablePadding sx={{ display: 'flex', flexDirection: 'column', gap: 0.8 }}>
-            {chapters.map((ch, idx) => {
-              const isSelected = ch.id === activeChapterId;
-              const hasUnsaved = isSelected && isDirty;
-              const st = statusColors[ch.status] || statusColors.draft;
+          chapters.map((ch, idx) => {
+            const isSelected = ch.id === activeChapterId;
+            const hasUnsaved = isSelected && isDirty;
+            const st = statusColors[ch.status] || statusColors.draft;
 
-              return (
-                <ListItem
-                  key={ch.id}
-                  disableGutters
+            return (
+              // Una línea fina separa un capítulo del siguiente
+              <Box key={ch.id} sx={{ py: 0.5, borderTop: 1, borderColor: 'divider', '&:first-of-type': { borderTop: 0 } }}>
+                <Box
                   onClick={() => {
                     setActiveChapterId(ch.id);
                   }}
                   sx={{
-                    p: 1.2,
-                    px: 1.5,
-                    borderRadius: 2,
-                    cursor: 'pointer',
-                    border: 1,
-                    borderColor: isSelected ? 'primary.main' : 'divider',
-                    bgcolor: isSelected ? 'action.selected' : 'background.paper',
-                    transition: 'all 0.15s ease',
                     display: 'flex',
                     alignItems: 'center',
-                    justifyContent: 'space-between',
-                    '&:hover': {
-                      bgcolor: isSelected ? 'action.selected' : 'action.hover',
-                    },
+                    gap: 1,
+                    pl: 0.8,
+                    pr: 0.4,
+                    py: 0.9,
+                    borderRadius: 1.5,
+                    cursor: 'pointer',
+                    bgcolor: isSelected ? 'action.selected' : 'transparent',
+                    transition: 'background-color 0.15s ease',
+                    '&:hover': { bgcolor: isSelected ? 'action.selected' : 'action.hover' },
                   }}
                 >
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.2, minWidth: 0, flexGrow: 1 }}>
-                    <Box
-                      sx={{
-                        width: 24,
-                        height: 24,
-                        borderRadius: 1,
-                        bgcolor: isSelected ? 'primary.main' : 'background.subtle',
-                        color: isSelected ? '#fff' : 'text.secondary',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontSize: '0.72rem',
-                        fontWeight: 800,
-                        flexShrink: 0,
-                      }}
-                    >
-                      {idx + 1}
+                  <Typography
+                    component="span"
+                    sx={{ width: 24, flexShrink: 0, alignSelf: 'flex-start', textAlign: 'center', fontSize: '0.95rem', fontWeight: 800, lineHeight: 1.2, color: isSelected ? 'primary.main' : 'text.secondary' }}
+                  >
+                    {idx + 1}
+                  </Typography>
+
+                  <Box sx={{ minWidth: 0, flexGrow: 1 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.6 }}>
+                      <Typography noWrap sx={{ fontWeight: isSelected ? 800 : 700, fontSize: '0.84rem', lineHeight: 1.3 }}>
+                        {ch.title}
+                      </Typography>
+                      {hasUnsaved && (
+                        <Tooltip title="Cambios sin guardar versión">
+                          <Box sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: 'warning.main', flexShrink: 0 }} />
+                        </Tooltip>
+                      )}
                     </Box>
 
-                    <Box sx={{ minWidth: 0, flexGrow: 1 }}>
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.6 }}>
-                        <Typography variant="body2" sx={{ fontWeight: isSelected ? 800 : 600, fontSize: '0.82rem' }} noWrap>
-                          {ch.title}
-                        </Typography>
-                        {hasUnsaved && (
-                          <Tooltip title="Cambios sin guardar versión">
-                            <Box sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: 'warning.main', flexShrink: 0 }} />
-                          </Tooltip>
-                        )}
-                      </Box>
-
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.3 }}>
-                        <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.68rem' }}>
-                          {ch.word_count || 0} palabras
-                        </Typography>
-                        <Chip
-                          size="small"
-                          label={st.label}
-                          color={st.color}
-                          variant="outlined"
-                          sx={{ height: 16, fontSize: '0.58rem', fontWeight: 700 }}
-                        />
-                      </Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.6, mt: 0.5 }}>
+                      <Typography variant="caption" noWrap sx={{ color: 'text.secondary', fontSize: '0.68rem' }}>
+                        {ch.word_count || 0} palabras
+                      </Typography>
+                      <Box sx={{ width: 7, height: 7, ml: 0.6, flexShrink: 0, borderRadius: '50%', bgcolor: st.color }} />
+                      <Typography variant="caption" noWrap sx={{ color: 'text.secondary', fontSize: '0.68rem' }}>
+                        {st.label}
+                      </Typography>
                     </Box>
                   </Box>
 
@@ -239,10 +183,10 @@ export default function SidebarManuscriptSection({ story }) {
                   >
                     <MoreVertIcon sx={{ fontSize: 16 }} />
                   </IconAction>
-                </ListItem>
-              );
-            })}
-          </List>
+                </Box>
+              </Box>
+            );
+          })
         )}
       </Box>
 

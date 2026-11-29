@@ -14,6 +14,7 @@ import { CharacterDrawerProvider } from '../context/CharacterDrawerContext';
 import { SidebarDetailProvider } from '../context/SidebarDetailContext';
 import { ManuscriptProvider } from '../context/ManuscriptContext';
 import { UserSettingsProvider } from '../context/UserSettingsContext';
+import UserScope from '../context/UserScope';
 import MainLayout from '../components/layout/MainLayout';
 import '../styles/globals.css';
 
@@ -21,17 +22,27 @@ import '../styles/globals.css';
 const fontVariables = `:root{--font-outfit:${outfit.style.fontFamily};--font-inter:${inter.style.fontFamily};}`;
 
 export default function App({ Component, pageProps }) {
+  // iPhone y iPad amplían la página sola al tocar un campo con letra pequeña. Limitar la escala lo evita y
+  // en iOS no impide ampliar con los dedos; en los demás sistemas sí lo impediría, por eso no se aplica
+  const [isIOS, setIsIOS] = React.useState(false);
+
+  React.useEffect(() => {
+    setIsIOS(/iP(ad|hone|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+  }, []);
+
   return (
     <>
       <Head>
         <title>Lorebook Studio - Narrative & Worldbuilding</title>
-        <meta name="viewport" content="initial-scale=1, width=device-width" />
+        <meta name="viewport" content={isIOS ? 'initial-scale=1, width=device-width, maximum-scale=1' : 'initial-scale=1, width=device-width'} />
       </Head>
       {/* Sin escapar: dentro de <style> las comillas escapadas por el servidor no coinciden con las del navegador */}
       <style dangerouslySetInnerHTML={{ __html: fontVariables }} />
       <LoreThemeProvider>
         <FeedbackProvider>
         <AuthProvider>
+          {/* Todo lo de dentro guarda datos de la cuenta y empieza de cero al cambiar de sesión */}
+          <UserScope>
           <UserSettingsProvider>
           <LoadingProvider>
             <StoryProvider>
@@ -55,6 +66,7 @@ export default function App({ Component, pageProps }) {
             </StoryProvider>
           </LoadingProvider>
           </UserSettingsProvider>
+          </UserScope>
         </AuthProvider>
         </FeedbackProvider>
       </LoreThemeProvider>

@@ -241,10 +241,18 @@ export default function CharactersWorkspaceView({ storyId = null }) {
     setDeleteConfirmId(null);
     // Si la ficha de ese personaje estaba abierta, se cierra
     if ((charModalOpen && selectedCharacter?.id === charId) || readCharacterId === charId) closeCharacterTask();
+    const previousCharacters = characters;
+    const previousRelationships = relationships;
     setCharacters((current) => current.filter((c) => c.id !== charId));
     setRelationships((current) => current.filter((r) => r.source_character_id !== charId && r.target_character_id !== charId));
     setSelectedCharacterIds((current) => current.filter((id) => id !== charId));
-    await ApiService.characters.delete(charId, setLoading);
+    const result = await ApiService.characters.delete(charId, setLoading);
+    // Si el servidor no lo borró, vuelve a la vista en lugar de desaparecer solo en pantalla
+    if (result?.error) {
+      setCharacters(previousCharacters);
+      setRelationships(previousRelationships);
+      notify.error('No se pudo eliminar el personaje. Se restauró.');
+    }
   };
 
   const toggleCharacterSelection = (characterId, event) => {

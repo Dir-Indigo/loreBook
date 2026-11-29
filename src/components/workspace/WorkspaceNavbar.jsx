@@ -46,6 +46,8 @@ import { useManuscriptCore } from '../../context/ManuscriptContext';
 import CharactersToolbar from './toolbars/CharactersToolbar';
 import WritingToolbar from '../manuscript/WritingToolbar';
 import IdeasToolbar from './toolbars/IdeasToolbar';
+import { focusWhenReady, IDEA_CAPTURE_ID } from '../../utils/focusWhenReady';
+import { SUB_ROW_HEIGHT, subRowCompactSx, subRowWrapWhenNarrowSx } from '../../constants/barLayout';
 import ManuscriptMobileToolbar from './toolbars/ManuscriptMobileToolbar';
 
 // Estados narrativos del capítulo, con su punto de color para el selector
@@ -98,10 +100,10 @@ export default function WorkspaceNavbar() {
     eventConnections = [],
     boards = [],
     activeBoardId,
-    setActiveBoardId,
+    selectBoard,
   } = useWorkspace();
 
-  const { notes: loadedNotes = [], totalCount: notesCount, openCreateModal: openCreateNoteModal } = useQuickNotes();
+  const { notes: loadedNotes = [], totalCount: notesCount } = useQuickNotes();
   const { openCreateEvent, openCreateChar } = useGlobalActions();
   const { prepareCreateChar } = useCharacterDrawer();
 
@@ -164,11 +166,8 @@ export default function WorkspaceNavbar() {
         openCreateChar();
       }
     } else if (activeView === WORKSPACE_VIEW_KEYS.IDEAS) {
-      if (openCreateNoteModal) {
-        openCreateNoteModal();
-      } else {
-        setActiveView(WORKSPACE_VIEW_KEYS.IDEAS);
-      }
+      // Lleva el cursor a la captura rápida (en esta barra o sobre el muro)
+      focusWhenReady(IDEA_CAPTURE_ID);
     } else if (activeView === WORKSPACE_VIEW_KEYS.MANUSCRIPT) {
       createChapter();
     }
@@ -256,6 +255,7 @@ export default function WorkspaceNavbar() {
                 <Tab
                   key={v.id}
                   value={v.id}
+                  data-tour={`tab-${v.id}`}
                   label={
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8 }}>
                       <Typography
@@ -328,6 +328,7 @@ export default function WorkspaceNavbar() {
           {/* Botón Principal Contextual */}
           <Box sx={{ display: 'flex', gap: '1px' }}>
             <Button
+              data-tour="primary-action"
               variant="contained"
               color="primary"
               size="small"
@@ -408,27 +409,40 @@ export default function WorkspaceNavbar() {
           PISO 2: BARRA DE HERRAMIENTAS CONTEXTUAL DINÁMICA
           ═══════════════════════════════════════════════════════════════════════ */}
       <Collapse in={isSubbarOpen || showIdeasCapture} timeout={180}>
+        {/* La barra mide su propio ancho: así se compacta cuando el panel de detalles le quita sitio */}
         <Box
           sx={{
-            minHeight: 42,
-            py: activeView === WORKSPACE_VIEW_KEYS.IDEAS ? 1.25 : 1,
-            px: { xs: 1, sm: 2 },
+            containerType: 'inline-size',
             borderTop: 1,
             borderColor: 'divider',
             // La captura de ideas va sobre papel; las demás barras, sobre un tono que separa sus controles
             bgcolor: activeView === WORKSPACE_VIEW_KEYS.IDEAS ? 'background.paper' : 'custom.subtle',
+          }}
+        >
+        <Box
+          sx={{
+            // Con la línea superior iguala la altura de las cabeceras del panel de detalles
+            minHeight: SUB_ROW_HEIGHT - 1,
+            py: activeView === WORKSPACE_VIEW_KEYS.IDEAS ? 0.5 : 0.8,
+            px: { xs: 1, sm: 2 },
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
             columnGap: 1.5,
             rowGap: 0.8,
-            flexWrap: 'wrap',
+            // En pantallas anchas va en una sola fila; si ni compacta cabe, se desplaza en horizontal
+            flexWrap: { xs: 'wrap', md: 'nowrap' },
+            ...(activeView !== WORKSPACE_VIEW_KEYS.IDEAS && { overflowX: { md: 'auto' } }),
+            // Los controles de cada sección entran con un fundido al cambiar de pestaña
+            '& > *': { animation: 'soft-fade-in 260ms ease-out' },
+            ...subRowCompactSx,
+            ...(activeView === WORKSPACE_VIEW_KEYS.IDEAS && subRowWrapWhenNarrowSx),
           }}
         >
           {/* ── SUBBAR: TRAMAS & EVENTOS ─────────────────────────────────── */}
           {activeView === WORKSPACE_VIEW_KEYS.EVENTS && (
             <>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.2 }}>
+              <Box className="wb-group" sx={{ display: 'flex', alignItems: 'center', gap: 1.2 }}>
                 {/* Selector de Tablero */}
                 {boards.length > 0 && (
                   <>
@@ -483,7 +497,8 @@ export default function WorkspaceNavbar() {
                           key={b.id}
                           selected={b.id === activeBoardId}
                           onClick={() => {
-                            setActiveBoardId(b.id);
+                            // Además de marcarlo, hay que traer sus eventos al lienzo
+                            if (b.id !== activeBoardId) selectBoard({ storyId: activeStory?.id, boardId: b.id });
                             setBoardMenuAnchor(null);
                           }}
                           sx={{ display: 'flex', alignItems: 'center', gap: 1.2, py: 0.8 }}
@@ -500,17 +515,17 @@ export default function WorkspaceNavbar() {
                 )}
 
                 {/* Métricas rápidas */}
-                <Typography variant="caption" sx={{ fontSize: '0.8rem', color: 'text.secondary', whiteSpace: 'nowrap' }}>
+                <Typography className="wb-l3-hide" variant="caption" sx={{ fontSize: '0.8rem', color: 'text.secondary', whiteSpace: 'nowrap' }}>
                   <Box component="strong" sx={{ color: 'text.primary' }}>{events.length}</Box> escenas ·{' '}
                   <Box component="strong" sx={{ color: 'text.primary' }}>{eventConnections.length}</Box> conexiones
                 </Typography>
               </Box>
 
               {/* Lado derecho de Tramas: ayuda, selector Detallada / Resumen y acceso a ideas */}
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, ml: 'auto', flexWrap: 'wrap' }}>
+              <Box className="wb-group" sx={{ display: 'flex', alignItems: 'center', gap: 1.5, ml: 'auto', flexWrap: 'wrap' }}>
                 {activeStory && (
                   <Tooltip title="Haz doble click en cualquier lugar vacío del canvas para crear un evento nuevo al instante">
-                    <Typography variant="caption" sx={{ display: { xs: 'none', lg: 'block' }, fontSize: '0.8rem', color: 'text.secondary' }}>
+                    <Typography className="wb-l2-hide" variant="caption" sx={{ display: { xs: 'none', lg: 'block' }, fontSize: '0.8rem', color: 'text.secondary' }}>
                       Doble clic en el lienzo para crear una escena
                     </Typography>
                   </Tooltip>
@@ -581,7 +596,7 @@ export default function WorkspaceNavbar() {
           )}
           {activeView === WORKSPACE_VIEW_KEYS.MANUSCRIPT && !isMobile && (
             <>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+              <Box className="wb-group" sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
                 {/* Selector de Capítulo Activo */}
                 {chapters.length > 0 && (
                   <>
@@ -607,7 +622,7 @@ export default function WorkspaceNavbar() {
                       }}
                     >
                       <AutoStoriesIcon sx={{ fontSize: 16, color: 'primary.main' }} />
-                      <Typography variant="caption" sx={{ fontWeight: 700, fontSize: '0.8rem' }} noWrap>
+                      <Typography className="wb-truncate" variant="caption" sx={{ fontWeight: 700, fontSize: '0.8rem', maxWidth: 180 }} noWrap>
                         {activeChapter ? activeChapter.title : 'Seleccionar Capítulo'}
                       </Typography>
                     </Button>
@@ -663,7 +678,8 @@ export default function WorkspaceNavbar() {
                     {CHAPTER_STATUSES.map((status) => (
                       <MenuItem key={status.value} value={status.value} sx={{ fontSize: '0.8rem' }}>
                         <Box component="span" sx={{ width: 8, height: 8, mr: 1, borderRadius: '50%', flexShrink: 0, bgcolor: status.color }} />
-                        {status.label}
+                        {/* En una barra muy angosta el selector muestra solo el punto de color */}
+                        <span className="wb-l3-hide">{status.label}</span>
                       </MenuItem>
                     ))}
                   </Select>
@@ -682,7 +698,10 @@ export default function WorkspaceNavbar() {
                     variant="outlined"
                     startIcon={<DifferenceIcon sx={{ fontSize: 15 }} />}
                     onClick={() => setIsDiffModalOpen(true)}
+                    className="wb-l3-icon"
+                    aria-label={isChapterDirty ? 'Ver cambios' : 'Copia al día. Ver cambios'}
                     sx={{
+                      whiteSpace: 'nowrap',
                       height: 34,
                       py: 0,
                       px: 1.4,
@@ -699,20 +718,27 @@ export default function WorkspaceNavbar() {
                       },
                     }}
                   >
-                    {isChapterDirty
-                      ? `Ver cambios +${chapterDiffSummary?.addedLines || 0} −${chapterDiffSummary?.removedLines || 0}`
-                      : 'Copia al día · Ver cambios'}
+                    {isChapterDirty ? (
+                      <span className="wb-label">
+                        <span className="wb-l1-hide">Ver cambios </span>
+                        {`+${chapterDiffSummary?.addedLines || 0} −${chapterDiffSummary?.removedLines || 0}`}
+                      </span>
+                    ) : (
+                      <span className="wb-label">
+                        <span className="wb-l1-hide">Copia al día · </span>Ver cambios
+                      </span>
+                    )}
                   </Button>
                 </Tooltip>
 
                 {/* Conteo de palabras */}
-                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: '0.8rem' }}>
+                <Typography className="wb-l2-hide" variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: '0.8rem', whiteSpace: 'nowrap' }}>
                   {chapterWordCount} palabras
                 </Typography>
               </Box>
 
               {/* Botones de acción narrativa del Subbar */}
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8, ml: 'auto', flexWrap: 'wrap' }}>
+              <Box className="wb-group" sx={{ display: 'flex', alignItems: 'center', gap: 0.8, ml: 'auto', flexWrap: 'wrap' }}>
                 {/* Formato del texto: negrita, tamaño de letra y menú Vista */}
                 <WritingToolbar
                   onBold={() => editorApiRef.current?.toggleBold()}
@@ -729,7 +755,10 @@ export default function WorkspaceNavbar() {
                     color={reviewMode ? 'success' : 'inherit'}
                     startIcon={<RateReviewOutlinedIcon sx={{ fontSize: 15 }} />}
                     onClick={() => setReviewMode((prev) => !prev)}
+                    className="wb-l2-icon"
+                    aria-label={reviewMode ? 'Revisión Activa' : 'Modo Revisión'}
                     sx={{
+                      whiteSpace: 'nowrap',
                       height: 34,
                       fontSize: '0.8rem',
                       py: 0,
@@ -740,7 +769,7 @@ export default function WorkspaceNavbar() {
                       ...(!reviewMode && { borderColor: 'divider', bgcolor: 'background.paper' }),
                     }}
                   >
-                    {reviewMode ? 'Revisión Activa' : 'Modo Revisión'}
+                    <span className="wb-label">{reviewMode ? 'Revisión Activa' : 'Modo Revisión'}</span>
                   </Button>
                 </Tooltip>
 
@@ -760,7 +789,10 @@ export default function WorkspaceNavbar() {
                       startIcon={<BookmarkAddOutlinedIcon sx={{ fontSize: 15 }} />}
                       onClick={requestSaveCopy}
                       disabled={!isChapterDirty}
+                      className="wb-l2-icon"
+                      aria-label="Crear copia de seguridad"
                       sx={{
+                        whiteSpace: 'nowrap',
                         height: 34,
                         fontSize: '0.8rem',
                         py: 0,
@@ -771,7 +803,10 @@ export default function WorkspaceNavbar() {
                         bgcolor: 'background.paper',
                       }}
                     >
-                      Crear copia de seguridad
+                      <span className="wb-label">
+                        <span className="wb-l1-hide">Crear copia de seguridad</span>
+                        <span className="wb-short">Crear copia</span>
+                      </span>
                     </Button>
                   </span>
                 </Tooltip>
@@ -796,6 +831,7 @@ export default function WorkspaceNavbar() {
               </Box>
             </>
           )}
+        </Box>
         </Box>
       </Collapse>
     </Box>

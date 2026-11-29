@@ -14,6 +14,8 @@ const AuthContext = createContext({
   refreshProfile: async () => {},
 });
 
+const EMAIL_IN_USE_MESSAGE = 'Ese correo ya está en uso. Inicia sesión con él o regístrate con otro.';
+
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
@@ -140,7 +142,14 @@ export const AuthProvider = ({ children }) => {
           },
         },
       });
-      if (error) throw error;
+      if (error) {
+        const alreadyUsed =
+          ['user_already_exists', 'email_exists'].includes(error.code) || /already (been )?registered/i.test(error.message || '');
+        throw alreadyUsed ? new Error(EMAIL_IN_USE_MESSAGE) : error;
+      }
+      // Con la confirmación por correo activa, Supabase no da error si el correo ya existe:
+      // responde con un usuario sin identidades
+      if (data?.user?.identities?.length === 0) throw new Error(EMAIL_IN_USE_MESSAGE);
 
       // Ensure a persistent session exists in localStorage across tabs
       if (!data?.session) {
@@ -150,6 +159,14 @@ export const AuthProvider = ({ children }) => {
           await fetchProfile(loginRes.data.user.id);
           return { data: loginRes.data, error: null };
         }
+        // Sin sesión no se da a nadie por conectado: todas sus peticiones saldrían como anónimas
+        const pendingConfirmation =
+          loginRes.error?.code === 'email_not_confirmed' || /not confirmed/i.test(loginRes.error?.message || '');
+        throw new Error(
+          pendingConfirmation
+            ? 'Confirma tu cuenta desde el correo que te enviamos y después inicia sesión.'
+            : 'La cuenta se registró, pero no se pudo iniciar la sesión. Prueba a entrar desde «Iniciar Sesión».'
+        );
       }
 
       if (data?.user) {

@@ -226,7 +226,7 @@ export default function CharactersDetailView({
     <Box sx={{ display: 'flex', flexDirection: 'column', flexGrow: 1, overflow: 'hidden', position: 'relative' }}>
       {/* Subtabs for Characters */}
       <Tabs
-        className="detail-panel-bar"
+        className="detail-panel-bar detail-subheader"
         value={activeCatalog || tabIndex}
         onChange={(e, val) => {
           if (typeof val === 'number') {
@@ -239,7 +239,7 @@ export default function CharactersDetailView({
         // Cada pestaña mide lo que su nombre y se reparte el sobrante; si aun así no caben, se desplazan
         variant="scrollable"
         scrollButtons="auto"
-        sx={{ borderBottom: 1, borderColor: 'divider', minHeight: 42, flexShrink: 0, '& .MuiTab-root': { flex: '1 0 auto' } }}
+        sx={{ borderBottom: 1, borderColor: 'divider', flexShrink: 0, '& .MuiTab-root': { flex: '1 0 auto' } }}
       >
         {[
           { value: 0, label: 'Fichas', count: localCharacters.length },
@@ -261,7 +261,7 @@ export default function CharactersDetailView({
                 )}
               </Box>
             }
-            sx={{ minHeight: 42, minWidth: 0, py: 0.5, px: 0.7, fontSize: '0.76rem', fontWeight: 700, textTransform: 'none' }}
+            sx={{ minHeight: 55, minWidth: 0, py: 0.5, px: 0.7, fontSize: '0.76rem', fontWeight: 700, textTransform: 'none' }}
           />
         ))}
       </Tabs>

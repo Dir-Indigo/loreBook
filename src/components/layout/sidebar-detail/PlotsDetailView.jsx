@@ -155,7 +155,7 @@ export default function PlotsDetailView() {
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', flexGrow: 1, minHeight: 0, overflow: 'hidden' }}>
-      <Box className="detail-panel-bar" sx={{ display: 'flex', alignItems: 'center', gap: 0.6, px: 1.2, py: 0.8, borderBottom: 1, borderColor: 'divider' }}>
+      <Box className="detail-panel-bar detail-subheader" sx={{ display: 'flex', alignItems: 'center', gap: 0.6, px: 1.2, py: 0.8, borderBottom: 1, borderColor: 'divider' }}>
         <TextField
           size="small"
           fullWidth

@@ -151,8 +151,9 @@ export default function CharactersToolbar() {
   return (
     <>
       {/* ── Izquierda: búsqueda, ámbito, filtros y carpeta activa ── */}
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+      <Box className="wb-group" sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
         <TextField
+          className="wb-search"
           size="small"
           placeholder="Buscar personaje o etiqueta…"
           value={charactersSearch}
@@ -201,7 +202,10 @@ export default function CharactersToolbar() {
                   '&:hover': { bgcolor: active ? 'primary.dark' : 'action.hover' },
                 }}
               >
-                {s.label} ({counts[s.countKey] ?? 0})
+                <span>
+                  {s.label}
+                  <span className="wb-l2-hide">{` (${counts[s.countKey] ?? 0})`}</span>
+                </span>
               </Button>
             );
           })}
@@ -214,9 +218,10 @@ export default function CharactersToolbar() {
           onClick={(e) => setFiltersAnchor(e.currentTarget)}
           aria-haspopup="dialog"
           aria-expanded={Boolean(filtersAnchor)}
+          aria-label="Filtros"
           sx={toolbarBtnSx}
         >
-          Filtros
+          <span className="wb-l3-hide">Filtros</span>
           {activeFilters > 0 && (
             <Box
               component="span"
@@ -313,6 +318,7 @@ export default function CharactersToolbar() {
         {/* Carpeta activa: en páginas sueltas ya la muestra el encabezado de la vista */}
         {hasWorkspaceNavbar && activeFolder && (
           <Chip
+            className="wb-truncate"
             icon={<FolderIcon sx={{ fontSize: '14px !important', color: `${activeFolder.color} !important` }} />}
             label={`Carpeta: ${activeFolder.name}`}
             onDelete={onClearFolder}
@@ -322,8 +328,8 @@ export default function CharactersToolbar() {
       </Box>
 
       {/* ── Derecha: total, vista y gestión ── */}
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, ml: 'auto', flexWrap: 'wrap' }}>
-        <Typography variant="caption" sx={{ fontSize: '0.8rem', color: 'text.secondary', whiteSpace: 'nowrap' }}>
+      <Box className="wb-group" sx={{ display: 'flex', alignItems: 'center', gap: 1, ml: 'auto', flexWrap: 'wrap' }}>
+        <Typography className="wb-l1-hide" variant="caption" sx={{ fontSize: '0.8rem', color: 'text.secondary', whiteSpace: 'nowrap' }}>
           {counts.shown} mostrados
         </Typography>
 
@@ -378,9 +384,10 @@ export default function CharactersToolbar() {
           onClick={(e) => setManageAnchor(e.currentTarget)}
           aria-haspopup="menu"
           aria-expanded={Boolean(manageAnchor)}
+          aria-label="Gestionar"
           sx={toolbarBtnSx}
         >
-          Gestionar
+          <span className="wb-l2-hide">Gestionar</span>
         </Button>
 
         <Menu

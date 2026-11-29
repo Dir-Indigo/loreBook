@@ -20,6 +20,7 @@ import EventModal from './EventModal';
 import EventReadView from './EventReadView';
 import EventVersionsModal from './EventVersionsModal';
 import CustomButton from '../common/CustomButton';
+import { useUnsavedWarning } from '../../hooks/useUnsavedWarning';
 import { APP_CONFIG } from '../../constants/constants';
 
 const isTempId = (id) => typeof id === 'string' && id.startsWith('temp-'); // aún no existe en el servidor
@@ -83,6 +84,9 @@ export default function EventPanelHost() {
   const setFormDirty = useCallback((dirty) => {
     formDirtyRef.current = dirty;
   }, []);
+
+  // Recargar o cerrar la pestaña con un evento a medias pide confirmación
+  useUnsavedWarning(() => panelTaskRef.current?.type === 'form' && formDirtyRef.current);
 
   const showPanel = (task) => {
     sessionRef.current += 1;

@@ -30,6 +30,7 @@ import MoreVertIcon from '@mui/icons-material/MoreVert';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import ExtensionOutlinedIcon from '@mui/icons-material/ExtensionOutlined';
+import SearchOutlinedIcon from '@mui/icons-material/SearchOutlined';
 import { useAuth } from '../../context/AuthContext';
 import { useWorkspaceView, WORKSPACE_VIEW_KEYS } from '../../context/WorkspaceViewContext';
 import CustomButton from '../common/CustomButton';
@@ -85,6 +86,7 @@ function ActiveStoryTitle({ story, onClick }) {
   return (
     <Tooltip title="Cambiar de historia">
       <ButtonBase
+        data-tour="story"
         onClick={onClick}
         aria-label={story ? `Historia activa: ${story.title}. Cambiar de historia` : 'Seleccionar historia'}
         sx={{
@@ -116,7 +118,7 @@ function ActiveStoryTitle({ story, onClick }) {
   );
 }
 
-function Navbar({ activeStory, onOpenStorySelector, onShowStoryGuide }) {
+function Navbar({ activeStory, onOpenStorySelector, onShowStoryGuide, onStartTour, onOpenSearch }) {
   const router = useRouter();
   const { topbar } = useTheme().palette.custom;
   const { activeView, setActiveView } = useWorkspaceView();
@@ -232,9 +234,22 @@ function Navbar({ activeStory, onOpenStorySelector, onShowStoryGuide }) {
 
         {/* Desktop Action Controls (sm and up) */}
         <Box sx={{ justifySelf: 'end', display: { xs: 'none', sm: 'flex' }, alignItems: 'center', gap: 1 }}>
+          <Tooltip title="Buscar y crear rápido (Ctrl + K)">
+            <IconButton
+              onClick={onOpenSearch}
+              size="small"
+              aria-label="Buscar"
+              aria-haspopup="dialog"
+              sx={{ border: 1, borderColor: 'divider', borderRadius: 1.5, p: 0.8 }}
+            >
+              <SearchOutlinedIcon fontSize="small" color="action" />
+            </IconButton>
+          </Tooltip>
+
           {/* Módulo de dinámicas; el nombre se muestra cuando hay ancho de sobra */}
           <Tooltip title="Dinámicas creativas con tu historia">
             <CustomButton
+              data-tour="dynamics"
               variant={isDynamicsPage ? 'contained' : 'outlined'}
               color="secondary"
               size="small"
@@ -282,6 +297,7 @@ function Navbar({ activeStory, onOpenStorySelector, onShowStoryGuide }) {
 
           <Tooltip title="Preferencias">
             <IconButton
+              data-tour="preferences"
               onClick={handleOpenPreferences}
               size="small"
               aria-label="Preferencias"
@@ -315,8 +331,18 @@ function Navbar({ activeStory, onOpenStorySelector, onShowStoryGuide }) {
 
         {/* Mobile Action Controls (xs only) */}
         <Box sx={{ justifySelf: 'end', display: { xs: 'flex', sm: 'none' }, alignItems: 'center', gap: 0.6 }}>
+          <IconAction label="Buscar y crear rápido"
+            onClick={onOpenSearch}
+            size="small"
+            sx={{ border: 1, borderColor: 'divider', borderRadius: 1.5, p: 0.6 }}
+          >
+            <SearchOutlinedIcon fontSize="small" />
+          </IconAction>
+
           {/* Mobile Menu Dropdown */}
+          {/* En el teléfono las Dinámicas y las Preferencias viven en este menú (lo señala el recorrido) */}
           <IconAction label="Abrir menú de navegación"
+            data-tour="dynamics preferences"
             onClick={handleOpenMobileMenu}
             size="small"
             sx={{
@@ -464,6 +490,10 @@ function Navbar({ activeStory, onOpenStorySelector, onShowStoryGuide }) {
             onShowStoryGuide={onShowStoryGuide && (() => {
               setPreferencesOpen(false);
               onShowStoryGuide();
+            })}
+            onStartTour={onStartTour && (() => {
+              setPreferencesOpen(false);
+              onStartTour();
             })}
           />
         )}

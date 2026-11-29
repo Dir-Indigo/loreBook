@@ -7,7 +7,6 @@ import {
   FormControlLabel,
   Switch,
   IconButton,
-  Chip,
   Tooltip,
   Button,
   ButtonBase,
@@ -17,9 +16,7 @@ import {
 import AddIcon from '@mui/icons-material/Add';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
-import LayersIcon from '@mui/icons-material/Layers';
 import AutoStoriesIcon from '@mui/icons-material/AutoStories';
-import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import HelpOutlineIcon from '@mui/icons-material/HelpOutline';
@@ -35,20 +32,17 @@ import { useStoryGuide } from '../../hooks/useStoryGuide';
 import { uploadStoryCover } from '../../services/storageService';
 import { useConfirm } from '../../context/FeedbackContext';
 
-// Portadas sin imagen: un color estable por historia y sus iniciales
-const COVER_GRADIENTS = [
-  'linear-gradient(135deg, #8a5a3b 0%, #3f2619 100%)',
-  'linear-gradient(135deg, #3b7266 0%, #17332d 100%)',
-  'linear-gradient(135deg, #56688c 0%, #232c42 100%)',
-  'linear-gradient(135deg, #855270 0%, #3b2132 100%)',
-  'linear-gradient(135deg, #8f7034 0%, #3f2f10 100%)',
-];
+// Portadas sin imagen: un color liso y estable por historia, con sus iniciales
+const COVER_COLORS = ['#8a5a3b', '#3b6b61', '#51607f', '#7a4f68', '#80682f'];
 
-const gradientFor = (key) =>
-  COVER_GRADIENTS[Array.from(String(key)).reduce((sum, char) => sum + char.charCodeAt(0), 0) % COVER_GRADIENTS.length];
+const colorFor = (key) =>
+  COVER_COLORS[Array.from(String(key)).reduce((sum, char) => sum + char.charCodeAt(0), 0) % COVER_COLORS.length];
 
 const initialsOf = (title = '') =>
   title.trim().split(/\s+/).slice(0, 2).map((word) => word.charAt(0)).join('').toUpperCase() || '?';
+
+const formatDate = (date) =>
+  (date ? new Date(date).toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
 
 // Las portadas se recortan en proporción 2:1; se muestran igual para no cortarlas
 function StoryCover({ url, title, seed, children }) {
@@ -59,22 +53,37 @@ function StoryCover({ url, title, seed, children }) {
         width: '100%',
         aspectRatio: '2 / 1',
         display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: url ? `center / cover no-repeat url(${JSON.stringify(url)})` : gradientFor(seed),
+        alignItems: 'flex-end',
+        justifyContent: 'flex-start',
+        background: url ? `center / cover no-repeat url(${JSON.stringify(url)})` : colorFor(seed),
       }}
     >
       {!url && (
-        <Typography aria-hidden sx={{ color: 'rgba(255,255,255,0.88)', fontSize: '1.9rem', fontWeight: 800, letterSpacing: '0.04em' }}>
+        <Box
+          aria-hidden
+          sx={{
+            m: 1.5,
+            minWidth: 40,
+            height: 40,
+            px: 0.8,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            borderRadius: 1.5,
+            border: '1px solid rgba(255,255,255,0.45)',
+            color: '#fff',
+            fontSize: '0.95rem',
+            fontWeight: 800,
+            letterSpacing: '0.04em',
+          }}
+        >
           {initialsOf(title)}
-        </Typography>
+        </Box>
       )}
       {children}
     </Box>
   );
 }
-
-const coverBadgeSx = { height: 24, fontSize: '0.72rem', fontWeight: 700, '& .MuiChip-icon': { fontSize: 14 } };
 
 export default function StoryModal({
   open,
@@ -546,6 +555,11 @@ export default function StoryModal({
               {libraryStories.map((story) => {
                 const isActive = story.id === activeStoryId;
                 const universe = universeTitle(story.belongs_to_universe_id);
+                // Una sola línea bajo el título: género y lugar dentro de la saga
+                const meta = [story.genre, story.is_universe_root ? 'Saga' : universe && `Parte de ${universe}`]
+                  .filter(Boolean)
+                  .join(' · ');
+                const updated = formatDate(story.updated_at || story.created_at);
 
                 return (
                   <Box
@@ -553,51 +567,51 @@ export default function StoryModal({
                     sx={{
                       display: 'flex',
                       flexDirection: 'column',
-                      borderRadius: '12px',
+                      borderRadius: '10px',
                       overflow: 'hidden',
                       border: 1,
                       borderColor: isActive ? 'primary.main' : 'divider',
-                      boxShadow: isActive ? (t) => `0 0 0 2px ${t.palette.primary.main}` : 'none',
+                      boxShadow: isActive ? (t) => `0 0 0 1px ${t.palette.primary.main}` : '0 1px 3px rgba(40,25,10,0.08)',
                       bgcolor: 'background.paper',
-                      transition: 'transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease',
+                      transition: 'box-shadow 0.2s ease, border-color 0.2s ease',
                       '&:hover': {
-                        transform: 'translateY(-3px)',
                         borderColor: 'primary.main',
                         boxShadow: isActive
-                          ? (t) => `0 0 0 2px ${t.palette.primary.main}, 0 14px 28px -16px rgba(40,25,10,0.6)`
-                          : '0 14px 28px -16px rgba(40,25,10,0.6)',
+                          ? (t) => `0 0 0 1px ${t.palette.primary.main}, 0 10px 22px -14px rgba(40,25,10,0.55)`
+                          : '0 10px 22px -14px rgba(40,25,10,0.55)',
                       },
                     }}
                   >
                     <ButtonBase
                       aria-label={`Abrir ${story.title}`}
                       onClick={() => { onSelectStory(story.id); onClose(); }}
-                      sx={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', justifyContent: 'flex-start', flexGrow: 1, textAlign: 'left' }}
+                      sx={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', justifyContent: 'flex-start', flexGrow: 1, textAlign: 'left', fontFamily: 'inherit' }}
                     >
-                      <StoryCover url={story.cover_url} title={story.title} seed={story.id}>
-                        <Box sx={{ position: 'absolute', top: 8, left: 8, display: 'flex', gap: 0.6 }}>
+                      <StoryCover url={story.cover_url} title={story.title} seed={story.id} />
+                      <Box sx={{ px: 1.6, pt: 1.3, pb: 1.4 }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8 }}>
+                          <Typography noWrap sx={{ flexGrow: 1, minWidth: 0, fontWeight: 800, fontSize: '0.95rem', lineHeight: 1.35 }}>
+                            {story.title}
+                          </Typography>
                           {isActive && (
-                            <Chip size="small" color="primary" icon={<CheckCircleIcon />} label="Activa" sx={coverBadgeSx} />
-                          )}
-                          {story.is_universe_root && (
-                            <Chip size="small" icon={<LayersIcon />} label="Saga" sx={{ ...coverBadgeSx, bgcolor: 'rgba(58,43,31,0.78)', color: '#fff', '& .MuiChip-icon': { fontSize: 14, color: '#fff' } }} />
+                            <Box component="span" sx={{ flexShrink: 0, px: 0.9, borderRadius: '10px', fontSize: '0.66rem', fontWeight: 800, lineHeight: '20px', bgcolor: 'primary.main', color: 'primary.contrastText' }}>
+                              Activa
+                            </Box>
                           )}
                         </Box>
-                      </StoryCover>
-                      <Box sx={{ px: 1.5, pt: 1.2, pb: 0.5 }}>
-                        <Typography sx={{ fontWeight: 800, fontSize: '0.95rem', lineHeight: 1.3 }} noWrap>
-                          {story.title}
+                        <Typography noWrap sx={{ fontSize: '0.72rem', fontWeight: 700, color: 'primary.main', minHeight: '1.5em', lineHeight: 1.5 }}>
+                          {meta}
                         </Typography>
                         <Typography
-                          variant="caption"
                           sx={{
                             display: '-webkit-box',
                             WebkitLineClamp: 2,
                             WebkitBoxOrient: 'vertical',
                             overflow: 'hidden',
-                            minHeight: '2.8em',
-                            mt: 0.4,
-                            lineHeight: 1.4,
+                            minHeight: '3em',
+                            mt: 0.6,
+                            fontSize: '0.78rem',
+                            lineHeight: 1.5,
                             color: story.synopsis ? 'text.secondary' : 'text.disabled',
                           }}
                         >
@@ -606,15 +620,10 @@ export default function StoryModal({
                       </Box>
                     </ButtonBase>
 
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8, pl: 1.5, pr: 0.8, pb: 0.8, minHeight: 40 }}>
-                      {story.genre && (
-                        <Chip label={story.genre} size="small" variant="outlined" sx={{ height: 22, fontSize: '0.72rem', maxWidth: 110 }} />
-                      )}
-                      {universe && (
-                        <Typography variant="caption" color="text.secondary" noWrap sx={{ minWidth: 0 }}>
-                          Parte de {universe}
-                        </Typography>
-                      )}
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8, pl: 1.6, pr: 0.8, minHeight: 42, borderTop: 1, borderColor: 'divider' }}>
+                      <Typography noWrap sx={{ minWidth: 0, fontSize: '0.7rem', color: 'text.secondary' }}>
+                        {updated && `Actualizada ${updated}`}
+                      </Typography>
                       <IconAction label="Editar historia" size="small" onClick={() => handleStartEdit(story)} sx={{ ml: 'auto', flexShrink: 0 }}>
                         <EditOutlinedIcon sx={{ fontSize: 18 }} />
                       </IconAction>

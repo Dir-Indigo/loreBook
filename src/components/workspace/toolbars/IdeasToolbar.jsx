@@ -94,8 +94,9 @@ export default function IdeasToolbar() {
   );
 
   return (
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, ml: 'auto', flexWrap: 'wrap' }}>
+    <Box className="wb-group" sx={{ display: 'flex', alignItems: 'center', gap: 1, ml: 'auto', flexWrap: 'wrap' }}>
       <TextField
+        className="wb-search"
         size="small"
         placeholder="Buscar en ideas…"
         value={ideasSearch}
