@@ -20,12 +20,13 @@ import CharactersDetailView from './CharactersDetailView';
 import NotesDetailView from './NotesDetailView';
 import PlotsDetailView from './PlotsDetailView';
 import { TOP_ROW_HEIGHT, SUB_ROW_HEIGHT } from '../../../constants/barLayout';
+import { useTranslations } from 'next-intl';
 
 // Secciones del panel, en el mismo orden que las pestañas de la barra lateral
 const PANEL_VIEWS = [
-  { value: DETAIL_VIEWS.NOTES, label: 'Ideas', Icon: LightbulbOutlinedIcon },
-  { value: DETAIL_VIEWS.CHARACTERS, label: 'Personajes', Icon: PersonIcon },
-  { value: DETAIL_VIEWS.PLOTS, label: 'Tramas', Icon: AccountTreeOutlinedIcon },
+  { value: DETAIL_VIEWS.NOTES, id: 'ideas', Icon: LightbulbOutlinedIcon },
+  { value: DETAIL_VIEWS.CHARACTERS, id: 'characters', Icon: PersonIcon },
+  { value: DETAIL_VIEWS.PLOTS, id: 'plots', Icon: AccountTreeOutlinedIcon },
 ];
 
 // Colores de todo el panel en un solo lugar; las vistas montadas por portal también los heredan.
@@ -65,6 +66,8 @@ function SidebarDetail({
 }) {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+  const t = useTranslations('detailPanel');
+  const tCommon = useTranslations('common');
 
   const {
     isOpen,
@@ -142,10 +145,11 @@ function SidebarDetail({
         {/* El conmutador de secciones hace de título y está siempre presente */}
         <Box
           role="group"
-          aria-label="Sección del panel"
+          data-tour="panel-sections"
+          aria-label={t('section')}
           sx={{ display: 'flex', flex: 1, minWidth: 0, gap: 0.25, p: '3px', height: 36, borderRadius: 1.8, border: 1, borderColor: 'divider', bgcolor: 'background.paper' }}
         >
-          {PANEL_VIEWS.map(({ value, label, Icon }) => {
+          {PANEL_VIEWS.map(({ value, id, Icon }) => {
             const active = view === value;
             return (
               <Button
@@ -170,7 +174,7 @@ function SidebarDetail({
                   '&:hover': { bgcolor: active ? 'primary.main' : 'action.hover' },
                 }}
               >
-                {label}
+                {t(id)}
               </Button>
             );
           })}
@@ -180,7 +184,7 @@ function SidebarDetail({
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.6, flexShrink: 0 }}>
           {/* Pin/Dock Button on Desktop */}
           {!isMobile && (
-            <Tooltip title={isPinned ? 'Desacoplar panel' : 'Fijar panel al lateral'}>
+            <Tooltip title={isPinned ? t('unpin') : t('pin')}>
               <IconButton
                 size="small"
                 onClick={togglePinned}
@@ -193,10 +197,10 @@ function SidebarDetail({
           )}
 
           {/* Close Button */}
-          <Tooltip title="Cerrar">
+          <Tooltip title={tCommon('close')}>
             <IconButton
               size="small"
-              aria-label="Cerrar"
+              aria-label={tCommon('close')}
               onClick={closeDetail}
               sx={{
                 ...panelControlSx(false),

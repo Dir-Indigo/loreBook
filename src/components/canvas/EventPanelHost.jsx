@@ -22,6 +22,7 @@ import EventVersionsModal from './EventVersionsModal';
 import CustomButton from '../common/CustomButton';
 import { useUnsavedWarning } from '../../hooks/useUnsavedWarning';
 import { APP_CONFIG } from '../../constants/constants';
+import { useTranslations } from 'next-intl';
 
 const isTempId = (id) => typeof id === 'string' && id.startsWith('temp-'); // aún no existe en el servidor
 
@@ -31,6 +32,8 @@ const isTempId = (id) => typeof id === 'string' && id.startsWith('temp-'); // a�
  * El resto de la aplicación lo pide con `requestEventPanel`.
  */
 export default function EventPanelHost() {
+  const t = useTranslations('eventPanel');
+  const tCommon = useTranslations('common');
   const router = useRouter();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
@@ -114,10 +117,10 @@ export default function EventPanelHost() {
   const confirmDiscard = async () => {
     if (panelTaskRef.current?.type !== 'form' || !formDirtyRef.current) return true;
     const accepted = await confirm({
-      title: 'Descartar cambios',
-      description: 'La escena abierta tiene cambios sin guardar.',
-      confirmText: 'Descartar',
-      cancelText: 'Seguir editando',
+      title: t('discardTitle'),
+      description: t('discardText'),
+      confirmText: t('discard'),
+      cancelText: t('keepEditing'),
       tone: 'danger',
     });
     if (!accepted) openEventPanel();
@@ -142,7 +145,7 @@ export default function EventPanelHost() {
     if (local) return local;
     if (isTempId(event.id)) return event;
     const { data } = await getEventDetails({ eventId: event.id }).catch(() => ({ data: null }));
-    if (!data) notify.error('No se pudo cargar el evento.');
+    if (!data) notify.error(t('loadFailed'));
     return data;
   };
 
@@ -207,12 +210,12 @@ export default function EventPanelHost() {
 
   // «Guardar versión»: guarda al momento cómo está el evento, sin pasos intermedios
   const createBackupNow = async (eventId) => {
-    const { error } = await createEventBackup({ storyId: activeStoryId, eventId, note: 'Guardada a mano', setLoading });
+    const { error } = await createEventBackup({ storyId: activeStoryId, eventId, note: t('manualNote'), setLoading });
     if (error) {
-      notify.error('No se pudo guardar la versión.');
+      notify.error(t('saveFailed'));
       return;
     }
-    notify.success(`Versión guardada. Puedes restaurarla desde Historial (se guardan las ${APP_CONFIG.MAX_EVENT_VERSIONS} últimas).`);
+    notify.success(t('saved', { max: APP_CONFIG.MAX_EVENT_VERSIONS }));
     if (panelTaskRef.current?.type === 'versions' && panelTaskRef.current.eventId === eventId) loadVersions(eventId);
   };
 
@@ -260,7 +263,7 @@ export default function EventPanelHost() {
       taskStoryRef.current = activeStoryId;
     } else if (taskStoryRef.current !== activeStoryId) {
       closePanel();
-      notify.warning('Se cerró el panel del evento porque cambiaste de historia.');
+      notify.warning(t('panelClosed'));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [panelTask, activeStoryId]);
@@ -345,16 +348,16 @@ export default function EventPanelHost() {
 
   const handleRestoreVersion = async (versionId) => {
     setPendingConfirmation({
-      title: 'Restaurar versión',
-      message: '¿Restaurar esta versión del evento?',
+      title: t('restoreTitle'),
+      message: t('restoreQuestion'),
       onConfirm: async () => {
         setPendingConfirmation(null);
         const { error } = await restoreEventVersion({ storyId: activeStoryId, versionId, setLoading });
         if (error) {
-          notify.error('No se pudo restaurar la versión.');
+          notify.error(t('restoreFailed'));
           return;
         }
-        notify.success('Versión restaurada.');
+        notify.success(t('restored'));
         closeVersions();
       },
     });
@@ -368,16 +371,16 @@ export default function EventPanelHost() {
     // La copia se crea en el tablero del original, que se muestra primero
     if (boardId !== activeBoardId) await selectBoard({ storyId: activeStoryId, boardId });
     const { ids } = await duplicateEvent({ storyId: activeStoryId, boardId, originalEvent: event });
-    if (ids?.length) notify.success('Evento duplicado.');
+    if (ids?.length) notify.success(t('duplicated'));
   };
 
   const deleteFromView = async () => {
     const event = panelTaskRef.current?.event;
     if (!event) return;
     const accepted = await confirm({
-      title: 'Eliminar evento',
-      description: `Se eliminará de forma permanente «${event.title}» junto con sus conexiones. Esta acción no se puede deshacer.`,
-      confirmText: 'Eliminar',
+      title: t('deleteTitle'),
+      description: t('deleteText', { title: event.title }),
+      confirmText: tCommon('delete'),
       tone: 'danger',
     });
     if (!accepted) return;
@@ -447,8 +450,8 @@ export default function EventPanelHost() {
           <Typography color="text.secondary">{pendingConfirmation?.message}</Typography>
         </DialogContent>
         <DialogActions>
-          <CustomButton variant="outlined" color="inherit" onClick={() => setPendingConfirmation(null)}>Cancelar</CustomButton>
-          <CustomButton color="error" onClick={() => pendingConfirmation?.onConfirm?.()}>Confirmar</CustomButton>
+          <CustomButton variant="outlined" color="inherit" onClick={() => setPendingConfirmation(null)}>{tCommon('cancel')}</CustomButton>
+          <CustomButton color="error" onClick={() => pendingConfirmation?.onConfirm?.()}>{t('confirm')}</CustomButton>
         </DialogActions>
       </Dialog>
     </>

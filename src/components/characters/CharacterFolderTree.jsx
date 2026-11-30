@@ -34,6 +34,8 @@ import {
   treeSectionSx, treeHeaderSx, treeIconSx, treeTitleSx, treeCountSx, treeBodySx, treeRowSx,
   revealActionsSx, treeInlineInputSx,
 } from '../../constants/treeStyles';
+import { useTranslations } from 'next-intl';
+import { useListLabel } from '../../i18n/lists';
 
 const FOLDER_COLORS = [
   '#8c6d53', '#6d7a8c', '#5a8c6d', '#8c5a6d',
@@ -42,6 +44,7 @@ const FOLDER_COLORS = [
 ];
 
 export function InlineFolderInput({ level = 0, onCommit, onCancel }) {
+  const tCommon = useTranslations('common');
   const [name, setName] = useState('');
   const inputRef = useRef(null);
 
@@ -71,7 +74,7 @@ export function InlineFolderInput({ level = 0, onCommit, onCancel }) {
       <TextField
         inputRef={inputRef}
         value={name}
-        placeholder="Nombre de la carpeta..."
+        placeholder={tCommon('folderNamePlaceholder')}
         onChange={(e) => setName(e.target.value)}
         onKeyDown={handleKeyDown}
         onBlur={handleBlur}
@@ -108,6 +111,9 @@ export default function CharacterFolderTreeItem({
   onMoveCharacterToFolder,
   onDeleteCharacter,
 }) {
+  const t = useTranslations('folderTree');
+  const tCommon = useTranslations('common');
+  const listText = useListLabel();
   const [open, setOpen] = useState(true);
   const [menuAnchor, setMenuAnchor] = useState(null);
   const [charMenuAnchor, setCharMenuAnchor] = useState(null);
@@ -218,7 +224,7 @@ export default function CharacterFolderTreeItem({
       >
         {/* Expand / Collapse arrow */}
         {hasExpandableContent ? (
-          <IconAction label={open ? 'Contraer carpeta' : 'Expandir carpeta'}
+          <IconAction label={open ? t('collapse') : t('expand')}
             size="small"
             onClick={(e) => {
               e.stopPropagation();
@@ -264,7 +270,7 @@ export default function CharacterFolderTreeItem({
           />
         ) : (
           <Typography noWrap sx={treeTitleSx(level)}>
-            {folder.name}
+            {listText('folder', folder.name)}
           </Typography>
         )}
 
@@ -280,7 +286,7 @@ export default function CharacterFolderTreeItem({
           className="folder-actions"
           sx={{ bgcolor: 'background.paper', borderRadius: 1.5, flexShrink: 0 }}
         >
-          <Tooltip title="Crear subcarpeta">
+          <Tooltip title={t('createSubfolder')}>
             <IconButton
               size="small"
               onClick={(e) => {
@@ -292,7 +298,7 @@ export default function CharacterFolderTreeItem({
               <AddIcon sx={{ fontSize: 14 }} />
             </IconButton>
           </Tooltip>
-          <IconAction label="Opciones de la carpeta"
+          <IconAction label={t('options')}
             size="small"
             onClick={(e) => {
               e.stopPropagation();
@@ -322,7 +328,7 @@ export default function CharacterFolderTreeItem({
           <ListItemIcon>
             <EditOutlinedIcon fontSize="small" />
           </ListItemIcon>
-          <ListItemText primary="Renombrar" />
+          <ListItemText primary={tCommon('rename')} />
         </MenuItem>
 
         <MenuItem
@@ -335,7 +341,7 @@ export default function CharacterFolderTreeItem({
           <ListItemIcon>
             <AccountTreeOutlinedIcon fontSize="small" />
           </ListItemIcon>
-          <ListItemText primary="Crear subcarpeta" />
+          <ListItemText primary={t('createSubfolder')} />
         </MenuItem>
 
         {folderChars.length > 0 && onTagAllInFolder && (
@@ -349,7 +355,7 @@ export default function CharacterFolderTreeItem({
             <ListItemIcon>
               <LocalOfferOutlinedIcon fontSize="small" color="primary" />
             </ListItemIcon>
-            <ListItemText primary="Etiquetar personajes..." secondary={`${folderChars.length} en esta carpeta`} />
+            <ListItemText primary={t('tagCharacters')} secondary={t('inThisFolder', { count: folderChars.length })} />
           </MenuItem>
         )}
 
@@ -357,7 +363,7 @@ export default function CharacterFolderTreeItem({
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 0.8 }}>
             <PaletteOutlinedIcon sx={{ fontSize: 16, color: 'text.secondary' }} />
             <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary' }}>
-              Color de la carpeta
+              {tCommon('folderColor')}
             </Typography>
           </Box>
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.6 }}>
@@ -399,7 +405,7 @@ export default function CharacterFolderTreeItem({
               <ListItemIcon>
                 <DeleteOutlineIcon fontSize="small" color="error" />
               </ListItemIcon>
-              <ListItemText primary="Eliminar carpeta" secondary="Los personajes pasarán a Principal" />
+              <ListItemText primary={t('deleteFolder')} secondary={t('movedToMain')} />
             </MenuItem>
           </>
         )}
@@ -500,7 +506,7 @@ export default function CharacterFolderTreeItem({
               {/* Rol o arquetipo, como texto discreto */}
               {char.role_archetype && (
                 <Typography noWrap variant="caption" sx={{ fontSize: '0.68rem', color: 'text.secondary', maxWidth: 96 }}>
-                  {char.role_archetype}
+                  {listText('role', char.role_archetype)}
                 </Typography>
               )}
 
@@ -515,7 +521,7 @@ export default function CharacterFolderTreeItem({
               className="char-item-actions"
               sx={{ bgcolor: 'background.paper', borderRadius: 1.5, flexShrink: 0 }}
             >
-              <Tooltip title="Mover a otra carpeta">
+              <Tooltip title={t('moveToOther')}>
                 <IconButton
                   size="small"
                   onClick={(e) => {
@@ -528,7 +534,7 @@ export default function CharacterFolderTreeItem({
                 </IconButton>
               </Tooltip>
 
-              <Tooltip title="Opciones">
+              <Tooltip title={tCommon('options')}>
                 <IconButton
                   size="small"
                   onClick={(e) => {
@@ -567,7 +573,7 @@ export default function CharacterFolderTreeItem({
           <ListItemIcon>
             <DriveFileMoveOutlinedIcon fontSize="small" />
           </ListItemIcon>
-          <ListItemText primary="Mover a carpeta..." />
+          <ListItemText primary={t('moveToFolder')} />
         </MenuItem>
 
         <MenuItem
@@ -580,7 +586,7 @@ export default function CharacterFolderTreeItem({
           <ListItemIcon>
             <EditOutlinedIcon fontSize="small" />
           </ListItemIcon>
-          <ListItemText primary="Editar ficha" />
+          <ListItemText primary={t('editProfile')} />
         </MenuItem>
 
         <MenuItem
@@ -594,7 +600,7 @@ export default function CharacterFolderTreeItem({
           <ListItemIcon sx={{ color: 'error.main' }}>
             <DeleteOutlineIcon fontSize="small" />
           </ListItemIcon>
-          <ListItemText primary="Eliminar" />
+          <ListItemText primary={tCommon('delete')} />
         </MenuItem>
       </Menu>
     </Box>

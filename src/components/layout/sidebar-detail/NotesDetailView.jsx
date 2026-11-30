@@ -28,9 +28,11 @@ import Illustration from '../../common/Illustration';
 import IdeaCard from '../../ideas/IdeaCard';
 import { useDraft } from '../../../hooks/useDraft';
 import { corkBoardSx, boardLabelSx } from '../../../constants/corkStyles';
+import { useTranslations } from 'next-intl';
 
 // ─── Ultra-Dense Row View (List Mode) ─────────────────────────────────────────
 function DenseNoteRow({ note, stories = [], onUpdate, onDelete }) {
+  const t = useTranslations('notesPanel');
   const statusInfo = NOTE_STATUSES.find((s) => s.value === note.status) || NOTE_STATUSES[0];
   const assignedStory = stories.find((s) => s.id === note.story_id);
 
@@ -78,7 +80,7 @@ function DenseNoteRow({ note, stories = [], onUpdate, onDelete }) {
           textOverflow: 'ellipsis',
         }}
       >
-        {note.content || '(Sin texto)'}
+        {note.content || t('noText')}
       </Typography>
 
       {assignedStory && (
@@ -87,7 +89,7 @@ function DenseNoteRow({ note, stories = [], onUpdate, onDelete }) {
         </Typography>
       )}
 
-      <IconAction label="Eliminar nota"
+      <IconAction label={t('deleteNote')}
         size="small"
         onClick={() => onDelete(note.id)}
         sx={{ p: 0.2, color: 'inherit', opacity: 0.55, '&:hover': { color: 'error.main', opacity: 1 } }}
@@ -101,6 +103,9 @@ function DenseNoteRow({ note, stories = [], onUpdate, onDelete }) {
 // ─── Main Notes Detail View ───────────────────────────────────────────────────
 export default function NotesDetailView({ isExpanded = false }) {
   const router = useRouter();
+  const t = useTranslations('notesPanel');
+  const tCommon = useTranslations('common');
+  const tStatus = useTranslations('noteStatus');
   const { stories, activeStory, activeStoryId } = useStory();
   const { setActiveView, defaultNoteColor, setDefaultNoteColor, notesPanelView: viewFormat, setNotesPanelView } = useWorkspaceView();
 
@@ -183,7 +188,7 @@ export default function NotesDetailView({ isExpanded = false }) {
           )}
 
           <Chip
-            label="Globales"
+            label={t('global')}
             size="small"
             onClick={() => setScopeFilter('global')}
             color={scopeFilter === 'global' ? 'primary' : 'default'}
@@ -192,7 +197,7 @@ export default function NotesDetailView({ isExpanded = false }) {
           />
 
           <Chip
-            label="Todas"
+            label={t('all')}
             size="small"
             onClick={() => setScopeFilter('all')}
             color={scopeFilter === 'all' ? 'primary' : 'default'}
@@ -203,7 +208,7 @@ export default function NotesDetailView({ isExpanded = false }) {
 
         {/* View Tools: Search Toggle + Cards/List Toggle */}
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.3 }}>
-          <Tooltip title={showSearch ? 'Ocultar buscador' : 'Buscar ideas'}>
+          <Tooltip title={showSearch ? t('hideSearch') : t('searchIdeas')}>
             <IconButton
               size="small"
               onClick={() => setShowSearch((prev) => !prev)}
@@ -214,7 +219,7 @@ export default function NotesDetailView({ isExpanded = false }) {
             </IconButton>
           </Tooltip>
 
-          <Tooltip title={viewFormat === 'cards' ? 'Modo Lista Compacta' : 'Modo Tarjetas'}>
+          <Tooltip title={viewFormat === 'cards' ? t('compactMode') : t('cardsMode')}>
             <IconButton
               size="small"
               onClick={() => setNotesPanelView(viewFormat === 'cards' ? 'dense' : 'cards')}
@@ -224,7 +229,7 @@ export default function NotesDetailView({ isExpanded = false }) {
             </IconButton>
           </Tooltip>
 
-          <Tooltip title="Abrir Pizarra Central">
+          <Tooltip title={t('openBoard')}>
             <IconButton
               size="small"
               onClick={() => setActiveView(WORKSPACE_VIEW_KEYS.IDEAS)}
@@ -243,7 +248,7 @@ export default function NotesDetailView({ isExpanded = false }) {
             size="small"
             fullWidth
             autoFocus
-            placeholder="Buscar por texto o palabra clave..."
+            placeholder={t('searchPlaceholder')}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             InputProps={{
@@ -254,7 +259,7 @@ export default function NotesDetailView({ isExpanded = false }) {
               ),
               endAdornment: searchQuery ? (
                 <InputAdornment position="end">
-                  <IconAction label="Limpiar búsqueda" size="small" onClick={() => setSearchQuery('')} sx={{ p: 0.2 }}>
+                  <IconAction label={tCommon('clearSearch')} size="small" onClick={() => setSearchQuery('')} sx={{ p: 0.2 }}>
                     <ClearIcon sx={{ fontSize: 13 }} />
                   </IconAction>
                 </InputAdornment>
@@ -281,7 +286,7 @@ export default function NotesDetailView({ isExpanded = false }) {
         }}
       >
         <EventColorSelector
-          label="Color de la idea"
+          label={t('ideaColor')}
           size={32}
           value={selectedColor}
           palette={NOTE_COLORS}
@@ -299,10 +304,10 @@ export default function NotesDetailView({ isExpanded = false }) {
           fullWidth
           placeholder={
             scopeFilter === 'global'
-              ? 'Capturar idea global (Enter)...'
+              ? t('captureGlobal')
               : activeStory
-              ? `Idea para ${activeStory.title} (Enter)...`
-              : 'Escribir una idea rápida...'
+              ? t('captureFor', { title: activeStory.title })
+              : t('capture')
           }
           value={quickText}
           onChange={(e) => setQuickText(e.target.value)}
@@ -315,7 +320,7 @@ export default function NotesDetailView({ isExpanded = false }) {
           InputProps={{
             endAdornment: (
               <InputAdornment position="end">
-                <IconAction label="Agregar nota"
+                <IconAction label={t('addNote')}
                   size="small"
                   type="submit"
                   disabled={!quickText.trim()}
@@ -337,12 +342,12 @@ export default function NotesDetailView({ isExpanded = false }) {
 
       {/* ─── Status Filter Mini-Pills ─────────────────────────────────────── */}
       <Box className="detail-panel-bar" sx={{ px: 1.2, py: 0.8, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 0.5, borderBottom: 1, borderColor: 'divider' }}>
-        {[{ value: 'all', label: 'Todos los estados' }, ...NOTE_STATUSES].map((st) => {
+        {[{ value: 'all' }, ...NOTE_STATUSES].map((st) => {
           const selected = statusFilter === st.value;
           return (
             <Chip
               key={st.value}
-              label={st.label}
+              label={tStatus(st.value)}
               size="small"
               onClick={() => setStatusFilter(st.value)}
               aria-pressed={selected}
@@ -365,7 +370,7 @@ export default function NotesDetailView({ isExpanded = false }) {
           <Box sx={{ ...boardLabelSx, textAlign: 'center', py: 3, mt: 2, color: 'text.secondary' }}>
             <Illustration name="ideas" width={180} sx={{ mb: 1 }} />
             <Typography variant="body2" sx={{ fontSize: '0.8rem' }}>
-              No se encontraron ideas con los filtros actuales.
+              {t('empty')}
             </Typography>
           </Box>
         ) : viewFormat === 'dense' ? (
@@ -425,11 +430,11 @@ export default function NotesDetailView({ isExpanded = false }) {
         }}
       >
         <Typography variant="caption" sx={{ fontSize: '0.68rem', color: 'text.secondary' }}>
-          Pág. {page} de {totalPages} ({totalCount} ideas)
+          {t('page', { page, total: totalPages, count: totalCount })}
         </Typography>
 
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.3 }}>
-          <IconAction label="Página anterior"
+          <IconAction label={t('previous')}
             size="small"
             disabled={page <= 1}
             onClick={() => setPage(page - 1)}
@@ -440,7 +445,7 @@ export default function NotesDetailView({ isExpanded = false }) {
           <Typography variant="caption" sx={{ fontSize: '0.7rem', fontWeight: 700, px: 0.5 }}>
             {page}
           </Typography>
-          <IconAction label="Página siguiente"
+          <IconAction label={t('next')}
             size="small"
             disabled={page >= totalPages}
             onClick={() => setPage(page + 1)}

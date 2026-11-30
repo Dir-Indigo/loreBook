@@ -14,6 +14,8 @@ import SearchIcon from '@mui/icons-material/Search';
 import PeopleOutlineIcon from '@mui/icons-material/PeopleOutline';
 import CheckIcon from '@mui/icons-material/Check';
 import { characterAvatarSx } from '../../constants/characterAvatarStyles';
+import { useTranslations } from 'next-intl';
+import { useListLabel } from '../../i18n/lists';
 
 /**
  * Selector de personajes con buscador, en un desplegable. Nació en las cartas de Tramas.
@@ -28,15 +30,18 @@ export default function CharacterPicker({
   selectedIds = [],
   onSelect,
   multiple = true,
-  title = 'Personajes',
+  title: givenTitle,
   className,
 }) {
+  const t = useTranslations('characterPicker');
+  const listText = useListLabel();
+  const title = givenTitle ?? t('title');
   const [search, setSearch] = useState('');
 
   const filtered = characters.filter((c) => {
     if (!search.trim()) return true;
     const q = search.toLowerCase();
-    return c.name?.toLowerCase().includes(q) || c.role_archetype?.toLowerCase().includes(q);
+    return c.name?.toLowerCase().includes(q) || c.role_archetype?.toLowerCase().includes(q) || listText('role', c.role_archetype)?.toLowerCase().includes(q);
   });
 
   const close = (e) => {
@@ -94,7 +99,7 @@ export default function CharacterPicker({
       {characters.length > 4 && (
         <TextField
           size="small"
-          placeholder="Filtrar personaje..."
+          placeholder={t('filter')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           className={className}
@@ -113,7 +118,7 @@ export default function CharacterPicker({
       <Box sx={{ flexGrow: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 0.4, pr: 0.2, maxHeight: 220 }}>
         {filtered.length === 0 ? (
           <Typography variant="caption" color="text.secondary" sx={{ textAlign: 'center', py: 2 }}>
-            {search ? 'No coincide ningún personaje' : 'No hay personajes registrados en esta historia'}
+            {search ? t('noMatch') : t('empty')}
           </Typography>
         ) : (
           filtered.map((char) => {
@@ -172,7 +177,7 @@ export default function CharacterPicker({
                     </Typography>
                     {char.role_archetype && (
                       <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.68rem', display: 'block' }} noWrap>
-                        {char.role_archetype}
+                        {listText('role', char.role_archetype)}
                       </Typography>
                     )}
                   </Box>

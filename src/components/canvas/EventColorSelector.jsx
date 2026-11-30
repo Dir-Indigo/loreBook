@@ -3,6 +3,7 @@ import { Box, Typography, Popover, ButtonBase, Tooltip, Button } from '@mui/mate
 import { getLuminance } from '@mui/material/styles';
 import CheckIcon from '@mui/icons-material/Check';
 import AddIcon from '@mui/icons-material/Add';
+import { useTranslations } from 'next-intl';
 
 const sameColor = (a, b) => String(a || '').toLowerCase() === String(b || '').toLowerCase();
 
@@ -33,9 +34,11 @@ export default function EventColorSelector({
   onSetDefault,
   onClear,
   fallbackColor,
-  label = 'Color del evento',
+  label: givenLabel,
   size = 40,
 }) {
+  const t = useTranslations('colorPicker');
+  const label = givenLabel ?? t('eventColor');
   const [anchor, setAnchor] = useState(null);
   const shown = value || fallbackColor;
   // El color por defecto y el actual siempre aparecen en la lista, aunque no estén entre los propuestos
@@ -75,7 +78,7 @@ export default function EventColorSelector({
         PaperProps={{ sx: { mt: 1, p: 1.5, width: 252, borderRadius: 2.5, border: 1, borderColor: 'divider' } }}
       >
         <Typography variant="caption" sx={{ display: 'block', mb: 1.2, fontWeight: 800, fontSize: '0.68rem', letterSpacing: '0.08em', textTransform: 'uppercase', color: 'text.secondary' }}>
-          Colores
+          {t('colors')}
         </Typography>
 
         <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 1, justifyItems: 'center' }}>
@@ -83,7 +86,7 @@ export default function EventColorSelector({
             <ButtonBase
               key={color}
               type="button"
-              aria-label={`Color ${color}`}
+              aria-label={t('color', { color })}
               aria-pressed={sameColor(color, value)}
               onClick={() => onChange(color)}
               sx={{ ...swatchSx, bgcolor: color }}
@@ -93,7 +96,7 @@ export default function EventColorSelector({
           ))}
 
           {/* Selector libre del navegador, bajo un círculo multicolor */}
-          <Tooltip title="Elegir otro color">
+          <Tooltip title={t('custom')}>
             <Box
               component="label"
               sx={{ ...swatchSx, position: 'relative', cursor: 'pointer', background: 'conic-gradient(#e5736b, #e8b04b, #8bb963, #52b3a8, #6f8fd8, #b07cc6, #e5736b)' }}
@@ -102,7 +105,7 @@ export default function EventColorSelector({
               <Box
                 component="input"
                 type="color"
-                aria-label="Elegir otro color"
+                aria-label={t('custom')}
                 value={shown}
                 onChange={(e) => onChange(e.target.value)}
                 sx={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer' }}
@@ -122,11 +125,11 @@ export default function EventColorSelector({
             onClick={() => onSetDefault(isDefault ? null : value)}
             sx={{ fontWeight: 700, fontSize: '0.78rem' }}
           >
-            {isDefault ? 'Quitar como color por defecto' : 'Usar como color por defecto'}
+            {isDefault ? t('removeDefault') : t('setDefault')}
           </Button>
           {onClear && value && (
             <Button type="button" fullWidth size="small" color="inherit" onClick={onClear} sx={{ mt: 0.6, fontSize: '0.76rem', color: 'text.secondary' }}>
-              Dejar sin color
+              {t('noColor')}
             </Button>
           )}
         </Box>

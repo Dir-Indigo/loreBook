@@ -1,12 +1,14 @@
 import React from 'react';
 import { Box, Typography } from '@mui/material';
 import CustomButton from '../common/CustomButton';
+import { useTranslations } from 'next-intl';
 
 /**
  * Marco de un catálogo de personajes (arquetipos o etiquetas) en su pestaña del panel de detalles:
  * descripción y cuerpo desplazable. Con `onBack` añade al pie el regreso a la ficha apartada.
  */
 export default function CharacterCatalogFrame({ open, description, onBack, children }) {
+  const t = useTranslations('catalog');
   if (!open) return null;
 
   return (
@@ -20,7 +22,7 @@ export default function CharacterCatalogFrame({ open, description, onBack, child
       {onBack && (
         <Box className="detail-panel-bar" sx={{ display: 'flex', justifyContent: 'flex-end', px: 2, py: 1.5, borderTop: 1, borderColor: 'divider', flexShrink: 0 }}>
           <CustomButton onClick={onBack} variant="contained">
-            Volver a la ficha
+            {t('back')}
           </CustomButton>
         </Box>
       )}

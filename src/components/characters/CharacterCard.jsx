@@ -9,6 +9,7 @@ import CheckIcon from '@mui/icons-material/Check';
 import DriveFileMoveOutlinedIcon from '@mui/icons-material/DriveFileMoveOutlined';
 import LocalOfferOutlinedIcon from '@mui/icons-material/LocalOfferOutlined';
 import FolderOutlinedIcon from '@mui/icons-material/FolderOutlined';
+import PhotoCameraOutlinedIcon from '@mui/icons-material/PhotoCameraOutlined';
 
 import {
   Card,
@@ -34,6 +35,8 @@ import { useWorkspaceView } from '../../context/WorkspaceViewContext';
 import ImageCropModal from '../common/ImageCropModal';
 import { uploadCharacterAvatar } from '../../services/storageService';
 import { characterAvatarSx } from '../../constants/characterAvatarStyles';
+import { useTranslations } from 'next-intl';
+import { useListLabel } from '../../i18n/lists';
 
 // Las cartas se leen sobre corcho: el tinte va como capa sobre papel opaco y la sombra las despega
 const tintLayer = (color) => `linear-gradient(${color}, ${color})`;
@@ -41,6 +44,7 @@ const RESTING_SHADOW = '0 1px 2px rgba(40,25,10,0.14), 0 10px 18px -12px rgba(40
 
 // Biografía editable con un clic: se guarda al salir del campo o con Ctrl+Enter, y Esc cancela
 function InlineBiography({ value, onSave, isMedium }) {
+  const t = useTranslations('characterCard');
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value || '');
 
@@ -78,7 +82,7 @@ function InlineBiography({ value, onSave, isMedium }) {
           maxRows={10}
           size="small"
           value={draft}
-          placeholder="Escribe la biografía…"
+          placeholder={t('bioPlaceholder')}
           onChange={(e) => setDraft(e.target.value)}
           onBlur={commit}
           onFocus={(e) => {
@@ -101,14 +105,14 @@ function InlineBiography({ value, onSave, isMedium }) {
           InputProps={{ sx: { fontSize, lineHeight: 1.4, bgcolor: 'background.paper', borderRadius: 1.5 } }}
         />
         <Typography variant="caption" color="text.disabled" sx={{ display: 'block', mt: 0.3, fontSize: '0.64rem' }}>
-          Tab siguiente personaje · Ctrl+Enter guardar · Esc cancelar
+          {t('bioKeys')}
         </Typography>
       </Box>
     );
   }
 
   return (
-    <Tooltip title="Clic para editar la biografía" placement="top" enterDelay={600}>
+    <Tooltip title={t('bioEdit')} placement="top" enterDelay={600}>
       <Typography
         data-bio-card
         variant="body2"
@@ -132,7 +136,7 @@ function InlineBiography({ value, onSave, isMedium }) {
           '&:hover': { bgcolor: 'action.hover' },
         }}
       >
-        {value || 'Añadir biografía…'}
+        {value || t('bioAdd')}
       </Typography>
     </Tooltip>
   );
@@ -159,6 +163,8 @@ export default function CharacterCard({
   viewMode = 'compact', // 'gallery' | 'compact' | 'medium' | 'detailed'
   showBiography = true,
 }) {
+  const t = useTranslations('characterCard');
+  const listText = useListLabel();
   const { charactersColorCards: colorCards } = useWorkspaceView();
   const [anchorEl, setAnchorEl] = useState(null);
   const [roleAnchorEl, setRoleAnchorEl] = useState(null);
@@ -210,7 +216,8 @@ export default function CharacterCard({
     }
   };
 
-  // Cambio rápido de foto: clic en la imagen → elegir archivo → recortar → subir y guardar
+  // Cambio rápido de foto: elegir archivo → recortar → subir y guardar. Se abre con el icono de cámara
+  // en el mosaico y con un clic en la imagen en las demás vistas
   const avatarFileInputRef = useRef(null);
   const [cropOpen, setCropOpen] = useState(false);
   const [rawImageSrc, setRawImageSrc] = useState(null);
@@ -263,7 +270,8 @@ export default function CharacterCard({
     </Box>
   );
 
-  // Clic en el nombre: abre la ficha en modo lectura (el resto de la carta conserva su lógica de selección)
+  // Clic en el nombre (y en la imagen del mosaico): abre la ficha en modo lectura. El resto de la carta
+  // conserva su lógica de selección
   const handleNameClick = (event) => {
     if (!onView) return;
     event.stopPropagation();
@@ -333,7 +341,7 @@ export default function CharacterCard({
               {character.name}
             </Typography>
             <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.68rem', display: 'block' }} noWrap>
-              {character.role_archetype || 'Sin rol'}
+              {listText('role', character.role_archetype) || t('noRole')}
             </Typography>
           </Box>
         </Box>
@@ -353,7 +361,7 @@ export default function CharacterCard({
             <ListItemIcon sx={{ minWidth: 32, color: 'primary.main' }}>
               <EditOutlinedIcon fontSize="small" />
             </ListItemIcon>
-            <ListItemText primary="Editar personaje" primaryTypographyProps={{ fontSize: '0.82rem', fontWeight: 600 }} />
+            <ListItemText primary={t('edit')} primaryTypographyProps={{ fontSize: '0.82rem', fontWeight: 600 }} />
           </MenuItem>
         )}
 
@@ -369,7 +377,7 @@ export default function CharacterCard({
             <ListItemIcon sx={{ minWidth: 32 }}>
               <ContentCopyIcon fontSize="small" />
             </ListItemIcon>
-            <ListItemText primary="Clonar personaje" primaryTypographyProps={{ fontSize: '0.82rem' }} />
+            <ListItemText primary={t('clone')} primaryTypographyProps={{ fontSize: '0.82rem' }} />
           </MenuItem>
         )}
 
@@ -386,8 +394,8 @@ export default function CharacterCard({
               <BookmarkAddOutlinedIcon fontSize="small" />
             </ListItemIcon>
             <ListItemText
-              primary="Hacer copia local"
-              secondary="Guardar en esta historia"
+              primary={t('localCopy')}
+              secondary={t('localCopyHint')}
               primaryTypographyProps={{ fontSize: '0.82rem', fontWeight: 600 }}
               secondaryTypographyProps={{ fontSize: '0.68rem' }}
             />
@@ -412,7 +420,7 @@ export default function CharacterCard({
                 <ListItemIcon sx={{ minWidth: 32 }}>
                   <DriveFileMoveOutlinedIcon fontSize="small" />
                 </ListItemIcon>
-                <ListItemText primary="Mover a carpeta…" primaryTypographyProps={{ fontSize: '0.82rem' }} />
+                <ListItemText primary={t('moveToFolder')} primaryTypographyProps={{ fontSize: '0.82rem' }} />
               </MenuItem>
             )}
 
@@ -428,7 +436,7 @@ export default function CharacterCard({
                 <ListItemIcon sx={{ minWidth: 32 }}>
                   <LocalOfferOutlinedIcon fontSize="small" />
                 </ListItemIcon>
-                <ListItemText primary="Gestionar etiquetas…" primaryTypographyProps={{ fontSize: '0.82rem' }} />
+                <ListItemText primary={t('manageTags')} primaryTypographyProps={{ fontSize: '0.82rem' }} />
               </MenuItem>
             )}
           </Box>
@@ -457,7 +465,7 @@ export default function CharacterCard({
                 <DeleteOutlineIcon fontSize="small" />
               </ListItemIcon>
               <ListItemText
-                primary="Eliminar"
+                primary={t('delete')}
                 primaryTypographyProps={{ fontSize: '0.82rem', fontWeight: 600, color: 'error.main' }}
               />
             </MenuItem>
@@ -521,8 +529,8 @@ export default function CharacterCard({
             },
           }}
         >
-          <Tab label="Estándar" />
-          <Tab label={`Propios (${customArchetypes.length})`} />
+          <Tab label={t('standard')} />
+          <Tab label={t('own', { count: customArchetypes.length })} />
         </Tabs>
       </Box>
 
@@ -548,7 +556,7 @@ export default function CharacterCard({
                 }}
               >
                 <ListItemText
-                  primary={arch}
+                  primary={listText('role', arch)}
                   primaryTypographyProps={{
                     fontSize: '0.8rem',
                     fontWeight: isSelected ? 700 : 500,
@@ -616,7 +624,7 @@ export default function CharacterCard({
           ) : (
             <Box sx={{ p: 2, textAlign: 'center' }}>
               <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
-                No hay arquetipos propios aún.
+                {t('noOwnArchetypes')}
               </Typography>
             </Box>
           ))}
@@ -636,7 +644,7 @@ export default function CharacterCard({
           const chipColor = customArch?.color;
           return (
             <Chip
-              label={character.role_archetype || 'Sin rol'}
+              label={listText('role', character.role_archetype) || t('noRole')}
               size="small"
               onClick={handleRoleChipClick}
               sx={{
@@ -691,14 +699,14 @@ export default function CharacterCard({
           color="text.disabled"
           sx={{ fontStyle: 'italic', fontSize: '0.7rem', display: 'block', mb: 0.6 }}
         >
-          Sin biografía
+          {t('noBio')}
         </Typography>
       )}
 
       {/* Quick Action Hint */}
       <Divider sx={{ my: 0.6 }} />
       <Typography variant="caption" sx={{ color: 'text.disabled', fontSize: '0.68rem', display: 'block', textAlign: 'center' }}>
-        Clic en rol para cambiar • Clic para seleccionar • Doble clic para editar
+        {t('hint')}
       </Typography>
     </Box>
   );
@@ -790,7 +798,7 @@ export default function CharacterCard({
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
-              onClick={handleAvatarClick}
+              onClick={handleNameClick}
             >
               {character.avatar_url ? (
                 <Box
@@ -891,6 +899,42 @@ export default function CharacterCard({
                   <CheckIcon sx={{ fontSize: 13, fontWeight: 900 }} />
                 </Box>
               )}
+
+              {/* Cambiar la foto; el resto de la imagen abre la ficha */}
+              {onAvatarChange && (
+                <IconButton
+                  size="small"
+                  aria-label={t('changePhoto', { name: character.name })}
+                  onClick={handleAvatarClick}
+                  onDoubleClick={(e) => e.stopPropagation()}
+                  sx={{
+                    position: 'absolute',
+                    right: 2,
+                    bottom: 2,
+                    zIndex: 2,
+                    p: 0.5, // la zona de toque es algo mayor que el dibujo
+                    '&:hover': { bgcolor: 'transparent' },
+                    '&:hover .camera-badge': { bgcolor: 'rgba(58,43,31,0.65)', color: '#fff' },
+                  }}
+                >
+                  <Box
+                    className="camera-badge"
+                    sx={{
+                      width: 22,
+                      height: 22,
+                      borderRadius: '6px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      color: 'rgba(255,255,255,0.88)',
+                      bgcolor: 'rgba(58,43,31,0.26)',
+                      transition: 'background-color 0.15s ease',
+                    }}
+                  >
+                    <PhotoCameraOutlinedIcon sx={{ fontSize: 13 }} />
+                  </Box>
+                </IconButton>
+              )}
             </Box>
 
             {/* Nombre justo debajo de la imagen */}
@@ -973,7 +1017,7 @@ export default function CharacterCard({
     >
       {/* Esquina superior derecha: Menú de opciones (Tres puntos) */}
       <Box sx={{ position: 'absolute', top: isCompact ? 6 : 8, right: isCompact ? 6 : 8, zIndex: 1 }}>
-        <Tooltip title="Opciones de personaje">
+        <Tooltip title={t('options')}>
           <IconButton
             size="small"
             onClick={(event) => {
@@ -1036,7 +1080,7 @@ export default function CharacterCard({
               const chipColor = customArch?.color;
               return (
                 <Chip
-                  label={character.role_archetype || 'Sin rol'}
+                  label={listText('role', character.role_archetype) || t('noRole')}
                   size="small"
                   onClick={handleRoleChipClick}
                   sx={{
@@ -1070,7 +1114,7 @@ export default function CharacterCard({
             {renderRoleMenu()}
 
             {character.is_global && (
-              <Tooltip title="Personaje Global">
+              <Tooltip title={t('globalCharacter')}>
                 <Chip
                   icon={<PublicOutlinedIcon sx={{ fontSize: '12px !important' }} />}
                   size="small"

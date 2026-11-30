@@ -14,6 +14,7 @@ import {
   TextField,
   Tooltip,
   Typography,
+  useMediaQuery,
 } from '@mui/material';
 import SortIcon from '@mui/icons-material/Sort';
 import SearchIcon from '@mui/icons-material/Search';
@@ -26,10 +27,11 @@ import { useWorkspaceView } from '../../../context/WorkspaceViewContext';
 import { useQuickNotes, NOTE_STATUSES, NOTE_SORT_OPTIONS } from '../../../context/QuickNotesContext';
 import { useStory } from '../../../context/StoryContext';
 import IconAction from '../../common/IconAction';
+import { useTranslations } from 'next-intl';
 
 const VIEW_MODES = [
-  { value: 'grid', label: 'Muro' },
-  { value: 'kanban', label: 'Tablero' },
+  { value: 'grid', id: 'wall' },
+  { value: 'kanban', id: 'board' },
 ];
 
 const filterSelectSx = { borderRadius: 1.8, fontSize: '0.8rem', fontWeight: 600, height: 36, '& .MuiSelect-select': { py: 0 } };
@@ -40,6 +42,10 @@ const filterLabelSx = { display: 'block', mb: 0.75, fontSize: '0.75rem', fontWei
  * Estado (estado de nota, historia, búsqueda, modo de vista) vive en WorkspaceViewContext.
  */
 export default function IdeasToolbar() {
+  const t = useTranslations('ideasToolbar');
+  const tCommon = useTranslations('common');
+  const tStatus = useTranslations('noteStatus');
+  const tSort = useTranslations('noteSort');
   const {
     ideasSearch,
     setIdeasSearch,
@@ -85,20 +91,24 @@ export default function IdeasToolbar() {
       ? notes.filter((n) => n.story_id === ideasStoryFilter)
       : notes;
 
-  const statusChips = [{ value: 'all', label: 'Todas', count: scoped.length }].concat(
+  const statusChips = [{ value: 'all', label: t('allStatuses'), count: scoped.length }].concat(
     NOTE_STATUSES.map((st) => ({
       value: st.value,
-      label: st.label,
+      label: tStatus(st.value),
       count: scoped.filter((n) => n.status === st.value).length,
     }))
   );
 
+  // En el teléfono todo va en una sola fila: la búsqueda ocupa lo que dejan los filtros y la vista
+  const isMobile = useMediaQuery((theme) => theme.breakpoints.down('sm'));
+  const controlHeight = isMobile ? 36 : 40;
+
   return (
-    <Box className="wb-group" sx={{ display: 'flex', alignItems: 'center', gap: 1, ml: 'auto', flexWrap: 'wrap' }}>
+    <Box className="wb-group" sx={{ display: 'flex', alignItems: 'center', gap: 1, ml: 'auto', flexWrap: 'wrap', ...(isMobile && { width: '100%', minWidth: 0, flexWrap: 'nowrap' }) }}>
       <TextField
         className="wb-search"
         size="small"
-        placeholder="Buscar en ideas…"
+        placeholder={t('searchPlaceholder')}
         value={ideasSearch}
         onChange={(e) => setIdeasSearch(e.target.value)}
         InputProps={{
@@ -109,15 +119,16 @@ export default function IdeasToolbar() {
           ),
           endAdornment: ideasSearch ? (
             <InputAdornment position="end">
-              <IconAction label="Limpiar búsqueda" size="small" onClick={() => setIdeasSearch('')} sx={{ p: 0.2 }}>
+              <IconAction label={tCommon('clearSearch')} size="small" onClick={() => setIdeasSearch('')} sx={{ p: 0.2 }}>
                 <ClearIcon sx={{ fontSize: 14 }} />
               </IconAction>
             </InputAdornment>
           ) : null,
         }}
         sx={{
-          width: { xs: 140, sm: 200 },
-          '& .MuiInputBase-root': { height: 40, fontSize: '0.82rem', bgcolor: 'background.paper', borderRadius: 2 },
+          width: { sm: 200 },
+          ...(isMobile && { flex: 1, minWidth: 0 }),
+          '& .MuiInputBase-root': { height: controlHeight, fontSize: '0.82rem', bgcolor: 'background.paper', borderRadius: 2 },
         }}
       />
 
@@ -128,9 +139,10 @@ export default function IdeasToolbar() {
         onClick={(e) => setFiltersAnchor(e.currentTarget)}
         aria-haspopup="dialog"
         aria-expanded={Boolean(filtersAnchor)}
-        sx={{ height: 40, px: 1.5, fontSize: '0.85rem', borderRadius: 2, borderColor: 'divider', bgcolor: 'background.paper' }}
+        aria-label={t('filters')}
+        sx={{ height: controlHeight, px: 1.5, fontSize: '0.85rem', borderRadius: 2, borderColor: 'divider', bgcolor: 'background.paper', ...(isMobile && { minWidth: 0, flexShrink: 0, px: 1, '& .MuiButton-startIcon': { mx: 0 } }) }}
       >
-        Filtros
+        {!isMobile && t('filters')}
         {activeFilters > 0 && (
           <Box
             component="span"
@@ -149,12 +161,12 @@ export default function IdeasToolbar() {
         transformOrigin={{ vertical: 'top', horizontal: 'right' }}
         PaperProps={{
           role: 'dialog',
-          'aria-label': 'Filtros de ideas',
+          'aria-label': t('filtersDialog'),
           sx: { mt: 0.8, p: 2, width: 340, maxWidth: 'calc(100vw - 32px)', borderRadius: 2.5, display: 'flex', flexDirection: 'column', gap: 1.8 },
         }}
       >
         <Box>
-          <Typography variant="caption" sx={filterLabelSx}>Estado</Typography>
+          <Typography variant="caption" sx={filterLabelSx}>{t('status')}</Typography>
           <Box sx={{ display: 'flex', gap: 0.6, flexWrap: 'wrap' }}>
             {statusChips.map((st) => (
               <Chip
@@ -171,17 +183,17 @@ export default function IdeasToolbar() {
         </Box>
 
         <Box>
-          <Typography variant="caption" sx={filterLabelSx}>Historia</Typography>
+          <Typography variant="caption" sx={filterLabelSx}>{tCommon('story')}</Typography>
           <FormControl size="small" fullWidth>
             <Select
               value={ideasStoryFilter}
               onChange={(e) => setIdeasStoryFilter(e.target.value)}
-              SelectDisplayProps={{ 'aria-label': 'Filtrar por historia' }}
+              SelectDisplayProps={{ 'aria-label': t('filterByStory') }}
               sx={filterSelectSx}
             >
-              <MenuItem value="all">Todas las historias{countLabel('all', notes.length)}</MenuItem>
+              <MenuItem value="all">{t('allStories')}{countLabel('all', notes.length)}</MenuItem>
               <MenuItem value="global">
-                <PublicIcon fontSize="small" sx={{ mr: 1 }} /> Globales{countLabel('global', notes.filter((n) => !n.story_id).length)}
+                <PublicIcon fontSize="small" sx={{ mr: 1 }} /> {tCommon('global')}{countLabel('global', notes.filter((n) => !n.story_id).length)}
               </MenuItem>
               {stories.map((s) => (
                 <MenuItem key={s.id} value={s.id}>
@@ -193,18 +205,18 @@ export default function IdeasToolbar() {
         </Box>
 
         <Box>
-          <Typography variant="caption" sx={filterLabelSx}>Orden</Typography>
+          <Typography variant="caption" sx={filterLabelSx}>{t('order')}</Typography>
           <FormControl size="small" fullWidth>
             <Select
               value={noteSort}
               onChange={(e) => setNoteSort(e.target.value)}
-              SelectDisplayProps={{ 'aria-label': 'Ordenar ideas' }}
+              SelectDisplayProps={{ 'aria-label': t('sortIdeas') }}
               startAdornment={<SortIcon sx={{ fontSize: 16, mr: 0.5, color: 'text.secondary' }} />}
               sx={filterSelectSx}
             >
               {NOTE_SORT_OPTIONS.map((option) => (
                 <MenuItem key={option.value} value={option.value} sx={{ fontSize: '0.8rem' }}>
-                  {option.label}
+                  {tSort(option.value)}
                 </MenuItem>
               ))}
             </Select>
@@ -216,10 +228,10 @@ export default function IdeasToolbar() {
         <Tooltip
           title={
             sortRequiresAll
-              ? 'Este orden necesita todas las ideas cargadas'
+              ? t('sortNeedsAll')
               : loadsAllForced
-              ? 'Para ver este filtro se cargan todas las ideas'
-              : 'Cargar todas las ideas en lugar de solo la primera página'
+              ? t('filterNeedsAll')
+              : t('loadAllHint')
           }
         >
           <FormControlLabel
@@ -234,7 +246,7 @@ export default function IdeasToolbar() {
             }
             label={
               <Typography variant="caption" sx={{ fontSize: '0.78rem', fontWeight: 600, color: 'text.secondary', whiteSpace: 'nowrap' }}>
-                Cargar todas ({totalCount})
+                {t('loadAll', { count: totalCount })}
               </Typography>
             }
             sx={{ m: 0, gap: 0.8 }}
@@ -244,10 +256,10 @@ export default function IdeasToolbar() {
 
       <Box
         role="group"
-        aria-label="Modo de vista"
-        sx={{ display: 'flex', gap: 0.25, p: '3px', height: 40, borderRadius: 2, bgcolor: 'action.selected' }}
+        aria-label={t('viewMode')}
+        sx={{ display: 'flex', flexShrink: 0, gap: 0.25, p: '3px', height: controlHeight, borderRadius: 2, bgcolor: 'action.selected' }}
       >
-        {VIEW_MODES.map(({ value, label }) => {
+        {VIEW_MODES.map(({ value, id }) => {
           const active = ideasViewMode === value;
           return (
             <Button
@@ -258,7 +270,7 @@ export default function IdeasToolbar() {
               sx={{
                 minWidth: 0,
                 py: 0,
-                px: 1.6,
+                px: isMobile ? 1.1 : 1.6,
                 fontSize: '0.8rem',
                 fontWeight: active ? 700 : 600,
                 borderRadius: 1.6,
@@ -268,7 +280,7 @@ export default function IdeasToolbar() {
                 '&:hover': { bgcolor: active ? 'background.paper' : 'action.hover' },
               }}
             >
-              {label}
+              {t(id)}
             </Button>
           );
         })}

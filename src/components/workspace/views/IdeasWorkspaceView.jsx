@@ -40,6 +40,7 @@ import IdeaCard from '../../ideas/IdeaCard';
 import EventColorSelector from '../../canvas/EventColorSelector';
 import { useDraft } from '../../../hooks/useDraft';
 import { IDEA_CAPTURE_ID } from '../../../utils/focusWhenReady';
+import { useTranslations } from 'next-intl';
 
 // ─── Masonry en orden de lectura ──────────────────────────────────────────────
 // Cada celda ocupa tantas filas de la grilla como mide su contenido: así el muro se lee
@@ -84,6 +85,7 @@ const pileSheetSx = {
 };
 
 function PendingIdeasPile({ loaded, total, loading, onLoad }) {
+  const t = useTranslations('ideasView');
   const pending = total - loaded;
 
   return (
@@ -146,7 +148,7 @@ function PendingIdeasPile({ loaded, total, loading, onLoad }) {
           +{pending}
         </Typography>
         <Typography component="span" sx={{ mt: 0.4, fontSize: '0.92rem', fontWeight: 700 }}>
-          {pending === 1 ? 'idea más en la pila' : 'ideas más en la pila'}
+          {t('inPile', { count: pending })}
         </Typography>
 
         <LinearProgress
@@ -157,7 +159,7 @@ function PendingIdeasPile({ loaded, total, loading, onLoad }) {
           sx={{ display: 'block', width: '100%', height: 6, mt: 1.6, borderRadius: 3, bgcolor: 'custom.sidebar' }}
         />
         <Typography component="span" variant="caption" sx={{ mt: 0.6, color: 'text.secondary', fontWeight: 600 }}>
-          {loaded} de {total} a la vista
+          {t('inSight', { loaded, total })}
         </Typography>
 
         <Box
@@ -180,11 +182,11 @@ function PendingIdeasPile({ loaded, total, loading, onLoad }) {
           }}
         >
           {loading ? <CircularProgress size={16} color="inherit" /> : <ExpandMoreIcon sx={{ fontSize: 20 }} />}
-          {loading ? 'Cargando…' : 'Mostrar todas'}
+          {loading ? t('loading') : t('showAll')}
         </Box>
 
         <Typography component="span" variant="caption" sx={{ mt: 1.2, fontSize: '0.7rem', lineHeight: 1.4, color: 'text.secondary' }}>
-          La búsqueda y los contadores solo incluyen las cargadas.
+          {t('loadedOnly')}
         </Typography>
       </Box>
     </ButtonBase>
@@ -193,6 +195,8 @@ function PendingIdeasPile({ loaded, total, loading, onLoad }) {
 
 // ─── Centralized Ideas Page ───────────────────────────────────────────────────
 export default function CentralizedIdeasPage() {
+  const t = useTranslations('ideasView');
+  const tStatus = useTranslations('noteStatus');
   const router = useRouter();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
@@ -383,7 +387,7 @@ export default function CentralizedIdeasPage() {
             if (mirrorRef.current) mirrorRef.current.scrollTop = e.target.scrollTop;
           },
         }}
-        placeholder="Capturar idea instantánea y presiona Enter..."
+        placeholder={t('capturePlaceholder')}
         fullWidth
         size="small"
         onKeyDown={(e) => {
@@ -430,7 +434,7 @@ export default function CentralizedIdeasPage() {
             sx={{ borderRadius: 2, fontSize: '0.82rem', height: 36, bgcolor: 'action.hover', '& fieldset': { display: 'none' } }}
           >
             <MenuItem value="">
-              <em><PublicIcon sx={{ fontSize: 16, mr: 1, verticalAlign: 'middle' }} /> Global</em>
+              <em><PublicIcon sx={{ fontSize: 16, mr: 1, verticalAlign: 'middle' }} /> {t('global')}</em>
             </MenuItem>
             {stories.map((s) => (
               <MenuItem key={s.id} value={s.id}>
@@ -441,7 +445,7 @@ export default function CentralizedIdeasPage() {
         </FormControl>
 
         <EventColorSelector
-          label="Color de la idea"
+          label={t('ideaColor')}
           size={32}
           value={newColor}
           palette={NOTE_COLORS}
@@ -453,7 +457,7 @@ export default function CentralizedIdeasPage() {
           }}
         />
 
-        <IconAction label="Agregar idea"
+        <IconAction label={t('addIdea')}
           type="submit"
           disabled={!quickInput.trim()}
           sx={{
@@ -510,7 +514,7 @@ export default function CentralizedIdeasPage() {
                 <LightbulbOutlinedIcon sx={{ fontSize: 22 }} />
               </Box>
               <Typography variant="h5" sx={{ fontWeight: 800, fontSize: { xs: '1.2rem', sm: '1.4rem' } }}>
-                Pizarra Central de Ideas
+                {t('title')}
               </Typography>
             </Box>
 
@@ -548,13 +552,13 @@ export default function CentralizedIdeasPage() {
           {notesLoading && filteredNotes.length > 0 && <LinearProgress sx={{ mb: 1.5, borderRadius: 1 }} />}
           {notesLoading && filteredNotes.length === 0 ? (
             <Box sx={{ ...boardLabelSx, py: 2 }}>
-              <CustomLoading message="Cargando ideas centralizadas..." />
+              <CustomLoading message={t('loadingIdeas')} />
             </Box>
           ) : filteredNotes.length === 0 ? (
             <Box sx={{ ...boardLabelSx, textAlign: 'center', py: 4, px: 2, mt: 3, animation: 'soft-fade-in 420ms ease-out' }}>
               <Illustration name={ideasSearch ? 'search' : 'ideas'} width={{ xs: 190, sm: 250 }} sx={{ mb: 1.5 }} />
               <Typography variant="h6" sx={{ fontWeight: 700, color: 'text.secondary', fontSize: '1rem' }}>
-                {ideasSearch ? 'No se encontraron ideas con esa búsqueda' : 'No hay ideas en este filtro'}
+                {ideasSearch ? t('noMatch') : t('noneInFilter')}
               </Typography>
             </Box>
           ) : viewMode === 'grid' ? (
@@ -630,7 +634,7 @@ export default function CentralizedIdeasPage() {
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                             <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: statusObj.color }} />
                             <Typography variant="subtitle2" sx={{ fontWeight: 800, fontSize: '0.85rem' }}>
-                              {statusObj.label}
+                              {tStatus(statusObj.value)}
                             </Typography>
                           </Box>
                           <Chip size="small" label={columnNotes.length} sx={{ height: 18, fontSize: '0.68rem', fontWeight: 700 }} />

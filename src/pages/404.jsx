@@ -4,10 +4,12 @@ import { Box, Typography } from '@mui/material';
 import ExploreOffOutlinedIcon from '@mui/icons-material/ExploreOffOutlined';
 import { useAuth } from '../context/AuthContext';
 import CustomButton from '../components/common/CustomButton';
+import { useTranslations } from 'next-intl';
 
 export default function NotFoundPage() {
   const router = useRouter();
   const { user } = useAuth();
+  const t = useTranslations('notFound');
 
   return (
     <Box
@@ -25,13 +27,13 @@ export default function NotFoundPage() {
     >
       <ExploreOffOutlinedIcon sx={{ fontSize: 56, color: 'text.disabled' }} />
       <Typography variant="h4" sx={{ fontWeight: 800 }}>
-        Página no encontrada
+        {t('title')}
       </Typography>
       <Typography variant="body1" color="text.secondary" sx={{ maxWidth: 420 }}>
-        La dirección que buscas no existe o fue movida.
+        {t('text')}
       </Typography>
       <CustomButton variant="contained" onClick={() => router.replace(user ? '/dashboard' : '/login')}>
-        {user ? 'Volver al espacio de trabajo' : 'Ir a iniciar sesión'}
+        {user ? t('backToWorkspace') : t('goToSignIn')}
       </CustomButton>
     </Box>
   );

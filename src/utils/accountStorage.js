@@ -10,7 +10,8 @@ const backupKey = (userId) => `lorebook_account_settings_${userId}`;
 
 // Ajustes que se guardan sin distinguir la cuenta. Lo que ya incluye el usuario en su clave no va aquí
 const ACCOUNT_KEYS = [
-  ...Object.values(SYNCED_PREFERENCES),
+  // El idioma se elige antes de entrar, así que acompaña a quien está usando el navegador
+  ...Object.values(SYNCED_PREFERENCES).filter((key) => key !== SYNCED_PREFERENCES.language),
   'lorebook_active_story_id',
   'lorebook_sidebar_tab',
   'lorebook_sidebar_detail_pinned',

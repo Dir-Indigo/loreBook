@@ -24,6 +24,7 @@ import CharacterCatalogFrame from './CharacterCatalogFrame';
 import CustomButton from '../common/CustomButton';
 import IconAction from '../common/IconAction';
 import { DEFAULT_ENTITY_COLOR } from '../../constants/constants';
+import { useTranslations } from 'next-intl';
 
 const TAG_PALETTE = [
   '#8c6d53', '#0284c7', '#16a34a', '#ea580c',
@@ -41,6 +42,8 @@ export default function CharacterTagManagerModal({
   onUpdateTag,
   onDeleteTag,
 }) {
+  const t = useTranslations('tagManager');
+  const tCommon = useTranslations('common');
   const [newTagName, setNewTagName] = useState('');
   const [newTagColor, setNewTagColor] = useState(TAG_PALETTE[0]);
   const [editingTagId, setEditingTagId] = useState(null);
@@ -95,7 +98,7 @@ export default function CharacterTagManagerModal({
       <CharacterCatalogFrame
         open={open}
         onBack={onClose}
-        description="Crea y personaliza etiquetas temáticas para clasificar a los personajes de tu historia."
+        description={t('description')}
       >
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
           {/* Creator Form */}
@@ -114,12 +117,12 @@ export default function CharacterTagManagerModal({
             }}
           >
             <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary', textTransform: 'uppercase', fontSize: '0.7rem' }}>
-              Nueva Etiqueta
+              {t('newTitle')}
             </Typography>
 
             <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
               <TextField
-                placeholder="Nombre de la etiqueta (ej: Nobleza, Mago, Gremio, Traidor...)"
+                placeholder={t('namePlaceholder')}
                 value={newTagName}
                 onChange={(e) => setNewTagName(e.target.value)}
                 size="small"
@@ -136,14 +139,14 @@ export default function CharacterTagManagerModal({
                 startIcon={<AddIcon fontSize="small" />}
                 sx={{ flexShrink: 0, py: 0.8, borderRadius: 2 }}
               >
-                Crear
+                {tCommon('create')}
               </CustomButton>
             </Box>
 
             {/* Color Palette Selector for New Tag */}
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8, flexWrap: 'wrap', pt: 0.2 }}>
               <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.72rem', fontWeight: 600 }}>
-                Color:
+                {t('color')}
               </Typography>
               {TAG_PALETTE.map((c) => (
                 <Box
@@ -172,7 +175,7 @@ export default function CharacterTagManagerModal({
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary', textTransform: 'uppercase', fontSize: '0.7rem' }}>
-                Etiquetas Existentes ({tags.length})
+                {t('listTitle', { count: tags.length })}
               </Typography>
             </Box>
 
@@ -180,7 +183,7 @@ export default function CharacterTagManagerModal({
               <Box sx={{ textAlign: 'center', py: 3, px: 2, bgcolor: 'background.paper', borderRadius: 2, border: '1px dashed', borderColor: 'divider' }}>
                 <LocalOfferOutlinedIcon sx={{ fontSize: 28, color: 'text.disabled', mb: 0.5 }} />
                 <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.8rem' }}>
-                  Aún no has creado etiquetas personalizadas para esta historia.
+                  {t('empty')}
                 </Typography>
               </Box>
             ) : (
@@ -222,10 +225,10 @@ export default function CharacterTagManagerModal({
                                 sx: { borderRadius: 1.5, fontSize: '0.82rem', height: 32 },
                               }}
                             />
-                            <IconAction label="Guardar cambios" size="small" onClick={handleSaveEdit} color="primary" sx={{ p: 0.4 }}>
+                            <IconAction label={t('save')} size="small" onClick={handleSaveEdit} color="primary" sx={{ p: 0.4 }}>
                               <CheckIcon fontSize="small" />
                             </IconAction>
-                            <IconAction label="Cancelar edición" size="small" onClick={() => setEditingTagId(null)} sx={{ p: 0.4 }}>
+                            <IconAction label={t('cancelEdit')} size="small" onClick={() => setEditingTagId(null)} sx={{ p: 0.4 }}>
                               <CloseIcon fontSize="small" />
                             </IconAction>
                           </Box>
@@ -270,12 +273,12 @@ export default function CharacterTagManagerModal({
                           </Box>
 
                           <Box sx={{ display: 'flex', gap: 0.5 }}>
-                            <Tooltip title="Editar etiqueta">
+                            <Tooltip title={t('edit')}>
                               <IconButton size="small" onClick={() => handleStartEdit(tag)} sx={{ p: 0.4 }}>
                                 <EditOutlinedIcon sx={{ fontSize: 16 }} />
                               </IconButton>
                             </Tooltip>
-                            <Tooltip title="Eliminar etiqueta">
+                            <Tooltip title={t('delete')}>
                               <IconButton
                                 size="small"
                                 onClick={() => setConfirmDeleteTag(tag)}
@@ -305,19 +308,19 @@ export default function CharacterTagManagerModal({
         PaperProps={{ sx: { borderRadius: 3, p: 1 } }}
       >
         <DialogTitle sx={{ fontWeight: 700, fontSize: '1rem' }}>
-          Eliminar Etiqueta
+          {t('deleteTitle')}
         </DialogTitle>
         <DialogContent>
           <Typography variant="body2" color="text.secondary">
-            ¿Estás seguro de que deseas eliminar la etiqueta <strong>{confirmDeleteTag?.name}</strong>? Se desvinculará de los personajes que la tengan asignada.
+            {t.rich('deleteText', { name: confirmDeleteTag?.name || '', strong: (chunks) => <strong>{chunks}</strong> })}
           </Typography>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
           <CustomButton variant="outlined" color="inherit" onClick={() => setConfirmDeleteTag(null)}>
-            Cancelar
+            {tCommon('cancel')}
           </CustomButton>
           <CustomButton color="error" onClick={handleConfirmDelete}>
-            Eliminar
+            {tCommon('delete')}
           </CustomButton>
         </DialogActions>
       </Dialog>

@@ -19,6 +19,7 @@ import AutoFixHighIcon from '@mui/icons-material/AutoFixHigh';
 import { loadImage, cropAndOptimizeImage } from '../../utils/imageOptimizer';
 import IconAction from './IconAction';
 import { CHARACTER_AVATAR_RADIUS } from '../../constants/characterAvatarStyles';
+import { useTranslations } from 'next-intl';
 
 const CROP_BOX_SIZE = 260; // Dimensions of the visual crop frame in px
 
@@ -31,6 +32,8 @@ export default function ImageCropModal({
   shape = 'avatar',
   title = null,
 }) {
+  const t = useTranslations('crop');
+  const tCommon = useTranslations('common');
   const [loadedImg, setLoadedImg] = useState(null);
   const [zoom, setZoom] = useState(1);
   const [position, setPosition] = useState({ x: 0, y: 0 });
@@ -43,7 +46,7 @@ export default function ImageCropModal({
   const cropBoxHeight = isPanoramic ? 190 : 260;
   const targetOutputWidth = isPanoramic ? 1200 : 280;
   const targetOutputHeight = isPanoramic ? 600 : 280;
-  const modalTitle = title || (isPanoramic ? 'Recortar Portada Panorámica' : 'Recortar y Encuadrar Avatar');
+  const modalTitle = title || (isPanoramic ? t('coverTitle') : t('avatarTitle'));
   const frameBorderRadius = isPanoramic ? '16px' : shape === 'circle' ? '50%' : shape === 'avatar' ? CHARACTER_AVATAR_RADIUS : '16px';
 
   // Load HTMLImageElement when imageSrc changes
@@ -203,14 +206,14 @@ export default function ImageCropModal({
             {modalTitle}
           </Typography>
         </Box>
-        <IconAction label="Cerrar" size="small" onClick={onClose} disabled={processing}>
+        <IconAction label={tCommon('close')} size="small" onClick={onClose} disabled={processing}>
           <CloseIcon fontSize="small" />
         </IconAction>
       </DialogTitle>
 
       <DialogContent sx={{ p: 2.5, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
         <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', fontSize: '0.85rem' }}>
-          Arrastra la imagen para posicionarla en el encuadre y ajusta el zoom.
+          {t('hint')}
         </Typography>
 
         {/* Viewport Frame with Mask */}
@@ -263,7 +266,7 @@ export default function ImageCropModal({
 
         {/* Zoom Controls */}
         <Box sx={{ width: '100%', px: 1.5, display: 'flex', alignItems: 'center', gap: 1.5 }}>
-          <IconAction label="Alejar"
+          <IconAction label={t('zoomOut')}
             size="small"
             onClick={() => setZoom((z) => Math.max(1, z - 0.2))}
             disabled={zoom <= 1}
@@ -278,7 +281,7 @@ export default function ImageCropModal({
             onChange={(e, val) => setZoom(val)}
             sx={{ flex: 1 }}
           />
-          <IconAction label="Acercar"
+          <IconAction label={t('zoomIn')}
             size="small"
             onClick={() => setZoom((z) => Math.min(3.5, z + 0.2))}
             disabled={zoom >= 3.5}
@@ -310,7 +313,7 @@ export default function ImageCropModal({
           disabled={processing}
           sx={{ borderRadius: 2, textTransform: 'none', fontWeight: 600 }}
         >
-          Cancelar
+          {tCommon('cancel')}
         </Button>
         <Button
           variant="contained"
@@ -320,7 +323,7 @@ export default function ImageCropModal({
           startIcon={processing ? <CircularProgress size={18} color="inherit" /> : <CropIcon />}
           sx={{ borderRadius: 2, textTransform: 'none', fontWeight: 700, px: 2.5 }}
         >
-          {processing ? 'Optimizando y Subiendo…' : 'Aplicar Portada'}
+          {processing ? t('processing') : t('apply')}
         </Button>
       </DialogActions>
     </Dialog>

@@ -30,6 +30,8 @@ import HubOutlinedIcon from '@mui/icons-material/HubOutlined';
 import CustomModal from '../common/CustomModal';
 import CustomButton from '../common/CustomButton';
 import { buildRelationshipsByChar, renderCharacterMarkdown } from '../../utils/storyExport';
+import { useLocale, useTranslations } from 'next-intl';
+import { useListLabel } from '../../i18n/lists';
 
 export default function CharacterExportModal({
   open,
@@ -38,8 +40,15 @@ export default function CharacterExportModal({
   filteredCharacters = [],
   selectedCharacterIds = [],
   relationships = [],
-  storyTitle = 'Historia',
+  storyTitle: givenStoryTitle,
 }) {
+  const t = useTranslations('characterExport');
+  const tCommon = useTranslations('common');
+  const tDoc = useTranslations('exportDoc');
+  const listText = useListLabel();
+  const locale = useLocale();
+  const i18n = useMemo(() => ({ t: tDoc, label: listText, locale }), [tDoc, listText, locale]);
+  const storyTitle = givenStoryTitle ?? tCommon('story');
   const [format, setFormat] = useState('markdown'); // 'markdown' | 'roster' | 'json'
   const [scope, setScope] = useState(selectedCharacterIds.length > 0 ? 'selected' : 'all'); // 'all' | 'filtered' | 'selected'
   
@@ -63,23 +72,23 @@ export default function CharacterExportModal({
 
   // Mapa personaje -> vínculos con nombre legible
   const relationshipsByChar = useMemo(
-    () => buildRelationshipsByChar(characters, relationships),
-    [characters, relationships]
+    () => buildRelationshipsByChar(characters, relationships, tDoc('character')),
+    [characters, relationships, tDoc]
   );
 
   // Generated Text Output
   const generatedOutput = useMemo(() => {
-    if (!targetCharacters.length) return 'No hay personajes seleccionados para exportar.';
+    if (!targetCharacters.length) return t('nothing');
 
     // 1. MARKDOWN / FICHA LITERARIA
     if (format === 'markdown') {
-      let doc = `# BIBLIA DE PERSONAJES: ${storyTitle.toUpperCase()}\n`;
-      doc += `*Generado con Lorebook Studio · Total: ${targetCharacters.length} personajes*\n\n`;
+      let doc = `# ${tDoc('bibleTitle', { title: storyTitle.toUpperCase() })}\n`;
+      doc += `*${tDoc('generated', { count: targetCharacters.length })}*\n\n`;
       doc += `---\n\n`;
 
       const include = { bio: includeBio, psychology: includePsychology, relationships: includeRelationships, notes: includeNotes };
       targetCharacters.forEach((char, index) => {
-        doc += renderCharacterMarkdown(char, { index: index + 1, relsByChar: relationshipsByChar, include, level: 2 });
+        doc += renderCharacterMarkdown(char, { index: index + 1, relsByChar: relationshipsByChar, include, level: 2, i18n });
         doc += '\n---\n\n';
       });
 
@@ -91,11 +100,11 @@ export default function CharacterExportModal({
       let roster = `# CAST ROSTER: ${storyTitle.toUpperCase()}\n\n`;
       targetCharacters.forEach((char, idx) => {
         const attr = char.attributes || {};
-        roster += `${idx + 1}. **${char.name}** [${char.role_archetype || 'Sin rol'}]`;
+        roster += `${idx + 1}. **${char.name}** [${char.role_archetype ? listText('role', char.role_archetype) : tDoc('noRoleShort')}]`;
         if (char.biography) {
           roster += ` - ${char.biography.split('\n')[0]}`;
         } else if (attr.goal) {
-          roster += ` - Objetivo: ${attr.goal}`;
+          roster += ` - ${tDoc('goal')}: ${attr.goal}`;
         }
         roster += `\n`;
       });
@@ -126,7 +135,7 @@ export default function CharacterExportModal({
     }
 
     return '';
-  }, [format, scope, targetCharacters, storyTitle, includeBio, includePsychology, includeRelationships, includeNotes, relationshipsByChar]);
+  }, [format, scope, targetCharacters, storyTitle, includeBio, includePsychology, includeRelationships, includeNotes, relationshipsByChar, t, tDoc, listText, i18n]);
 
   // Handle Copy to Clipboard
   const handleCopy = async () => {
@@ -144,12 +153,12 @@ export default function CharacterExportModal({
     const extension = format === 'json' ? 'json' : format === 'markdown' ? 'md' : 'txt';
     const mimeType = format === 'json' ? 'application/json' : 'text/markdown;charset=utf-8';
     
-    const safeTitle = (storyTitle || 'historia')
+    const safeTitle = (storyTitle || tDoc('fileStoryFallback'))
       .toLowerCase()
       .replace(/[^a-z0-9]/gi, '_')
       .replace(/_+/g, '_');
 
-    const fileName = `personajes_${safeTitle}.${extension}`;
+    const fileName = `${tDoc('fileCharacters')}_${safeTitle}.${extension}`;
 
     const blob = new Blob([generatedOutput], { type: mimeType });
     const url = URL.createObjectURL(blob);
@@ -166,8 +175,8 @@ export default function CharacterExportModal({
     <CustomModal
       open={open}
       onClose={onClose}
-      title="Exportar Personajes"
-      subtitle="Fichas literarias, resúmenes y respaldos"
+      title={t('title')}
+      subtitle={t('subtitle')}
       icon={DescriptionOutlinedIcon}
       maxWidth="md"
       actions={
@@ -188,7 +197,7 @@ export default function CharacterExportModal({
             size="small"
             sx={{ width: { xs: '100%', sm: 'auto' }, borderRadius: 2, py: { xs: 0.6, sm: 0.8 } }}
           >
-            Cerrar
+            {tCommon('close')}
           </Button>
 
           <Box
@@ -206,7 +215,7 @@ export default function CharacterExportModal({
               onClick={handleCopy}
               sx={{ flex: 1, borderRadius: 2, py: { xs: 0.6, sm: 0.8 } }}
             >
-              {copied ? '¡Copiado!' : 'Copiar'}
+              {copied ? t('copied') : t('copy')}
             </CustomButton>
 
             <CustomButton
@@ -217,7 +226,7 @@ export default function CharacterExportModal({
               onClick={handleDownload}
               sx={{ flex: 1, borderRadius: 2, py: { xs: 0.6, sm: 0.8 } }}
             >
-              Descargar
+              {t('download')}
             </CustomButton>
           </Box>
         </Box>
@@ -270,26 +279,26 @@ export default function CharacterExportModal({
           {/* Scope selection */}
           <FormControl component="fieldset">
             <FormLabel component="legend" sx={{ fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', mb: 0.3, color: 'text.secondary' }}>
-              Personajes a incluir:
+              {t('include')}
             </FormLabel>
             <RadioGroup value={scope} onChange={(e) => setScope(e.target.value)}>
               <FormControlLabel
                 value="all"
                 control={<Radio size="small" sx={{ p: 0.4 }} />}
-                label={<Typography variant="body2" sx={{ fontSize: { xs: '0.78rem', sm: '0.82rem' } }}>Todos ({characters.length})</Typography>}
+                label={<Typography variant="body2" sx={{ fontSize: { xs: '0.78rem', sm: '0.82rem' } }}>{t('all', { count: characters.length })}</Typography>}
                 sx={{ my: -0.2 }}
               />
               <FormControlLabel
                 value="filtered"
                 control={<Radio size="small" sx={{ p: 0.4 }} />}
-                label={<Typography variant="body2" sx={{ fontSize: { xs: '0.78rem', sm: '0.82rem' } }}>Filtrados ({filteredCharacters.length})</Typography>}
+                label={<Typography variant="body2" sx={{ fontSize: { xs: '0.78rem', sm: '0.82rem' } }}>{t('filtered', { count: filteredCharacters.length })}</Typography>}
                 sx={{ my: -0.2 }}
               />
               {selectedCharacterIds.length > 0 && (
                 <FormControlLabel
                   value="selected"
                   control={<Radio size="small" sx={{ p: 0.4 }} />}
-                  label={<Typography variant="body2" sx={{ fontSize: { xs: '0.78rem', sm: '0.82rem' }, fontWeight: 700, color: 'primary.main' }}>Seleccionados ({selectedCharacterIds.length})</Typography>}
+                  label={<Typography variant="body2" sx={{ fontSize: { xs: '0.78rem', sm: '0.82rem' }, fontWeight: 700, color: 'primary.main' }}>{t('selected', { count: selectedCharacterIds.length })}</Typography>}
                   sx={{ my: -0.2 }}
                 />
               )}
@@ -299,27 +308,27 @@ export default function CharacterExportModal({
           {/* Fields to include */}
           <Box>
             <Typography variant="caption" sx={{ fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', display: 'block', mb: 0.3, color: 'text.secondary' }}>
-              Secciones & Campos:
+              {t('fields')}
             </Typography>
             <FormGroup sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 0.2 }}>
               <FormControlLabel
                 control={<Checkbox size="small" checked={includeBio} onChange={(e) => setIncludeBio(e.target.checked)} sx={{ p: 0.4 }} />}
-                label={<Typography variant="body2" sx={{ fontSize: { xs: '0.76rem', sm: '0.8rem' } }}>Biografía</Typography>}
+                label={<Typography variant="body2" sx={{ fontSize: { xs: '0.76rem', sm: '0.8rem' } }}>{t('biography')}</Typography>}
                 sx={{ mr: 0, my: -0.2 }}
               />
               <FormControlLabel
                 control={<Checkbox size="small" checked={includePsychology} onChange={(e) => setIncludePsychology(e.target.checked)} sx={{ p: 0.4 }} />}
-                label={<Typography variant="body2" sx={{ fontSize: { xs: '0.76rem', sm: '0.8rem' } }}>Psicología</Typography>}
+                label={<Typography variant="body2" sx={{ fontSize: { xs: '0.76rem', sm: '0.8rem' } }}>{t('psychology')}</Typography>}
                 sx={{ mr: 0, my: -0.2 }}
               />
               <FormControlLabel
                 control={<Checkbox size="small" checked={includeRelationships} onChange={(e) => setIncludeRelationships(e.target.checked)} sx={{ p: 0.4 }} />}
-                label={<Typography variant="body2" sx={{ fontSize: { xs: '0.76rem', sm: '0.8rem' } }}>Vínculos</Typography>}
+                label={<Typography variant="body2" sx={{ fontSize: { xs: '0.76rem', sm: '0.8rem' } }}>{t('links')}</Typography>}
                 sx={{ mr: 0, my: -0.2 }}
               />
               <FormControlLabel
                 control={<Checkbox size="small" checked={includeNotes} onChange={(e) => setIncludeNotes(e.target.checked)} sx={{ p: 0.4 }} />}
-                label={<Typography variant="body2" sx={{ fontSize: { xs: '0.76rem', sm: '0.8rem' } }}>Notas/Secretos</Typography>}
+                label={<Typography variant="body2" sx={{ fontSize: { xs: '0.76rem', sm: '0.8rem' } }}>{t('notes')}</Typography>}
                 sx={{ mr: 0, my: -0.2 }}
               />
             </FormGroup>
@@ -330,10 +339,10 @@ export default function CharacterExportModal({
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.6 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary', fontSize: { xs: '0.7rem', sm: '0.75rem' } }}>
-              VISTA PREVIA ({targetCharacters.length} personajes):
+              {t('preview', { count: targetCharacters.length })}
             </Typography>
             <Chip
-              label={`${generatedOutput.length} caracteres`}
+              label={t('characters', { count: generatedOutput.length })}
               size="small"
               sx={{ height: 18, fontSize: '0.65rem', fontWeight: 600 }}
             />

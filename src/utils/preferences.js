@@ -8,6 +8,7 @@
 export const SYNCED_PREFERENCES = {
   // nombre en la cuenta: clave en localStorage
   theme: 'lorebook_theme_key',
+  language: 'lorebook_language',
   font: 'lorebook_app_font',
   writing: 'lorebook_writing_prefs',
   ideas_sort: 'lorebook_ideas_sort',

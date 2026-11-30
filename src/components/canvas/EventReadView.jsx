@@ -16,6 +16,7 @@ import EventPanelFrame from './EventPanelFrame';
 import { DEFAULT_ENTITY_COLOR, EVENT_IMPORTANCE, normalizeImportance } from '../../constants/constants';
 import { characterAvatarSx } from '../../constants/characterAvatarStyles';
 import { useEventOrder } from '../../hooks/useEventOrder';
+import { useTranslations } from 'next-intl';
 
 function ReadSection({ title, children }) {
   return (
@@ -46,11 +47,12 @@ function ReadText({ text, empty }) {
 // Un lado de la fila de conexiones: anterior a la izquierda, siguiente a la derecha (aunque falte el otro).
 // Con varias escenas en el mismo sentido se elige desde un menú.
 function ConnectionSlot({ isNext, events, onNavigate }) {
+  const t = useTranslations('eventSheet');
   const [anchor, setAnchor] = useState(null);
   if (!events.length) return null;
   const single = events.length === 1;
   const Chevron = isNext ? ChevronRightIcon : ChevronLeftIcon;
-  const caption = single ? (isNext ? 'Siguiente' : 'Anterior') : `${events.length} ${isNext ? 'siguientes' : 'anteriores'}`;
+  const caption = single ? (isNext ? t('next') : t('previous')) : t(isNext ? 'nextCount' : 'previousCount', { count: events.length });
 
   return (
     <>
@@ -81,7 +83,7 @@ function ConnectionSlot({ isNext, events, onNavigate }) {
             {caption}
           </Typography>
           <Typography variant="body2" noWrap sx={{ fontSize: '0.8rem', fontWeight: 700 }}>
-            {single ? events[0].title : 'Elegir escena'}
+            {single ? events[0].title : t('chooseScene')}
           </Typography>
         </Box>
         {!single && <ArrowDropDownIcon fontSize="small" sx={{ color: 'text.secondary' }} />}
@@ -163,6 +165,8 @@ export default function EventReadView({
   followInCanvas = true,
   onFollowInCanvasChange,
 }) {
+  const t = useTranslations('eventSheet');
+  const tImportance = useTranslations('importance');
   const orderMap = useEventOrder(allEvents, eventConnections);
   const [showMore, setShowMore] = useState(false);
 
@@ -190,7 +194,7 @@ export default function EventReadView({
     <EventPanelFrame
       title={event.title}
       wrapTitle
-      subtitle={`Secuencia #${number}${importance ? ` · ${importance.label}` : ''}`}
+      subtitle={`${t('sequence', { number })}${importance ? ` · ${tImportance(importance.value)}` : ''}`}
       badge={(
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 34, height: 34, borderRadius: '9px', bgcolor: color, color: '#fff', flexShrink: 0, fontSize: '0.9rem', fontWeight: 800 }}>
           {number}
@@ -207,20 +211,20 @@ export default function EventReadView({
       footer={(
         <>
           <CustomButton variant="outlined" startIcon={<AccountTreeOutlinedIcon />} onClick={onShowInTimeline}>
-            Ver en Tramas
+            {t('seeInPlots')}
           </CustomButton>
           <CustomButton startIcon={<EditOutlinedIcon />} onClick={onEdit}>
-            Editar
+            {t('edit')}
           </CustomButton>
         </>
       )}
     >
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
-        <ReadSection title="Resumen">
-          <ReadText text={event.summary} empty="Sin resumen todavía." />
+        <ReadSection title={t('summary')}>
+          <ReadText text={event.summary} empty={t('noSummary')} />
         </ReadSection>
 
-        <ReadSection title="Personajes">
+        <ReadSection title={t('characters')}>
           {characters.length ? (
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.8 }}>
               {characters.map((character) => (
@@ -233,7 +237,7 @@ export default function EventReadView({
               ))}
             </Box>
           ) : (
-            <ReadText empty="Sin personajes asignados." />
+            <ReadText empty={t('noCharacters')} />
           )}
         </ReadSection>
 
@@ -245,7 +249,7 @@ export default function EventReadView({
             sx={{ width: '100%', display: 'flex', alignItems: 'center', gap: 1, py: 1.5, px: 0.5, textAlign: 'left', borderRadius: 1, '&:hover': { bgcolor: 'action.hover' } }}
           >
             <Typography component="span" sx={{ flexGrow: 1, fontSize: '0.88rem', fontWeight: 700 }}>
-              Más opciones
+              {t('moreOptions')}
             </Typography>
             <ExpandMoreIcon
               sx={{ fontSize: 20, color: 'text.secondary', transform: showMore ? 'rotate(180deg)' : 'none', transition: 'transform 0.22s ease' }}
@@ -254,27 +258,27 @@ export default function EventReadView({
 
           <Collapse in={showMore} timeout={220} unmountOnExit>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5, pt: 1 }}>
-              <ReadSection title="Notas extras">
-                <ReadText text={event.details} empty="Sin notas extras." />
+              <ReadSection title={t('details')}>
+                <ReadText text={event.details} empty={t('noDetails')} />
               </ReadSection>
 
-              <ReadSection title="Acciones">
+              <ReadSection title={t('actions')}>
                 <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 0.8 }}>
-                  <OptionButton icon={<HistoryIcon />} label="Historial" onClick={onOpenVersions} />
-                  <OptionButton icon={<BookmarkBorderIcon />} label="Guardar versión" onClick={onBackup} />
-                  <OptionButton icon={<ContentCopyIcon />} label="Duplicar" onClick={onDuplicate} />
-                  <OptionButton icon={<DeleteOutlineIcon />} label="Eliminar" onClick={onDelete} danger />
+                  <OptionButton icon={<HistoryIcon />} label={t('history')} onClick={onOpenVersions} />
+                  <OptionButton icon={<BookmarkBorderIcon />} label={t('saveVersion')} onClick={onBackup} />
+                  <OptionButton icon={<ContentCopyIcon />} label={t('duplicate')} onClick={onDuplicate} />
+                  <OptionButton icon={<DeleteOutlineIcon />} label={t('delete')} onClick={onDelete} danger />
                 </Box>
               </ReadSection>
 
-              <ReadSection title="En el lienzo">
+              <ReadSection title={t('onCanvas')}>
                 <Box component="label" sx={{ display: 'flex', alignItems: 'center', gap: 1.2, cursor: 'pointer' }}>
                   <Box sx={{ flexGrow: 1, minWidth: 0 }}>
                     <Typography component="span" sx={{ display: 'block', fontSize: '0.85rem', fontWeight: 700 }}>
-                      Seguir en Tramas
+                      {t('follow')}
                     </Typography>
                     <Typography component="span" variant="caption" color="text.secondary" sx={{ display: 'block' }}>
-                      Si estás en Tramas, el lienzo se centra en el evento que abras. En otras secciones no cambia nada.
+                      {t('followHint')}
                     </Typography>
                   </Box>
                   <Switch size="small" checked={followInCanvas} onChange={(e) => onFollowInCanvasChange?.(e.target.checked)} />

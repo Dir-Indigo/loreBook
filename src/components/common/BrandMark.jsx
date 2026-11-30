@@ -1,9 +1,9 @@
 import React from 'react';
-import { Box, SvgIcon } from '@mui/material';
+import { Box } from '@mui/material';
 
 /**
- * Isotipo de Lorebook Studio ("Libro marcado"): libro abierto con marcapáginas sobre su sello.
- * Usa los colores de marca de la barra superior; los temas que no los definen usan su color principal.
+ * Isotipo de Novelian ("N marcapáginas"): la inicial en crema sobre cobre, con el trazo derecho
+ * convertido en cinta de lectura. Sus colores son fijos: la marca no cambia con el tema.
  * El mismo dibujo está en public/favicon.svg y public/favicon.ico: si cambia aquí, hay que actualizar ambos.
  */
 export default function BrandMark({ size = 32, sx }) {
@@ -15,32 +15,20 @@ export default function BrandMark({ size = 32, sx }) {
         height: size,
         flexShrink: 0,
         display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        borderRadius: '23%',
-        bgcolor: (t) => t.palette.custom.topbar?.accent || t.palette.primary.main,
-        color: (t) => t.palette.custom.topbar?.accentText || t.palette.primary.contrastText,
+        borderRadius: '22%', // el mismo redondeo del dibujo, para que la sombra lo siga
         ...sx,
       }}
     >
-      <SvgIcon sx={{ fontSize: Math.round(size * 0.68) }}>
-        <path
-          d="M3 5.5c3-1.2 6-.8 9 1.5 3-2.3 6-2.7 9-1.5V19c-3-1.2-6-.8-9 1.5C9 18.2 6 17.8 3 19Z M15 6v7l2-1.6 2 1.6V5"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinejoin="round"
-        />
-      </SvgIcon>
+      <Box component="svg" viewBox="0 0 32 32" focusable="false" sx={{ width: '100%', height: '100%' }}>
+        <rect width="32" height="32" rx="7" fill="#9c4f24" />
+        <path d="M7 6h5.6L21 17.6V26h-1.2L12 15.2V26H7Z" fill="#fff6ec" />
+        <path d="M20 4.5h5V28l-2.5-2.7L20 28Z" fill="#f2c9a8" />
+      </Box>
     </Box>
   );
 }
 
-/** Nombre de la marca, con "Studio" en un peso más ligero. */
+/** Nombre de la marca. */
 export function BrandName() {
-  return (
-    <>
-      Lorebook <Box component="span" sx={{ fontWeight: 500, opacity: 0.75 }}>Studio</Box>
-    </>
-  );
+  return <>Novelian</>;
 }

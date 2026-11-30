@@ -6,27 +6,24 @@ import AddCircleOutlineIcon from '@mui/icons-material/AddCircleOutline';
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import LayersOutlinedIcon from '@mui/icons-material/LayersOutlined';
 import CustomButton from '../common/CustomButton';
+import { useTranslations } from 'next-intl';
 
 const STEPS = [
   {
     Icon: AutoStoriesIcon,
-    title: 'Cada historia es un espacio propio',
-    text: 'Sus personajes, tramas, ideas y capítulos se organizan por separado.',
+    id: 'space',
   },
   {
     Icon: AddCircleOutlineIcon,
-    title: 'Crea una historia',
-    text: 'Pulsa «Nueva historia». Basta con el título: la portada, el género y la sinopsis son opcionales.',
+    id: 'create',
   },
   {
     Icon: SwapHorizIcon,
-    title: 'Cambia de historia cuando quieras',
-    text: 'Haz clic en una portada para trabajar en esa historia. La marcada como «Abierta» es la que estás viendo.',
+    id: 'switch',
   },
   {
     Icon: LayersOutlinedIcon,
-    title: 'Agrupa en sagas o universos',
-    text: 'Marca una historia como universo y vincula otras a ella. Los personajes globales sirven para todas.',
+    id: 'universes',
   },
 ];
 
@@ -35,8 +32,11 @@ const STEPS = [
  * No bloquea: la biblioteca sigue disponible debajo.
  */
 export default function StoryGuide({ hasStories, onFinish, onCreate }) {
+  const t = useTranslations('storyGuide');
   const [step, setStep] = useState(0);
-  const { Icon, title, text } = STEPS[step];
+  const { Icon, id } = STEPS[step];
+  const title = t(`steps.${id}.title`);
+  const text = t(`steps.${id}.text`);
   const isLast = step === STEPS.length - 1;
 
   const handleNext = () => {
@@ -51,7 +51,7 @@ export default function StoryGuide({ hasStories, onFinish, onCreate }) {
   return (
     <Box
       role="region"
-      aria-label="Guía del selector de historias"
+      aria-label={t('label')}
       sx={{
         p: 2,
         borderRadius: '12px',
@@ -87,7 +87,7 @@ export default function StoryGuide({ hasStories, onFinish, onCreate }) {
       </Box>
 
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 1.5, flexWrap: 'wrap' }}>
-        <Box sx={{ display: 'flex', gap: 0.6, mr: 'auto' }} aria-label={`Paso ${step + 1} de ${STEPS.length}`} role="img">
+        <Box sx={{ display: 'flex', gap: 0.6, mr: 'auto' }} aria-label={t('stepOf', { position: step + 1, total: STEPS.length })} role="img">
           {STEPS.map((item, index) => (
             <Box
               key={item.title}
@@ -103,16 +103,16 @@ export default function StoryGuide({ hasStories, onFinish, onCreate }) {
         </Box>
         {!isLast && (
           <Button size="small" color="inherit" onClick={onFinish} sx={{ color: 'text.secondary' }}>
-            Omitir
+            {t('skip')}
           </Button>
         )}
         {step > 0 && (
           <CustomButton size="small" variant="outlined" color="inherit" onClick={() => setStep(step - 1)}>
-            Atrás
+            {t('back')}
           </CustomButton>
         )}
         <CustomButton size="small" onClick={handleNext}>
-          {!isLast ? 'Siguiente' : hasStories ? 'Entendido' : 'Crear mi primera historia'}
+          {!isLast ? t('next') : hasStories ? t('gotIt') : t('createFirst')}
         </CustomButton>
       </Box>
     </Box>

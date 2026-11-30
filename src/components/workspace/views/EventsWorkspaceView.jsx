@@ -3,35 +3,23 @@ import {
   Box,
   Snackbar,
   Alert,
-  Fab,
-  Badge,
-  Tooltip,
-  useMediaQuery,
-  useTheme,
 } from '@mui/material';
-import LightbulbOutlinedIcon from '@mui/icons-material/LightbulbOutlined';
 import { useStory } from '../../../context/StoryContext';
 import { useWorkspace } from '../../../context/WorkspaceContext';
-import { useQuickNotes } from '../../../context/QuickNotesContext';
 import { useGlobalActions } from '../../../context/GlobalActionsContext';
-import { useCharacterDrawer } from '../../../context/CharacterDrawerContext';
-import { useSidebarDetail, DETAIL_VIEWS } from '../../../context/SidebarDetailContext';
 import { useConfirm } from '../../../context/FeedbackContext';
 import { useWorkspaceView } from '../../../context/WorkspaceViewContext';
 import TimelineCanvas from '../../canvas/TimelineCanvas';
-import SpeedDialActions from '../../common/SpeedDialActions';
+import { useTranslations } from 'next-intl';
 
 export default function EventsWorkspaceView({ onOpenStorySelector }) {
+  const t = useTranslations('eventsView');
+  const tDelete = useTranslations('deletion');
+  const tCommon = useTranslations('common');
   const { activeStory, activeStoryId } = useStory();
-  const { notes } = useQuickNotes();
-  const { openDetail } = useSidebarDetail();
   // Crear, editar, historial y respaldo se muestran en el panel de detalles (EventPanelHost)
-  const { openCreateChar, requestEventPanel, eventFocusRequest, clearEventFocus } = useGlobalActions();
+  const { requestEventPanel, eventFocusRequest, clearEventFocus } = useGlobalActions();
   const confirm = useConfirm();
-  const { prepareCreateChar } = useCharacterDrawer();
-  const theme = useTheme();
-  // Los botones flotantes solo quedan en pantallas angostas; en anchas sus acciones están en el navbar
-  const isNarrow = useMediaQuery(theme.breakpoints.down('md'));
 
   const {
     characters,
@@ -73,9 +61,9 @@ export default function EventsWorkspaceView({ onOpenStorySelector }) {
   const handleDeleteEvent = async (eventId) => {
     const target = events.find((e) => e.id === eventId);
     const accepted = await confirm({
-      title: 'Eliminar evento',
-      description: `Se eliminará de forma permanente ${target?.title ? `«${target.title}»` : 'este evento'} junto con sus conexiones. Esta acción no se puede deshacer.`,
-      confirmText: 'Eliminar',
+      title: tDelete('eventTitle'),
+      description: target?.title ? tDelete('eventDescription', { title: target.title }) : tDelete('thisEventDescription'),
+      confirmText: tCommon('delete'),
       tone: 'danger',
     });
     if (!accepted) return;
@@ -105,7 +93,7 @@ export default function EventsWorkspaceView({ onOpenStorySelector }) {
     const result = await saveEvent({
       storyId: activeStoryId,
       eventData: {
-        title: `Evento #${orderIndex || events.length + 1}`,
+        title: t('quickTitle', { number: orderIndex || events.length + 1 }),
         pos_x: x,
         pos_y: y,
         order_index: orderIndex || events.length + 1,
@@ -113,12 +101,12 @@ export default function EventsWorkspaceView({ onOpenStorySelector }) {
       },
       selectedEventId: null,
     });
-    if (result?.error) setFeedback('Primero crea un tablero narrativo para guardar eventos.');
+    if (result?.error) setFeedback(t('needBoard'));
   };
 
   const handleQuickCreateConnectedEvent = async ({ sourceEventId, sourcePosition, x, y, orderIndex }) => {
     const sourceEvent = events.find((e) => e.id === sourceEventId);
-    const newTitle = sourceEvent ? `Secuela de "${sourceEvent.title}"` : `Nuevo Evento #${orderIndex}`;
+    const newTitle = sourceEvent ? t('sequelTitle', { title: sourceEvent.title }) : t('newTitle', { number: orderIndex });
 
     const result = await saveEvent({
       storyId: activeStoryId,
@@ -200,41 +188,6 @@ export default function EventsWorkspaceView({ onOpenStorySelector }) {
           focusEventId={eventFocusRequest}
           onEventFocused={clearEventFocus}
         />
-
-        {isNarrow && (
-          <>
-            {/* Speed Dial Actions */}
-            <SpeedDialActions
-              onOpenCreateEvent={openCreateForm}
-              onOpenCreateCharacter={() => {
-                prepareCreateChar();
-                openCreateChar();
-              }}
-            />
-
-            {/* Quick Notes FAB */}
-            <Tooltip title="Capturar Idea Rápida" placement="left">
-              <Fab
-                size="medium"
-                color="primary"
-                onClick={() => openDetail(DETAIL_VIEWS.NOTES)}
-                sx={{
-                  position: 'absolute',
-                  bottom: { xs: 20, sm: 80 },
-                  right: { xs: 16, sm: 20 },
-                  zIndex: 10,
-                  boxShadow: '0 4px 20px rgba(0,0,0,0.25)',
-                  '&:hover': { transform: 'scale(1.08)' },
-                  transition: 'transform 0.15s ease',
-                }}
-              >
-                <Badge badgeContent={notes.length} color="secondary" max={99}>
-                  <LightbulbOutlinedIcon sx={{ fontSize: 24 }} />
-                </Badge>
-              </Fab>
-            </Tooltip>
-          </>
-        )}
       </Box>
 
       <Snackbar

@@ -17,10 +17,11 @@ import BookmarkAddOutlinedIcon from '@mui/icons-material/BookmarkAddOutlined';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import { useManuscriptCore } from '../../context/ManuscriptContext';
+import { useLocale, useTranslations } from 'next-intl';
 
-const formatDate = (iso) => (
+const formatDate = (iso, locale) => (
   iso
-    ? new Date(iso).toLocaleString('es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+    ? new Date(iso).toLocaleString(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
     : ''
 );
 
@@ -56,6 +57,9 @@ function Row({ icon: Icon, color, title, children }) {
  * Se muestra solo si crear la copia va a eliminar otra (si hay cupo, la copia se guarda directo).
  */
 export default function CommitModal({ open, onClose }) {
+  const t = useTranslations('backups');
+  const tCommon = useTranslations('common');
+  const locale = useLocale();
   const { versions, commitVersion, copiesToReplace, maxVersions, setSkipCopyConfirm } = useManuscriptCore();
 
   const [loading, setLoading] = useState(false);
@@ -78,7 +82,7 @@ export default function CommitModal({ open, onClose }) {
       if (dontShowAgain) setSkipCopyConfirm(true);
       onClose();
     } else {
-      setError(result.error || 'No se pudo crear la copia de seguridad');
+      setError(result.error || t('createFailed'));
     }
   };
 
@@ -86,40 +90,40 @@ export default function CommitModal({ open, onClose }) {
     <Dialog open={open} onClose={loading ? undefined : onClose} maxWidth="xs" fullWidth PaperProps={{ sx: { borderRadius: 3, p: 0.5 } }}>
       <DialogTitle sx={{ pb: 0.5 }}>
         <Typography component="span" sx={{ display: 'block', fontWeight: 800, fontSize: '1.15rem' }}>
-          Crear copia de seguridad
+          {t('createTitle')}
         </Typography>
         <Typography component="span" variant="body2" color="text.secondary" sx={{ display: 'block', fontWeight: 400, mt: 0.3 }}>
-          Tu texto ya se guarda solo. Se conservan las {maxVersions} copias más recientes por capítulo.
+          {t('createText', { max: maxVersions })}
         </Typography>
       </DialogTitle>
 
       <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 2 }}>
-        <Row icon={BookmarkAddOutlinedIcon} color="primary" title="Nueva copia · ahora" />
+        <Row icon={BookmarkAddOutlinedIcon} color="primary" title={t('newNow')} />
 
         {toKeep.length > 0 && (
-          <Row icon={CheckCircleOutlineIcon} color="success" title="Se conservan">
+          <Row icon={CheckCircleOutlineIcon} color="success" title={t('kept')}>
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.6, mt: 0.6 }}>
               {toKeep.map((v) => (
-                <Chip key={v.id} size="small" label={formatDate(v.created_at)} sx={{ height: 22, fontSize: '0.72rem', fontWeight: 600 }} />
+                <Chip key={v.id} size="small" label={formatDate(v.created_at, locale)} sx={{ height: 22, fontSize: '0.72rem', fontWeight: 600 }} />
               ))}
             </Box>
           </Row>
         )}
 
         {toDelete.length > 0 && (
-          <Row icon={DeleteOutlineIcon} color="error" title={toDelete.length === 1 ? 'Se elimina 1 copia antigua' : `Se eliminan ${toDelete.length} copias antiguas`}>
+          <Row icon={DeleteOutlineIcon} color="error" title={t('removed', { count: toDelete.length })}>
             <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.4 }}>
               {toDelete.length === 1
-                ? formatDate(oldest?.created_at)
-                : `Desde ${formatDate(oldest?.created_at)} hasta ${formatDate(newestDeleted?.created_at)}`}
-              {' · no se puede deshacer'}
+                ? formatDate(oldest?.created_at, locale)
+                : t('range', { from: formatDate(oldest?.created_at, locale), to: formatDate(newestDeleted?.created_at, locale) })}
+              {t('irreversible')}
             </Typography>
           </Row>
         )}
 
         <FormControlLabel
           control={<Checkbox size="small" checked={dontShowAgain} onChange={(e) => setDontShowAgain(e.target.checked)} />}
-          label={<Typography variant="body2" color="text.secondary">No volver a mostrar este aviso</Typography>}
+          label={<Typography variant="body2" color="text.secondary">{t('dontShow')}</Typography>}
           sx={{ ml: -0.5 }}
         />
 
@@ -128,7 +132,7 @@ export default function CommitModal({ open, onClose }) {
 
       <DialogActions sx={{ px: 3, pb: 2 }}>
         <Button onClick={onClose} color="inherit" disabled={loading}>
-          Cancelar
+          {tCommon('cancel')}
         </Button>
         <Button
           onClick={handleConfirm}
@@ -136,7 +140,7 @@ export default function CommitModal({ open, onClose }) {
           disabled={loading || copiesToReplace === 0}
           sx={{ fontWeight: 700, borderRadius: 2 }}
         >
-          {loading ? 'Creando…' : 'Crear copia'}
+          {loading ? t('creating') : t('createShort')}
         </Button>
       </DialogActions>
     </Dialog>

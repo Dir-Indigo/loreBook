@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/router";
+import { useLocale, useTranslations } from 'next-intl';
 import { useEventOrder } from '../../hooks/useEventOrder';
 import { useQuickNotes } from '../../context/QuickNotesContext';
 import { useStory } from '../../context/StoryContext';
@@ -31,7 +32,6 @@ import {
   useMediaQuery,
   useTheme,
   Button,
-  SwipeableDrawer,
   ButtonGroup,
   CircularProgress,
 } from "@mui/material";
@@ -72,18 +72,20 @@ import { useWorkspaceView, WORKSPACE_VIEW_KEYS } from "../../context/WorkspaceVi
 import { useManuscriptCore } from "../../context/ManuscriptContext";
 import { uploadStoryCover } from "../../services/storageService";
 import { useSwipeToClose } from '../../hooks/useSwipeToClose';
+import SwipeSidebar from './SwipeSidebar';
 import { APP_CONFIG, DEFAULT_ENTITY_COLOR } from '../../constants/constants';
 import { ApiService } from '../../utils/ApiService';
 import { useNotify } from '../../context/FeedbackContext';
+import { useListLabel } from '../../i18n/lists';
 
-// En el teléfono la barra abierta se superpone al contenido (en lugar de aplastarlo) y se cierra
-// tocando fuera o deslizando hacia la izquierda
-function SidebarShell({ asDrawer, open, onClose, children }) {
+// En el teléfono la barra abierta se superpone al contenido (en lugar de aplastarlo) y se abre y se
+// cierra deslizando el dedo
+function SidebarShell({ asDrawer, open, onOpen, onClose, children }) {
   if (!asDrawer) return children;
   return (
-    <SwipeableDrawer anchor="left" open={open} onClose={onClose} onOpen={() => {}} disableSwipeToOpen PaperProps={{ sx: { overflow: 'hidden' } }}>
+    <SwipeSidebar open={open} onOpen={onOpen} onClose={onClose}>
       {children}
-    </SwipeableDrawer>
+    </SwipeSidebar>
   );
 }
 
@@ -124,6 +126,11 @@ function SidebarLore({
 }) {
   const notify = useNotify();
   const router = useRouter();
+  const t = useTranslations('sidebar');
+  const tCommon = useTranslations('common');
+  const tSheet = useTranslations('storySheet');
+  const locale = useLocale();
+  const listText = useListLabel();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
 
@@ -310,9 +317,9 @@ function SidebarLore({
     return availableCharacters.filter(
       (c) =>
         c.name.toLowerCase().includes(q) ||
-        c.role_archetype?.toLowerCase().includes(q)
+        c.role_archetype?.toLowerCase().includes(q) || listText('role', c.role_archetype)?.toLowerCase().includes(q)
     );
-  }, [effectiveCharacters, charSearch, effectiveStory?.id]);
+  }, [effectiveCharacters, charSearch, effectiveStory?.id, listText]);
 
   const eventOrderMap = useEventOrder(effectiveEvents, effectiveConnections);
 
@@ -390,7 +397,7 @@ function SidebarLore({
   };
 
   const handleConfirmCreateBoard = async () => {
-    const name = newBoardName.trim() || "Nuevo tablero";
+    const name = newBoardName.trim() || t('newBoardName');
     setNewBoardDialogOpen(false); // el tablero aparece al instante; el servidor confirma en segundo plano
     if (onCreateBoard) {
       onCreateBoard(name, newBoardParentId);
@@ -488,7 +495,7 @@ function SidebarLore({
 
   const handleDeleteCharFolder = async (folder) => {
     if (folder.is_default || folder.name?.toLowerCase() === 'principal') {
-      notify.warning('La carpeta Principal no se puede eliminar.');
+      notify.warning(t('principalLocked'));
       return;
     }
     if (onDeleteCharacterFolder) {
@@ -513,11 +520,11 @@ function SidebarLore({
 
   // Pestañas de la barra angosta; en el teléfono muestran además su nombre en vertical
   const railTabs = [
-    { tab: 2, label: 'Ideas', hint: `Ideas de la historia (${storyNotes.length})`, Icon: LightbulbOutlinedIcon, active: isDetailOpen && activeView === DETAIL_VIEWS.NOTES },
-    { tab: 1, label: 'Personajes', hint: `Personajes y Carpetas (${filteredCharacters.length})`, Icon: PeopleOutlineIcon, active: sidebarTab === 1 },
-    { tab: 0, label: 'Tramas', hint: `Tramas (${effectiveBoards.length} tableros)`, Icon: AccountTreeOutlinedIcon, active: sidebarTab === 0 },
-    { tab: 3, label: 'Capítulos', hint: 'Capítulos del Manuscrito', Icon: AutoStoriesIcon, active: sidebarTab === 3 },
-    { tab: 4, label: 'Ficha', hint: 'Resumen e información', Icon: InfoOutlinedIcon, active: sidebarTab === 4 },
+    { tab: 2, label: t('tabs.ideas'), hint: t('hints.ideas', { count: storyNotes.length }), Icon: LightbulbOutlinedIcon, active: isDetailOpen && activeView === DETAIL_VIEWS.NOTES },
+    { tab: 1, label: t('tabs.characters'), hint: t('hints.characters', { count: filteredCharacters.length }), Icon: PeopleOutlineIcon, active: sidebarTab === 1 },
+    { tab: 0, label: t('tabs.plots'), hint: t('hints.plots', { count: effectiveBoards.length }), Icon: AccountTreeOutlinedIcon, active: sidebarTab === 0 },
+    { tab: 3, label: t('tabs.chapters'), hint: t('hints.chapters'), Icon: AutoStoriesIcon, active: sidebarTab === 3 },
+    { tab: 4, label: t('tabs.story'), hint: t('hints.story'), Icon: InfoOutlinedIcon, active: sidebarTab === 4 },
   ];
   const openRailTab = (tab) => {
     selectSidebarTab(tab);
@@ -562,7 +569,7 @@ function SidebarLore({
             animation: 'soft-fade-in 260ms ease-out',
           }}
         >
-          <Tooltip title="Expandir barra lateral" placement="right">
+          <Tooltip title={t('expand')} placement="right">
             <IconButton size="small" onClick={() => setCollapsed(false)}>
               <ChevronRightIcon fontSize="small" />
             </IconButton>
@@ -570,7 +577,7 @@ function SidebarLore({
 
           <Divider sx={{ width: "80%" }} />
 
-          <Tooltip title={`Historias (${effectiveStory ? effectiveStory.title : "Ninguna"})`} placement="right">
+          <Tooltip title={t('storiesTooltip', { title: effectiveStory ? effectiveStory.title : t('none') })} placement="right">
             <IconButton size="small" onClick={onOpenStorySelector}>
               <LayersOutlinedIcon fontSize="small" color="action" />
             </IconButton>
@@ -606,8 +613,8 @@ function SidebarLore({
                 }}
               >
                 {icon}
-                {/* Nombre en vertical, de abajo hacia arriba */}
-                <Typography
+                {/* Nombre en vertical, de abajo hacia arriba; la Ficha (4) se reconoce solo por su icono */}
+                {tab !== 4 && <Typography
                   component="span"
                   sx={{
                     writingMode: 'vertical-rl',
@@ -620,13 +627,13 @@ function SidebarLore({
                   }}
                 >
                   {label}
-                </Typography>
+                </Typography>}
               </ButtonBase>
             );
           })}
 
           {effectiveActiveBoardId && (
-            <Tooltip title="Crear Evento en Tablero Activo" placement="right">
+            <Tooltip title={t('createEventActive')} placement="right">
               <IconButton
                 size="small"
                 onClick={() => handleOpenCreateEventAction(effectiveActiveBoardId)}
@@ -640,7 +647,7 @@ function SidebarLore({
       )}
 
       {(!collapsed || isMobile) && (
-        <SidebarShell asDrawer={isMobile} open={mobileReady && !collapsed} onClose={handleCollapse}>
+        <SidebarShell asDrawer={isMobile} open={mobileReady && !collapsed} onOpen={() => setCollapsed(false)} onClose={handleCollapse}>
         <Box
           ref={sidebarRef}
           sx={{
@@ -694,13 +701,13 @@ function SidebarLore({
         }}
       >
         <Typography variant="subtitle1" sx={{ fontWeight: 800, fontSize: '1rem', lineHeight: 1.2, minWidth: 0, pr: 1 }} noWrap>
-          {effectiveStory ? effectiveStory.title : 'Sin historia seleccionada'}
+          {effectiveStory ? effectiveStory.title : t('noStory')}
         </Typography>
 
         {/* Grupo de acciones del header: vincular pestañas + colapsar */}
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.4, flexShrink: 0 }}>
           {/* Vincular pestañas: el sidebar y la barra de trabajo cambian juntos */}
-          <Tooltip title={tabsLinked ? 'Pestañas vinculadas: desactivar' : 'Vincular pestañas del sidebar con las de trabajo'}>
+          <Tooltip title={tabsLinked ? t('unlinkTabs') : t('linkTabs')}>
             <IconButton
               size="small"
               onClick={() => setTabsLinked(!tabsLinked)}
@@ -720,7 +727,7 @@ function SidebarLore({
             </IconButton>
           </Tooltip>
 
-          <Tooltip title="Colapsar panel lateral">
+          <Tooltip title={t('collapse')}>
             <IconButton size="small" onClick={() => setCollapsed(true)}>
               <ChevronLeftIcon fontSize="small" />
             </IconButton>
@@ -767,9 +774,9 @@ function SidebarLore({
                 : { color: 'text.primary', bgcolor: 'background.paper', borderColor: 'divider', '&:hover': { bgcolor: 'action.hover', borderColor: 'primary.main' } }),
             }}
           >
-            {isDetailOpen ? 'Cerrar panel' : 'Abrir panel'}
+            {isDetailOpen ? tCommon('closePanel') : tCommon('openPanel')}
           </Button>
-          <Tooltip title="Cambiar portada">
+          <Tooltip title={t('changeCover')}>
             <IconButton
               size="small"
               onClick={handleOpenQuickCover}
@@ -805,11 +812,11 @@ function SidebarLore({
           },
         }}
       >
-        <Tab value={2} icon={<LightbulbOutlinedIcon sx={{ fontSize: 18 }} />} label="Ideas" />
-        <Tab value={1} icon={<PeopleOutlineIcon sx={{ fontSize: 18 }} />} label="Personajes" />
-        <Tab value={0} icon={<AccountTreeOutlinedIcon sx={{ fontSize: 18 }} />} label="Tramas" />
-        <Tab value={3} icon={<AutoStoriesIcon sx={{ fontSize: 18 }} />} label="Capítulos" />
-        <Tab value={4} icon={<InfoOutlinedIcon sx={{ fontSize: 18 }} />} label="Ficha" />
+        <Tab value={2} icon={<LightbulbOutlinedIcon sx={{ fontSize: 18 }} />} label={t('tabs.ideas')} />
+        <Tab value={1} icon={<PeopleOutlineIcon sx={{ fontSize: 18 }} />} label={t('tabs.characters')} />
+        <Tab value={0} icon={<AccountTreeOutlinedIcon sx={{ fontSize: 18 }} />} label={t('tabs.plots')} />
+        <Tab value={3} icon={<AutoStoriesIcon sx={{ fontSize: 18 }} />} label={t('tabs.chapters')} />
+        <Tab value={4} icon={<InfoOutlinedIcon sx={{ fontSize: 18 }} />} label={t('tabs.story')} />
       </Tabs>
 
       {/* La clave hace que el contenido de cada pestaña entre con una transición corta */}
@@ -833,13 +840,13 @@ function SidebarLore({
           >
             <Box sx={{ minWidth: 0 }}>
               <Typography noWrap sx={{ fontWeight: 800, fontSize: '0.86rem', lineHeight: 1.3 }}>
-                Tableros narrativos
+                {t('boardsTitle')}
               </Typography>
               <Typography variant="caption" color="text.secondary" sx={{ display: 'block', fontSize: '0.68rem', lineHeight: 1.3 }}>
-                {effectiveBoards.length} en esta historia
+                {t('boardsCount', { count: effectiveBoards.length })}
               </Typography>
             </Box>
-            <Tooltip title="Crear nuevo tablero raíz">
+            <Tooltip title={t('createRootBoard')}>
               <CustomButton
                 variant="outlined"
                 size="small"
@@ -847,7 +854,7 @@ function SidebarLore({
                 onClick={() => handleRequestCreateBoard(null)}
                 sx={{ flexShrink: 0, height: 34, fontSize: '0.76rem', fontWeight: 700, bgcolor: 'background.paper' }}
               >
-                Nuevo
+                {tCommon('new')}
               </CustomButton>
             </Tooltip>
           </Box>
@@ -857,7 +864,7 @@ function SidebarLore({
               <Box sx={{ textAlign: 'center', py: 4, px: 2 }}>
                 <AccountTreeOutlinedIcon sx={{ fontSize: 32, color: 'text.disabled', mb: 1 }} />
                 <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.8rem' }}>
-                  No hay tableros creados. Pulsa «Nuevo» para crear tu primera línea narrativa.
+                  {t('noBoards')}
                 </Typography>
               </Box>
             ) : (
@@ -893,7 +900,7 @@ function SidebarLore({
           <Box sx={{ flexShrink: 0, px: 1.2, py: 1, display: 'flex', gap: 0.6, alignItems: 'center', borderBottom: 1, borderColor: 'divider' }}>
             <TextField
               size="small"
-              placeholder="Buscar personaje..."
+              placeholder={t('searchCharacter')}
               value={charSearch}
               onChange={(e) => setCharSearch(e.target.value)}
               fullWidth
@@ -906,10 +913,10 @@ function SidebarLore({
                 sx: { height: 34, fontSize: '0.8rem', borderRadius: 2, bgcolor: 'background.paper' },
               }}
             />
-            <Tooltip title="Abrir panel lateral de personajes">
+            <Tooltip title={t('openCharactersPanel')}>
               <IconButton
                 size="small"
-                aria-label="Abrir panel lateral de personajes"
+                aria-label={t('openCharactersPanel')}
                 onClick={() => {
                   openDetail(DETAIL_VIEWS.CHARACTERS);
                   if (onOpenCharactersDrawer) {
@@ -925,20 +932,20 @@ function SidebarLore({
                 <PeopleOutlineIcon fontSize="small" />
               </IconButton>
             </Tooltip>
-            <Tooltip title="Crear carpeta de personajes">
+            <Tooltip title={t('createCharacterFolder')}>
               <IconButton
                 size="small"
-                aria-label="Crear carpeta de personajes"
+                aria-label={t('createCharacterFolder')}
                 onClick={() => setIsCreatingRootCharFolder(true)}
                 sx={{ ...TOOL_BUTTON_SX, color: 'text.secondary' }}
               >
                 <CreateNewFolderOutlinedIcon fontSize="small" />
               </IconButton>
             </Tooltip>
-            <Tooltip title="Abrir gestor completo de personajes">
+            <Tooltip title={t('openCharacterManager')}>
               <IconButton
                 size="small"
-                aria-label="Abrir gestor completo de personajes"
+                aria-label={t('openCharacterManager')}
                 onClick={() => setWorkspaceActiveView(WORKSPACE_VIEW_KEYS.CHARACTERS)}
                 sx={TOOL_BUTTON_SX}
               >
@@ -972,7 +979,7 @@ function SidebarLore({
             >
               <PeopleOutlineIcon sx={{ fontSize: 18, color: 'primary.main' }} />
               <Typography component="span" sx={{ flexGrow: 1, fontSize: '0.86rem', fontWeight: 800 }}>
-                Todos los Personajes
+                {t('allCharacters')}
               </Typography>
               <Typography component="span" sx={{ fontSize: '0.72rem', fontWeight: 700, color: 'text.secondary' }}>
                 {filteredCharacters.length}
@@ -993,7 +1000,7 @@ function SidebarLore({
               <Box sx={{ textAlign: 'center', py: 3, px: 2, borderTop: 1, borderColor: 'divider' }}>
                 <PeopleOutlineIcon sx={{ fontSize: 28, color: 'text.disabled', mb: 0.5 }} />
                 <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.78rem' }}>
-                  No hay carpetas de personajes. Haz clic en el icono de carpeta + para crear una.
+                  {t('noFolders')}
                 </Typography>
               </Box>
             ) : (
@@ -1049,7 +1056,7 @@ function SidebarLore({
                 }}
                 sx={FOOTER_BUTTON_SX}
               >
-                Arquetipos
+                {t('archetypes')}
               </CustomButton>
               <CustomButton
                 variant="text"
@@ -1067,7 +1074,7 @@ function SidebarLore({
                 }}
                 sx={FOOTER_BUTTON_SX}
               >
-                Etiquetas
+                {t('tags')}
               </CustomButton>
             </Box>
 
@@ -1088,7 +1095,7 @@ function SidebarLore({
               }}
               sx={{ height: 36, fontSize: '0.78rem', fontWeight: 700 }}
             >
-              Cajón de Personajes
+              {t('characterDrawer')}
             </CustomButton>
           </Box>
         </Box>
@@ -1109,12 +1116,12 @@ function SidebarLore({
 
       {/* ─── SECTION 4: FICHA & METADATOS DE LA HISTORIA ─────────────────── */}
       {sidebarTab === 4 && (() => {
-        const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
+        const fmtDate = (d) => (d ? new Date(d).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
         const storyChars = effectiveCharacters.filter((c) => c.story_id === effectiveStory?.id);
         const globalChars = effectiveCharacters.filter((c) => c.is_global).length;
         const roleCounts = Object.entries(
           filteredCharacters.reduce((acc, c) => {
-            const r = c.role_archetype || 'Sin rol';
+            const r = listText('role', c.role_archetype) || tSheet('noRole');
             acc[r] = (acc[r] || 0) + 1;
             return acc;
           }, {})
@@ -1139,42 +1146,42 @@ function SidebarLore({
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.6 }}>
               {effectiveStory?.genre && <Chip size="small" label={effectiveStory.genre} sx={{ height: 20, fontSize: '0.68rem', fontWeight: 700 }} />}
               {effectiveStory?.universe?.title && (
-                <Chip size="small" variant="outlined" icon={<BookmarkBorderIcon style={{ fontSize: 12 }} />} label={`Universo: ${effectiveStory.universe.title}`} sx={{ height: 20, fontSize: '0.68rem', fontWeight: 700 }} />
+                <Chip size="small" variant="outlined" icon={<BookmarkBorderIcon style={{ fontSize: 12 }} />} label={tSheet('universe', { title: effectiveStory.universe.title })} sx={{ height: 20, fontSize: '0.68rem', fontWeight: 700 }} />
               )}
-              {effectiveStory?.is_universe_root && <Chip size="small" color="secondary" label="Raíz del universo" sx={{ height: 20, fontSize: '0.68rem', fontWeight: 700 }} />}
+              {effectiveStory?.is_universe_root && <Chip size="small" color="secondary" label={tSheet('universeRoot')} sx={{ height: 20, fontSize: '0.68rem', fontWeight: 700 }} />}
             </Box>
 
             <Box>
-              <SectionLabel>Sinopsis</SectionLabel>
+              <SectionLabel>{tSheet('synopsis')}</SectionLabel>
               <Typography variant="body2" sx={{ mt: 0.5, fontSize: '0.82rem', lineHeight: 1.5, color: effectiveStory?.synopsis ? 'text.primary' : 'text.disabled' }}>
-                {effectiveStory?.synopsis || 'Sin sinopsis. Edítala desde el selector de historias.'}
+                {effectiveStory?.synopsis || tSheet('noSynopsis')}
               </Typography>
             </Box>
 
             <Divider />
 
             <Box>
-              <SectionLabel>Manuscrito</SectionLabel>
+              <SectionLabel>{tSheet('manuscript')}</SectionLabel>
               <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 1, mt: 1 }}>
-                <Stat label="Palabras" value={totalManuscriptWords.toLocaleString('es')} />
-                <Stat label="Capítulos" value={manuscriptChapters.length} />
-                <Stat label="Prom./cap." value={avgWords.toLocaleString('es')} />
+                <Stat label={tSheet('words')} value={totalManuscriptWords.toLocaleString(locale)} />
+                <Stat label={tSheet('chapters')} value={manuscriptChapters.length} />
+                <Stat label={tSheet('average')} value={avgWords.toLocaleString(locale)} />
               </Box>
             </Box>
 
             <Box>
-              <SectionLabel>Estructura y mundo</SectionLabel>
+              <SectionLabel>{tSheet('structure')}</SectionLabel>
               <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1, mt: 1 }}>
-                <Stat label="Escenas" value={effectiveEvents.length} hint={`${effectiveConnections.length} conexiones`} />
-                <Stat label="Tableros" value={effectiveBoards.length} />
-                <Stat label="Personajes" value={filteredCharacters.length} hint={`${storyChars.length} locales · ${globalChars} globales`} />
-                <Stat label="Relaciones" value={ctxRelationships.length} />
+                <Stat label={tSheet('scenes')} value={effectiveEvents.length} hint={tSheet('connections', { count: effectiveConnections.length })} />
+                <Stat label={tSheet('boards')} value={effectiveBoards.length} />
+                <Stat label={tSheet('characters')} value={filteredCharacters.length} hint={tSheet('localGlobal', { local: storyChars.length, global: globalChars })} />
+                <Stat label={tSheet('relationships')} value={ctxRelationships.length} />
               </Box>
             </Box>
 
             {roleCounts.length > 0 && (
               <Box>
-                <SectionLabel>Reparto por rol</SectionLabel>
+                <SectionLabel>{tSheet('cast')}</SectionLabel>
                 <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.6, mt: 0.8 }}>
                   {roleCounts.map(([role, n]) => (
                     <Chip key={role} size="small" variant="outlined" label={`${role} · ${n}`} sx={{ height: 22, fontSize: '0.68rem', fontWeight: 600 }} />
@@ -1186,15 +1193,15 @@ function SidebarLore({
             <Divider />
 
             <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1 }}>
-              <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem' }}>Creada: {fmtDate(effectiveStory?.created_at)}</Typography>
-              <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem' }}>Actualizada: {fmtDate(effectiveStory?.updated_at)}</Typography>
+              <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem' }}>{tSheet('created', { date: fmtDate(effectiveStory?.created_at) })}</Typography>
+              <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem' }}>{tSheet('updated', { date: fmtDate(effectiveStory?.updated_at) })}</Typography>
             </Box>
 
             <CustomButton size="small" startIcon={<FileDownloadOutlinedIcon fontSize="small" />} onClick={() => setStoryExportOpen(true)} disabled={!effectiveStory} sx={{ fontSize: '0.75rem' }}>
-              Exportar historia
+              {tSheet('export')}
             </CustomButton>
             <CustomButton variant="outlined" size="small" startIcon={<PhotoCameraIcon fontSize="small" />} onClick={handleOpenQuickCover} sx={{ fontSize: '0.75rem' }}>
-              Cambiar Portada Panorámica
+              {tSheet('changeCover')}
             </CustomButton>
           </Box>
         );
@@ -1230,12 +1237,12 @@ function SidebarLore({
         PaperProps={{ sx: { borderRadius: 3, p: 1 } }}
       >
         <DialogTitle sx={{ fontWeight: 700, fontSize: "1rem", pb: 1 }}>
-          {newBoardParentId ? "Nuevo Sub-Tablero" : "Nuevo Tablero"}
+          {newBoardParentId ? t('newSubBoard') : t('newBoard')}
         </DialogTitle>
         <DialogContent sx={{ pt: 1 }}>
           <TextField
-            label="Nombre del tablero"
-            placeholder="Arco 1, Flashback, Línea alternativa..."
+            label={t('boardNameLabel')}
+            placeholder={t('boardNamePlaceholder')}
             value={newBoardName}
             onChange={(e) => setNewBoardName(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter") handleConfirmCreateBoard(); }}
@@ -1245,9 +1252,9 @@ function SidebarLore({
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
           <CustomButton variant="outlined" color="inherit" onClick={() => setNewBoardDialogOpen(false)}>
-            Cancelar
+            {tCommon('cancel')}
           </CustomButton>
-          <CustomButton onClick={handleConfirmCreateBoard}>Crear</CustomButton>
+          <CustomButton onClick={handleConfirmCreateBoard}>{tCommon('create')}</CustomButton>
         </DialogActions>
       </Dialog>
 
@@ -1265,7 +1272,7 @@ function SidebarLore({
         imageSrc={rawCoverImageSrc}
         aspectRatio="panoramic"
         shape="rounded"
-        title="Recortar y Optimizar Portada"
+        title={t('cropTitle')}
         onClose={() => setCropModalOpen(false)}
         onCropComplete={handleCropComplete}
       />
@@ -1280,11 +1287,11 @@ function SidebarLore({
       >
         <DialogTitle sx={{ fontWeight: 700, fontSize: "1rem", pb: 1, display: 'flex', alignItems: 'center', gap: 1 }}>
           <PhotoCameraIcon color="primary" fontSize="small" />
-          Portada de la Historia
+          {t('coverTitle')}
         </DialogTitle>
         <DialogContent sx={{ display: "flex", flexDirection: "column", gap: 2, pt: 1 }}>
           <Typography variant="body2" color="text.secondary">
-            Personaliza la portada panorámica que identifica a tu historia activa.
+            {t('coverHint')}
           </Typography>
 
           <ButtonGroup size="small" fullWidth sx={{ mb: 0.5 }}>
@@ -1294,7 +1301,7 @@ function SidebarLore({
               startIcon={<FileUploadOutlinedIcon fontSize="small" />}
               sx={{ textTransform: 'none', fontWeight: 600, fontSize: '0.78rem' }}
             >
-              Subir Imagen
+              {t('uploadImage')}
             </Button>
             <Button
               variant={coverMode === 'url' ? 'contained' : 'outlined'}
@@ -1302,7 +1309,7 @@ function SidebarLore({
               startIcon={<LinkIcon fontSize="small" />}
               sx={{ textTransform: 'none', fontWeight: 600, fontSize: '0.78rem' }}
             >
-              Enlace URL
+              {t('urlLink')}
             </Button>
           </ButtonGroup>
 
@@ -1316,16 +1323,16 @@ function SidebarLore({
                 disabled={uploadingCover}
                 sx={{ py: 1.2, fontSize: '0.84rem' }}
               >
-                {uploadingCover ? 'Subiendo y optimizando...' : 'Seleccionar imagen desde tu dispositivo'}
+                {uploadingCover ? t('uploading') : t('pickImage')}
               </CustomButton>
 
               <Typography variant="caption" color="text.secondary" sx={{ textAlign: 'center', fontSize: '0.72rem' }}>
-                Formatos: JPG, PNG o WebP. Se abrirá la herramienta de encuadre panorámico HD.
+                {t('formats')}
               </Typography>
             </Box>
           ) : (
             <TextField
-              label="URL de la imagen"
+              label={t('imageUrl')}
               placeholder="https://images.unsplash.com/..."
               value={newCoverUrl}
               onChange={(e) => setNewCoverUrl(e.target.value)}
@@ -1354,11 +1361,11 @@ function SidebarLore({
                 }}
               >
                 <Typography variant="caption" sx={{ color: '#fff', fontWeight: 700, textShadow: '0 1px 3px rgba(0,0,0,0.8)' }}>
-                  Vista previa: {story?.title || 'Historia'}
+                  {t('preview', { title: story?.title || tCommon('story') })}
                 </Typography>
               </Box>
 
-              <Tooltip title="Eliminar portada actual">
+              <Tooltip title={t('removeCover')}>
                 <IconButton
                   size="small"
                   onClick={handleRemoveCover}
@@ -1379,10 +1386,10 @@ function SidebarLore({
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2, justifyContent: 'space-between' }}>
           <CustomButton variant="outlined" color="inherit" onClick={() => setQuickCoverOpen(false)}>
-            Cancelar
+            {tCommon('cancel')}
           </CustomButton>
           {coverMode === 'url' && (
-            <CustomButton onClick={handleSaveCover}>Guardar Portada</CustomButton>
+            <CustomButton onClick={handleSaveCover}>{t('saveCover')}</CustomButton>
           )}
         </DialogActions>
       </Dialog>

@@ -10,6 +10,7 @@ import {
   Snackbar,
   TextField,
 } from '@mui/material';
+import { useTranslations } from 'next-intl';
 
 /**
  * Feedback unificado: reemplaza window.confirm / window.alert.
@@ -26,6 +27,9 @@ export const FeedbackProvider = ({ children }) => {
   const [typedText, setTypedText] = useState('');
   const [toast, setToast] = useState(null);
   const resolverRef = useRef(null);
+  const t = useTranslations();
+  const translateRef = useRef(t);
+  translateRef.current = t;
 
   const closeDialog = useCallback((result) => {
     if (resolverRef.current) resolverRef.current(result);
@@ -40,10 +44,10 @@ export const FeedbackProvider = ({ children }) => {
     setTypedText('');
     setDialog({
       open: true,
-      title: options.title || '¿Confirmar acción?',
+      title: options.title || translateRef.current('feedback.title'),
       description: options.description || '',
-      confirmText: options.confirmText || 'Confirmar',
-      cancelText: options.cancelText || 'Cancelar',
+      confirmText: options.confirmText || translateRef.current('feedback.confirm'),
+      cancelText: options.cancelText || translateRef.current('common.cancel'),
       tone: options.tone || 'default',
       requireText: options.requireText || '',
     });
@@ -90,7 +94,7 @@ export const FeedbackProvider = ({ children }) => {
               autoFocus
               fullWidth
               margin="normal"
-              label={`Escribe "${dialog.requireText}" para confirmar`}
+              label={t('feedback.typeToConfirm', { text: dialog.requireText })}
               value={typedText}
               onChange={(event) => setTypedText(event.target.value)}
             />

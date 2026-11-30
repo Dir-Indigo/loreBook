@@ -5,6 +5,7 @@ import { useNotify } from '../context/FeedbackContext';
 import { useWorkspaceData, useWorkspaceActions } from '../context/WorkspaceContext';
 import { useWorkspaceView } from '../context/WorkspaceViewContext';
 import { ApiService } from '../utils/ApiService';
+import { useTranslations } from 'next-intl';
 
 /**
  * Etiquetas y arquetipos de la historia activa. Trabaja sobre los datos del workspace, así que los
@@ -14,6 +15,7 @@ export function useCharacterCatalog() {
   const { activeStoryId } = useStory();
   const { setLoading } = useLoading();
   const notify = useNotify();
+  const tCatalog = useTranslations('catalogErrors');
   const { characters, characterTags: tags, customArchetypes } = useWorkspaceData();
   const { setCharacters, setCharacterTags, setCustomArchetypes } = useWorkspaceActions();
   const { charactersTag, setCharactersTag, charactersRoleFilter, setCharactersRoleFilter } = useWorkspaceView();
@@ -87,7 +89,7 @@ export function useCharacterCatalog() {
     const failedIds = result.error ? affectedIds : affectedIds.filter((id, index) => results[index].error);
     if (failedIds.length) {
       setRole(failedIds, oldArch.name);
-      notify.error('No se pudo cambiar el rol de uno o más personajes.');
+      notify.error(tCatalog('roleFailed'));
     }
   };
 

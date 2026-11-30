@@ -8,6 +8,7 @@ import { APP_CONFIG } from '../constants/constants';
 import { useWritingPrefs } from '../hooks/useWritingPrefs';
 import { countWords, computeLineDiff, computeWordDiff } from '../utils/diffUtils';
 import { savePreference, onPreferencesSynced } from '../utils/preferences';
+import { useLocale, useTranslations } from 'next-intl';
 
 // Dos contextos: el texto del borrador cambia en cada pulsación y vive solo en el contexto "editor";
 // todo lo demás (capítulos, estado de guardado, métricas y diffs con retardo, acciones estables) va en el "core",
@@ -20,6 +21,13 @@ const METRICS_DEBOUNCE_MS = 400;
 const EMPTY_WORD_DIFF = [];
 
 export function ManuscriptProvider({ children }) {
+  // Con referencias, los textos no obligan a rehacer las acciones de capítulos
+  const t = useTranslations('manuscript');
+  const translateRef = useRef(t);
+  translateRef.current = t;
+  const locale = useLocale();
+  const localeRef = useRef(locale);
+  localeRef.current = locale;
   const { activeStoryId } = useStory();
   const { user } = useAuth();
   const { setLoading } = useLoading();
@@ -327,12 +335,12 @@ export function ManuscriptProvider({ children }) {
   const maxVersions = APP_CONFIG.MAX_CHAPTER_VERSIONS;
 
   const commitVersion = useCallback(async (commitMessage) => {
-    if (!activeChapterId) return { success: false, error: 'No hay capítulo activo' };
-    if (isTempChapter(activeChapterId)) return { success: false, error: 'El capítulo aún se está guardando, inténtalo en un momento' };
+    if (!activeChapterId) return { success: false, error: translateRef.current('noChapter') };
+    if (isTempChapter(activeChapterId)) return { success: false, error: translateRef.current('stillSaving') };
     const { chapterId: draftChapterId, patch: draft } = latestDraftRef.current;
-    if (!draft || draftChapterId !== activeChapterId) return { success: false, error: 'El borrador aún no está listo' };
+    if (!draft || draftChapterId !== activeChapterId) return { success: false, error: translateRef.current('draftNotReady') };
     const msg = (commitMessage || '').trim()
-      || `Copia del ${new Date().toLocaleString('es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`;
+      || translateRef.current('copyName', { date: new Date().toLocaleString(localeRef.current, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) });
 
     try {
       const res = await ApiService.chapters.createCommit(
@@ -354,7 +362,7 @@ export function ManuscriptProvider({ children }) {
         );
         setVersions((prev) => [version, ...prev].slice(0, maxVersions));
         setIsCommitModalOpen(false);
-        notifyRef.current?.success?.('Copia de seguridad creada.');
+        notifyRef.current?.success?.(translateRef.current('copyCreated'));
         return { success: true, version };
       }
       return { success: false, error: res.error };
@@ -401,7 +409,7 @@ export function ManuscriptProvider({ children }) {
   const createChapter = useCallback(async (customTitle) => {
     if (!activeStoryId) return null;
     const nextOrder = chapters.length + 1;
-    const defaultTitle = customTitle || `Capítulo ${nextOrder}`;
+    const defaultTitle = customTitle || translateRef.current('chapterName', { number: nextOrder });
     const tempId = `temp-chapter-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
     const now = new Date().toISOString();
     const previousActiveId = activeChapterId;
@@ -446,7 +454,7 @@ export function ManuscriptProvider({ children }) {
         console.error('[ManuscriptContext] Error creating chapter:', err);
         setChapters((prev) => prev.filter((c) => c.id !== tempId));
         setActiveChapterIdState((current) => (current === tempId ? previousActiveId : current));
-        notifyRef.current?.error?.('No se pudo crear el capítulo.');
+        notifyRef.current?.error?.(translateRef.current('createFailed'));
         return null;
       }
     })();
@@ -474,7 +482,7 @@ export function ManuscriptProvider({ children }) {
       console.error('[ManuscriptContext] Error deleting chapter:', err);
       setChapters(previousChapters);
       setActiveChapterIdState(previousActiveId);
-      notifyRef.current?.error?.('No se pudo eliminar el capítulo.');
+      notifyRef.current?.error?.(translateRef.current('deleteFailed'));
     }
   }, [chapters, activeChapterId]);
 

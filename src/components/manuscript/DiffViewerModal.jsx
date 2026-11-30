@@ -14,8 +14,13 @@ import {
 import DifferenceIcon from '@mui/icons-material/Difference';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
 import { useManuscriptCore } from '../../context/ManuscriptContext';
+import { useTranslations } from 'next-intl';
+import { useListLabel } from '../../i18n/lists';
 
 export default function DiffViewerModal({ open, onClose }) {
+  const t = useTranslations('backups');
+  const tCommon = useTranslations('common');
+  const listText = useListLabel();
   const {
     workingTitle,
     diffSummary,
@@ -44,19 +49,19 @@ export default function DiffViewerModal({ open, onClose }) {
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <DifferenceIcon color="primary" />
           <Typography variant="h6" sx={{ fontWeight: 800 }}>
-            Cambios desde la última copia
+            {t('changesTitle')}
           </Typography>
         </Box>
 
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <Chip
             size="small"
-            label={`+${diffSummary.addedLines} agregadas`}
+            label={t('added', { count: diffSummary.addedLines })}
             sx={{ bgcolor: 'custom.diff.addedBg', color: 'custom.diff.added', fontWeight: 700 }}
           />
           <Chip
             size="small"
-            label={`-${diffSummary.removedLines} eliminadas`}
+            label={t('deleted', { count: diffSummary.removedLines })}
             sx={{ bgcolor: 'custom.diff.removedBg', color: 'custom.diff.removed', fontWeight: 700 }}
           />
         </Box>
@@ -64,13 +69,13 @@ export default function DiffViewerModal({ open, onClose }) {
 
       <Box sx={{ px: 3, pb: 1.5 }}>
         <Typography variant="caption" color="text.secondary">
-          Comparando borrador de <strong>"{workingTitle}"</strong> contra la última copia de seguridad:{' '}
+          {t('comparing')} <strong>"{workingTitle}"</strong> {t('againstLast')}{' '}
           {lastVersion ? (
             <span>
-              <strong>Versión #{lastVersion.version_number}</strong> ({lastVersion.commit_message})
+              <strong>{t('version', { number: lastVersion.version_number })}</strong> ({listText('versionNote', lastVersion.commit_message)})
             </span>
           ) : (
-            'Aún no hay copias'
+            t('noCopies')
           )}
         </Typography>
       </Box>
@@ -82,10 +87,10 @@ export default function DiffViewerModal({ open, onClose }) {
           <Box sx={{ p: 6, textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1 }}>
             <CheckCircleOutlineIcon sx={{ fontSize: 48, color: 'success.main', opacity: 0.8 }} />
             <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
-              El borrador está completamente al día
+              {t('upToDate')}
             </Typography>
             <Typography variant="body2" color="text.secondary">
-              No hay líneas modificadas respecto al último commit guardado.
+              {t('noLines')}
             </Typography>
           </Box>
         ) : (
@@ -167,7 +172,7 @@ export default function DiffViewerModal({ open, onClose }) {
 
       <DialogActions sx={{ p: 2, px: 3, justifyContent: 'space-between' }}>
         <Button onClick={onClose} color="inherit">
-          Cerrar
+          {tCommon('close')}
         </Button>
 
         {!diffSummary.isClean && (
@@ -180,7 +185,7 @@ export default function DiffViewerModal({ open, onClose }) {
             }}
             sx={{ fontWeight: 700, borderRadius: 2 }}
           >
-            Crear copia de seguridad
+            {t('createTitle')}
           </Button>
         )}
       </DialogActions>

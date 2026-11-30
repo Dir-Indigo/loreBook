@@ -6,6 +6,7 @@ import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import IconAction from '../common/IconAction';
 import CustomButton from '../common/CustomButton';
+import { useLocale, useTranslations } from 'next-intl';
 
 // Hasta este número de historias se muestran grandes en lugar de en galería
 export const FEW_STORIES = 2;
@@ -40,15 +41,15 @@ export function StoryCover({ url, children }) {
 
 const normalize = (text = '') => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
-const editedLabel = (date) => {
+const editedLabel = (date, t, locale) => {
   if (!date) return '';
   const value = new Date(date);
   const today = new Date();
   const yesterday = new Date(today);
   yesterday.setDate(today.getDate() - 1);
-  if (value.toDateString() === today.toDateString()) return 'Editada hoy';
-  if (value.toDateString() === yesterday.toDateString()) return 'Editada ayer';
-  return value.toLocaleDateString('es', {
+  if (value.toDateString() === today.toDateString()) return t('editedToday');
+  if (value.toDateString() === yesterday.toDateString()) return t('editedYesterday');
+  return value.toLocaleDateString(locale, {
     day: 'numeric',
     month: 'short',
     ...(value.getFullYear() !== today.getFullYear() && { year: 'numeric' }),
@@ -56,18 +57,19 @@ const editedLabel = (date) => {
 };
 
 // Primer dato bajo el título: su lugar en una saga o, si va suelta, su género
-const placeOf = (story, stories) => {
+const placeOf = (story, stories, t) => {
   const parts = stories.filter((item) => item.belongs_to_universe_id === story.id).length;
-  if (story.is_universe_root || parts) return parts ? `Saga · ${parts + 1} historias` : 'Saga';
+  if (story.is_universe_root || parts) return parts ? t('sagaCount', { count: parts + 1 }) : t('saga');
   const parent = stories.find((item) => item.id === story.belongs_to_universe_id);
-  return parent ? `En «${parent.title}»` : story.genre;
+  return parent ? t('inside', { title: parent.title }) : story.genre;
 };
 
 // Portada y título: al pulsarlos se abre la historia. La que está en uso lleva un contorno
 function StoryButton({ story, isActive, onOpen, titleSx }) {
+  const t = useTranslations('storyGallery');
   return (
     <ButtonBase
-      aria-label={`Abrir ${story.title}`}
+      aria-label={t('open', { title: story.title })}
       onClick={() => onOpen(story)}
       sx={{
         display: 'flex',
@@ -92,7 +94,7 @@ function StoryButton({ story, isActive, onOpen, titleSx }) {
         {isActive && (
           <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 0.7, flexShrink: 0, fontSize: '0.75rem', fontWeight: 600, color: 'secondary.main' }}>
             <Box component="span" sx={{ width: 7, height: 7, borderRadius: '50%', bgcolor: 'secondary.main' }} />
-            Abierta
+            {t('isOpen')}
           </Box>
         )}
       </Box>
@@ -102,6 +104,7 @@ function StoryButton({ story, isActive, onOpen, titleSx }) {
 
 // Con una o dos historias hay sitio para la sinopsis y los botones a la vista
 function FeaturedStory({ story, meta, isActive, onOpen, onEdit }) {
+  const t = useTranslations('storyGallery');
   return (
     <Box component="article" sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
       <StoryButton story={story} isActive={isActive} onOpen={onOpen} titleSx={{ fontSize: '1.25rem', letterSpacing: '-0.01em' }} />
@@ -120,7 +123,7 @@ function FeaturedStory({ story, meta, isActive, onOpen, onEdit }) {
           color: story.synopsis ? 'text.primary' : 'text.secondary',
         }}
       >
-        {story.synopsis || 'Sin sinopsis todavía. Añádela al editar la historia.'}
+        {story.synopsis || t('noSynopsis')}
       </Typography>
       <Box sx={{ display: 'flex', gap: 1.2, mt: 'auto' }}>
         <CustomButton
@@ -129,7 +132,7 @@ function FeaturedStory({ story, meta, isActive, onOpen, onEdit }) {
           onClick={() => onOpen(story)}
           sx={{ height: 40, px: 2.2 }}
         >
-          {isActive ? 'Continuar' : 'Abrir historia'}
+          {isActive ? t('continue') : t('openStory')}
         </CustomButton>
         <CustomButton
           variant="outlined"
@@ -138,7 +141,7 @@ function FeaturedStory({ story, meta, isActive, onOpen, onEdit }) {
           onClick={() => onEdit(story)}
           sx={{ height: 40, borderColor: 'divider' }}
         >
-          Editar
+          {t('edit')}
         </CustomButton>
       </Box>
     </Box>
@@ -150,6 +153,8 @@ function FeaturedStory({ story, meta, isActive, onOpen, onEdit }) {
  * manda y los datos van debajo, sin cajas.
  */
 export default function StoryGallery({ stories, activeStoryId, query = '', onOpen, onEdit }) {
+  const t = useTranslations('storyGallery');
+  const locale = useLocale();
   const [menu, setMenu] = useState(null); // { anchor, story }
   const featured = stories.length <= FEW_STORIES;
   const search = featured ? '' : normalize(query.trim()); // con pocas no hay buscador
@@ -160,7 +165,7 @@ export default function StoryGallery({ stories, activeStoryId, query = '', onOpe
     .sort((a, b) => Number(b.id === activeStoryId) - Number(a.id === activeStoryId));
 
   const metaOf = (story) =>
-    [placeOf(story, stories), editedLabel(story.updated_at || story.created_at)].filter(Boolean).join(' · ');
+    [placeOf(story, stories, t), editedLabel(story.updated_at || story.created_at, t, locale)].filter(Boolean).join(' · ');
 
   const runFromMenu = (action) => {
     const { story } = menu;
@@ -171,7 +176,7 @@ export default function StoryGallery({ stories, activeStoryId, query = '', onOpe
   if (!visible.length) {
     return (
       <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', px: 3, py: 6 }}>
-        Ninguna historia coincide con la búsqueda.
+        {t('noMatch')}
       </Typography>
     );
   }
@@ -204,7 +209,7 @@ export default function StoryGallery({ stories, activeStoryId, query = '', onOpe
                 {metaOf(story)}
               </Typography>
               <IconAction
-                label={`Opciones de ${story.title}`}
+                label={t('options', { title: story.title })}
                 size="small"
                 onClick={(e) => setMenu({ anchor: e.currentTarget, story })}
                 sx={{ py: 0.2, color: 'text.secondary', flexShrink: 0 }}
@@ -219,11 +224,11 @@ export default function StoryGallery({ stories, activeStoryId, query = '', onOpe
       <Menu anchorEl={menu?.anchor} open={Boolean(menu)} onClose={() => setMenu(null)} PaperProps={{ sx: { minWidth: 190, borderRadius: '8px' } }}>
         <MenuItem dense onClick={() => runFromMenu(onOpen)}>
           <ListItemIcon><ArrowForwardIcon fontSize="small" /></ListItemIcon>
-          <ListItemText primary="Abrir historia" />
+          <ListItemText primary={t('openStory')} />
         </MenuItem>
         <MenuItem dense onClick={() => runFromMenu(onEdit)}>
           <ListItemIcon><EditOutlinedIcon fontSize="small" /></ListItemIcon>
-          <ListItemText primary="Editar historia" />
+          <ListItemText primary={t('editStory')} />
         </MenuItem>
       </Menu>
     </>

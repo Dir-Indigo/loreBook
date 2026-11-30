@@ -7,6 +7,7 @@ import {
   Divider,
 } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
+import { useTranslations } from 'next-intl';
 
 export default function SelectionActionBar({
   count = 0,
@@ -14,6 +15,7 @@ export default function SelectionActionBar({
   onClear,
   position = 'bottom',
 }) {
+  const t = useTranslations('selection');
   if (!count) return null;
 
   const visibleActions = actions.filter((action) => !action.hidden);
@@ -21,7 +23,7 @@ export default function SelectionActionBar({
   return (
     <Box
       role="toolbar"
-      aria-label="Acciones de selección"
+      aria-label={t('actions')}
       sx={{
         position: position === 'bottom' ? 'fixed' : 'absolute',
         left: '50%',
@@ -109,10 +111,10 @@ export default function SelectionActionBar({
 
       {/* Clear selection */}
       {onClear && (
-        <Tooltip title="Limpiar selección" arrow placement="top">
+        <Tooltip title={t('clear')} arrow placement="top">
           <IconButton
             size="small"
-            aria-label="Limpiar selección"
+            aria-label={t('clear')}
             onClick={onClear}
             sx={{
               p: 0.7,

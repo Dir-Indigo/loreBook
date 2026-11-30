@@ -3,16 +3,18 @@ import { SpeedDial, SpeedDialAction } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import EventIcon from '@mui/icons-material/Event';
 import PersonAddIcon from '@mui/icons-material/PersonAdd';
+import { useTranslations } from 'next-intl';
 
 export default function SpeedDialActions({ onOpenCreateEvent, onOpenCreateCharacter }) {
+  const t = useTranslations('speedDial');
   const actions = [
-    { icon: <EventIcon />, name: 'Añadir evento', onClick: onOpenCreateEvent },
-    { icon: <PersonAddIcon />, name: 'Crear personaje', onClick: onOpenCreateCharacter },
+    { icon: <EventIcon />, name: t('addEvent'), onClick: onOpenCreateEvent },
+    { icon: <PersonAddIcon />, name: t('createCharacter'), onClick: onOpenCreateCharacter },
   ];
 
   return (
     <SpeedDial
-      ariaLabel="SpeedDial acciones rápidas"
+      ariaLabel={t('label')}
       sx={{
         position: 'absolute',
         bottom: { xs: 80, sm: 145 }, // Encima del FAB de notas de ideas

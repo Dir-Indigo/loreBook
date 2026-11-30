@@ -2,12 +2,14 @@ import React from 'react';
 import { IconButton, Tooltip, Box, Typography } from '@mui/material';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import { useLoreTheme } from '@/context/ThemeContext';
+import { useTranslations } from 'next-intl';
 
 /**
  * Reusable tooltip component for help/info, activated on hover.
  * Dynamically styled based on the active theme.
  */
 export default function CustomHelpTooltip({ title, content }) {
+  const t = useTranslations('common');
   const { currentThemeConfig } = useLoreTheme();
   
   return (
@@ -44,7 +46,7 @@ export default function CustomHelpTooltip({ title, content }) {
         </Box>
       }
     >
-      <IconButton size="small" aria-label="Más información" sx={{ ml: 0.5, p: 0.5 }}>
+      <IconButton size="small" aria-label={t('moreInfo')} sx={{ ml: 0.5, p: 0.5 }}>
         <InfoOutlinedIcon fontSize="small" sx={{ color: 'text.disabled', '&:hover': { color: 'primary.main' } }} />
       </IconButton>
     </Tooltip>

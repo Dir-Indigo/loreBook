@@ -36,6 +36,8 @@ import { APP_CONFIG, DEFAULT_ENTITY_COLOR, normalizeImportance } from '../../con
 import IconAction from '../common/IconAction';
 import { CHARACTER_AVATAR_RADIUS } from '../../constants/characterAvatarStyles';
 import CharacterPicker from '../characters/CharacterPicker';
+import { useTranslations } from 'next-intl';
+import { useListLabel } from '../../i18n/lists';
 
 // Opciones de lista (puntitos y guiones) de la descripción: ocultas de momento
 const SHOW_LIST_TOOLS = false;
@@ -66,6 +68,8 @@ const toolButtonSx = (active, color = 'primary') => ({
 });
 
 function EventNodeComponent({ data, selected }) {
+  const t = useTranslations('eventCard');
+  const listText = useListLabel();
   const {
     id,
     title = '',
@@ -177,7 +181,7 @@ function EventNodeComponent({ data, selected }) {
         { type: 'target', position: Position.Left, side: 'left', connected: hasTargetConnection },
         { type: 'source', position: Position.Right, side: 'right', connected: hasSourceConnection },
       ].map(({ type, position, side, connected }) => (
-        <Tooltip key={side} title="Clic: crear evento conectado · Arrastrar: unir con un cable" placement="top" enterDelay={500} disableInteractive>
+        <Tooltip key={side} title={t('connector')} placement="top" enterDelay={500} disableInteractive>
           <Handle
             type={type}
             position={position}
@@ -321,7 +325,7 @@ function EventNodeComponent({ data, selected }) {
                 e.stopPropagation();
                 if (e.key === 'Enter') e.target.blur();
               }}
-              placeholder="Título del evento..."
+              placeholder={t('titlePlaceholder')}
               className="nodrag nopan nowheel"
               sx={{
                 flexGrow: 1,
@@ -340,7 +344,7 @@ function EventNodeComponent({ data, selected }) {
             />
 
             {/* Expand Card Button */}
-            <Tooltip title="Expandir esta carta (modo completo)">
+            <Tooltip title={t('expand')}>
               <IconButton
                 size="small"
                 onClick={(e) => {
@@ -377,7 +381,7 @@ function EventNodeComponent({ data, selected }) {
                 }}
               >
                 {characters.map((char) => (
-                  <Tooltip key={char.id} title={`${char.name} (${char.role_archetype || 'Rol no definido'})`}>
+                  <Tooltip key={char.id} title={`${char.name} (${listText('role', char.role_archetype) || t('noRole')})`}>
                     <Avatar
                       src={char.avatar_url}
                       alt={char.name}
@@ -394,7 +398,7 @@ function EventNodeComponent({ data, selected }) {
             )}
 
             {/* Inline "+" Character Picker Button */}
-            <Tooltip title="Gestionar personajes de este evento">
+            <Tooltip title={t('manageCharacters')}>
               <IconButton
                 size="small"
                 className="nodrag nopan nowheel"
@@ -437,7 +441,7 @@ function EventNodeComponent({ data, selected }) {
         characters={allCharacters}
         selectedIds={characters.map((c) => c.id)}
         onSelect={handleToggleCharacter}
-        title="Personajes en Evento"
+        title={t('inEvent')}
         className="nodrag nopan nowheel"
       />
     );
@@ -468,7 +472,7 @@ function EventNodeComponent({ data, selected }) {
               e.stopPropagation();
               if (e.key === 'Enter') e.target.blur();
             }}
-            placeholder="Título del evento..."
+            placeholder={t('titlePlaceholder')}
             className="nodrag nopan nowheel"
             sx={{
               flexGrow: 1,
@@ -487,7 +491,7 @@ function EventNodeComponent({ data, selected }) {
           />
 
           {/* Card Collapse Button */}
-          <Tooltip title="Colapsar esta carta (modo resumen)">
+          <Tooltip title={t('collapse')}>
             <IconButton
               size="small"
               onClick={(e) => {
@@ -525,7 +529,7 @@ function EventNodeComponent({ data, selected }) {
                 }}
               >
                 {characters.map((char) => (
-                  <Tooltip key={char.id} title={`${char.name} (${char.role_archetype || 'Rol no definido'})`}>
+                  <Tooltip key={char.id} title={`${char.name} (${listText('role', char.role_archetype) || t('noRole')})`}>
                     <Avatar
                       src={char.avatar_url}
                       alt={char.name}
@@ -542,7 +546,7 @@ function EventNodeComponent({ data, selected }) {
             )}
 
             {/* Inline "+" Button to open Character Selector */}
-            <Tooltip title="Añadir o quitar personajes de este evento">
+            <Tooltip title={t('editCharacters')}>
               <IconButton
                 size="small"
                 className="nodrag nopan nowheel"
@@ -572,7 +576,7 @@ function EventNodeComponent({ data, selected }) {
           {normalizeImportance(importanceLevel) === 'high' && (
             <Chip
               icon={<FlareIcon fontSize="inherit" />}
-              label="Clímax"
+              label={t('climax')}
               size="small"
               color="primary"
               sx={{ height: 22, fontSize: '0.68rem', fontWeight: 800, borderRadius: '11px', flexShrink: 0 }}
@@ -624,7 +628,7 @@ function EventNodeComponent({ data, selected }) {
               }, 0);
             }
           }}
-          placeholder={summaryListMode === 'bullets' ? '• Escribe el suceso del evento...' : summaryListMode === 'dashes' ? '- Escribe el suceso del evento...' : 'Describe el suceso de este evento...'}
+          placeholder={summaryListMode === 'bullets' ? t('bulletPlaceholder') : summaryListMode === 'dashes' ? t('dashPlaceholder') : t('summaryPlaceholder')}
           className="nodrag nopan nowheel"
           sx={{
             width: '100%',
@@ -652,7 +656,7 @@ function EventNodeComponent({ data, selected }) {
             </Typography>
           ) : (
             <Typography variant="caption" color="text.disabled" sx={{ fontStyle: 'italic' }}>
-              Sin notas extras. Usa el botón de editar para agregarlas.
+              {t('noDetails')}
             </Typography>
           )}
         </Box>
@@ -662,7 +666,7 @@ function EventNodeComponent({ data, selected }) {
       <Box sx={{ px: 1.25, pb: 1.1, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.25 }}>
           {/* Details Toggle Button */}
-          <Tooltip title={expanded ? 'Ocultar notas extras' : 'Mostrar notas extras'}>
+          <Tooltip title={expanded ? t('hideDetails') : t('showDetails')}>
             <IconButton
               size="small"
               onClick={(e) => {
@@ -678,7 +682,7 @@ function EventNodeComponent({ data, selected }) {
           {/* List mode toggles for summary */}
           {SHOW_LIST_TOOLS && (
             <>
-              <Tooltip title={summaryListMode === 'bullets' ? 'Desactivar lista de puntitos' : 'Lista con puntitos (•)'}>
+              <Tooltip title={summaryListMode === 'bullets' ? t('bulletsOff') : t('bullets')}>
                 <IconButton
                   size="small"
                   onClick={(e) => {
@@ -691,7 +695,7 @@ function EventNodeComponent({ data, selected }) {
                 </IconButton>
               </Tooltip>
 
-              <Tooltip title={summaryListMode === 'dashes' ? 'Desactivar lista de guiones' : 'Lista con guiones (-)'}>
+              <Tooltip title={summaryListMode === 'dashes' ? t('dashesOff') : t('dashes')}>
                 <IconButton
                   size="small"
                   onClick={(e) => {
@@ -709,7 +713,7 @@ function EventNodeComponent({ data, selected }) {
 
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
           {/* Edit (Full Modal) */}
-          <Tooltip title="Editar en el panel de detalles">
+          <Tooltip title={t('editInPanel')}>
             <IconButton
               size="small"
               onClick={(e) => {
@@ -723,7 +727,7 @@ function EventNodeComponent({ data, selected }) {
           </Tooltip>
 
           {/* More Menu */}
-          <IconAction label="Más acciones del evento"
+          <IconAction label={t('moreActions')}
             size="small"
             onClick={(e) => {
               e.stopPropagation();
@@ -752,7 +756,7 @@ function EventNodeComponent({ data, selected }) {
             <ListItemIcon>
               <ContentCopyIcon fontSize="small" />
             </ListItemIcon>
-            <ListItemText primary="Duplicar" />
+            <ListItemText primary={t('duplicate')} />
           </MenuItem>
           <MenuItem
             onClick={(e) => {
@@ -766,7 +770,7 @@ function EventNodeComponent({ data, selected }) {
                 <HistoryIcon fontSize="small" />
               </Badge>
             </ListItemIcon>
-            <ListItemText primary="Historial" />
+            <ListItemText primary={t('history')} />
           </MenuItem>
           <MenuItem
             onClick={(e) => {
@@ -778,7 +782,7 @@ function EventNodeComponent({ data, selected }) {
             <ListItemIcon>
               <BookmarkBorderIcon fontSize="small" />
             </ListItemIcon>
-            <ListItemText primary="Guardar versión" />
+            <ListItemText primary={t('saveVersion')} />
           </MenuItem>
           <Divider />
           <MenuItem
@@ -792,7 +796,7 @@ function EventNodeComponent({ data, selected }) {
             <ListItemIcon>
               <DeleteOutlineIcon fontSize="small" color="error" />
             </ListItemIcon>
-            <ListItemText primary="Eliminar" />
+            <ListItemText primary={t('delete')} />
           </MenuItem>
         </Menu>
       </Box>

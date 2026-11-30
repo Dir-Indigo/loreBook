@@ -9,6 +9,7 @@ import { relationshipController } from '../controllers/relationshipController';
 import { quickNoteController } from '../controllers/quickNoteController';
 import { chapterController } from '../controllers/chapterController';
 import { adminController } from '../controllers/adminController';
+import { feedbackController } from '../controllers/feedbackController';
 
 /**
  * ApiService Facade (RF-5.1, RF-5.2)
@@ -42,6 +43,17 @@ export const ApiService = {
   getAllProfilesForAdmin: (setLoading) => bridge('ADMIN_GET_PROFILES', 'public.profiles', adminController.getProfiles, setLoading),
   getPlatformStats: (setLoading) => bridge('ADMIN_GET_STATS', 'public.profiles', adminController.getPlatformStats, setLoading),
   updateProfileRole: (profileId, role, setLoading) => bridge('ADMIN_UPDATE_ROLE', 'public.profiles', adminController.updateProfileRole, setLoading, profileId, role),
+  getUserActivity: (setLoading) => bridge('ADMIN_GET_ACTIVITY', 'rpc.admin_user_activity', adminController.getUserActivity, setLoading),
+  getAdminMetrics: (setLoading) => bridge('ADMIN_GET_METRICS', 'rpc.admin_metrics', adminController.getMetrics, setLoading),
+  setUserSuspended: (profileId, suspended, setLoading) => bridge('ADMIN_SET_SUSPENDED', 'rpc.admin_set_suspended', adminController.setUserSuspended, setLoading, profileId, suspended),
+
+  feedback: {
+    getMine: (userId, setLoading) => bridge('GET_MY_FEEDBACK', 'public.feedback', feedbackController.getMine, setLoading, userId),
+    send: (entry, setLoading) => bridge('SEND_FEEDBACK', 'public.feedback', feedbackController.send, setLoading, entry),
+    markSeen: (setLoading) => bridge('SEEN_FEEDBACK', 'rpc.mark_feedback_seen', feedbackController.markSeen, setLoading),
+    getAll: (setLoading) => bridge('ADMIN_GET_FEEDBACK', 'public.feedback', feedbackController.getAll, setLoading),
+    update: (id, patch, setLoading) => bridge('ADMIN_UPDATE_FEEDBACK', 'public.feedback', feedbackController.update, setLoading, id, patch),
+  },
 
   characters: {
     getAll: (storyId, setLoading) => bridge('GET_CHARS', 'public.characters', characterController.getAll, setLoading, storyId),

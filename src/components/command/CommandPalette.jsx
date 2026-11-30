@@ -26,6 +26,8 @@ import { useGoToView } from '../../hooks/useGoToView';
 import { focusWhenReady, IDEA_CAPTURE_ID } from '../../utils/focusWhenReady';
 import { rememberOrigin } from '../../modules/dynamics/navigation';
 import { characterAvatarSx } from '../../constants/characterAvatarStyles';
+import { useTranslations } from 'next-intl';
+import { useListLabel } from '../../i18n/lists';
 
 const GROUP_LIMIT = 5;
 
@@ -38,6 +40,8 @@ const firstLine = (text) => String(text || '').trim().split('\n')[0];
  * lanza las acciones frecuentes y guarda lo escrito como idea sin cambiar de pantalla.
  */
 export default function CommandPalette({ open, onClose, onOpenStories, onStartTour }) {
+  const t = useTranslations('search');
+  const listText = useListLabel();
   const router = useRouter();
   const notify = useNotify();
   const goToView = useGoToView();
@@ -66,8 +70,8 @@ export default function CommandPalette({ open, onClose, onOpenStories, onStartTo
 
   const saveAsIdea = async (content) => {
     const result = await createNote({ content, color: defaultNoteColor || undefined, story_id: activeStoryId || null, status: 'idea' });
-    if (result?.error || !result?.data) notify.error('No se pudo guardar la idea.');
-    else notify.success('Idea guardada.');
+    if (result?.error || !result?.data) notify.error(t('saveFailed'));
+    else notify.success(t('saved'));
   };
 
   const buildResults = () => {
@@ -77,43 +81,43 @@ export default function CommandPalette({ open, onClose, onOpenStories, onStartTo
     const hasStory = Boolean(activeStoryId);
 
     const actions = [
-      { id: 'new-idea', label: 'Nueva idea', words: 'crear nota capturar', Icon: LightbulbOutlinedIcon, run: () => { goToView(WORKSPACE_VIEW_KEYS.IDEAS); focusWhenReady(IDEA_CAPTURE_ID); } },
-      hasStory && { id: 'new-character', label: 'Nuevo personaje', words: 'crear ficha', Icon: PersonAddAlt1OutlinedIcon, run: () => { prepareCreateChar(); openCreateChar(); } },
-      hasStory && { id: 'new-event', label: 'Nuevo evento', words: 'crear escena trama', Icon: AddIcon, run: () => openCreateEvent(activeBoardId) },
-      hasStory && { id: 'new-chapter', label: 'Nuevo capítulo', words: 'crear manuscrito escribir', Icon: AutoStoriesIcon, run: () => { goToView(WORKSPACE_VIEW_KEYS.MANUSCRIPT); createChapter(); } },
-      { id: 'go-ideas', label: 'Ir a Ideas', words: 'pizarra notas', Icon: LightbulbOutlinedIcon, run: () => goToView(WORKSPACE_VIEW_KEYS.IDEAS) },
-      { id: 'go-characters', label: 'Ir a Personajes', words: 'elenco fichas', Icon: PeopleOutlineIcon, run: () => goToView(WORKSPACE_VIEW_KEYS.CHARACTERS) },
-      { id: 'go-events', label: 'Ir a Tramas', words: 'estructura narrativa eventos lienzo', Icon: AccountTreeOutlinedIcon, run: () => goToView(WORKSPACE_VIEW_KEYS.EVENTS) },
-      { id: 'go-chapters', label: 'Ir a Capítulos', words: 'manuscrito escribir', Icon: AutoStoriesIcon, run: () => goToView(WORKSPACE_VIEW_KEYS.MANUSCRIPT) },
-      { id: 'panel', label: 'Abrir panel de detalles', words: 'lateral', Icon: ViewSidebarOutlinedIcon, run: () => openDetail(DETAIL_VIEWS.NOTES) },
-      { id: 'dynamics', label: 'Abrir Dinámicas', words: 'juegos inspiracion', Icon: ExtensionOutlinedIcon, run: () => { rememberOrigin(); router.push('/dinamicas'); } },
-      onOpenStories && { id: 'stories', label: 'Cambiar de historia', words: 'proyectos biblioteca', Icon: LayersOutlinedIcon, run: onOpenStories },
-      onStartTour && { id: 'tour', label: 'Ver el tutorial', words: 'ayuda recorrido guia', Icon: ExploreOutlinedIcon, run: onStartTour },
+      { id: 'new-idea', label: t('newIdea.label'), words: t('newIdea.words'), Icon: LightbulbOutlinedIcon, run: () => { goToView(WORKSPACE_VIEW_KEYS.IDEAS); focusWhenReady(IDEA_CAPTURE_ID); } },
+      hasStory && { id: 'new-character', label: t('newCharacter.label'), words: t('newCharacter.words'), Icon: PersonAddAlt1OutlinedIcon, run: () => { prepareCreateChar(); openCreateChar(); } },
+      hasStory && { id: 'new-event', label: t('newEvent.label'), words: t('newEvent.words'), Icon: AddIcon, run: () => openCreateEvent(activeBoardId) },
+      hasStory && { id: 'new-chapter', label: t('newChapter.label'), words: t('newChapter.words'), Icon: AutoStoriesIcon, run: () => { goToView(WORKSPACE_VIEW_KEYS.MANUSCRIPT); createChapter(); } },
+      { id: 'go-ideas', label: t('goIdeas.label'), words: t('goIdeas.words'), Icon: LightbulbOutlinedIcon, run: () => goToView(WORKSPACE_VIEW_KEYS.IDEAS) },
+      { id: 'go-characters', label: t('goCharacters.label'), words: t('goCharacters.words'), Icon: PeopleOutlineIcon, run: () => goToView(WORKSPACE_VIEW_KEYS.CHARACTERS) },
+      { id: 'go-events', label: t('goPlots.label'), words: t('goPlots.words'), Icon: AccountTreeOutlinedIcon, run: () => goToView(WORKSPACE_VIEW_KEYS.EVENTS) },
+      { id: 'go-chapters', label: t('goChapters.label'), words: t('goChapters.words'), Icon: AutoStoriesIcon, run: () => goToView(WORKSPACE_VIEW_KEYS.MANUSCRIPT) },
+      { id: 'panel', label: t('panel.label'), words: t('panel.words'), Icon: ViewSidebarOutlinedIcon, run: () => openDetail(DETAIL_VIEWS.NOTES) },
+      { id: 'dynamics', label: t('dynamics.label'), words: t('dynamics.words'), Icon: ExtensionOutlinedIcon, run: () => { rememberOrigin(); router.push('/dinamicas'); } },
+      onOpenStories && { id: 'stories', label: t('stories.label'), words: t('stories.words'), Icon: LayersOutlinedIcon, run: onOpenStories },
+      onStartTour && { id: 'tour', label: t('tour.label'), words: t('tour.words'), Icon: ExploreOutlinedIcon, run: onStartTour },
     ].filter((action) => action && (!term || matches(action.label, action.words)))
-      .map((action) => ({ ...action, group: 'Acciones' }));
+      .map((action) => ({ ...action, group: t('groups.actions') }));
 
     if (!term) return actions;
 
-    const boardNames = new Map((boards || []).map((board) => [board.id, board.name]));
+    const boardNames = new Map((boards || []).map((board) => [board.id, listText('board', board.name)]));
     const found = [
       ...characters
-        .filter((c) => (c.story_id === activeStoryId || c.is_global) && matches(c.name, c.role_archetype))
+        .filter((c) => (c.story_id === activeStoryId || c.is_global) && matches(c.name, c.role_archetype, listText('role', c.role_archetype)))
         .slice(0, GROUP_LIMIT)
-        .map((c) => ({ id: `char-${c.id}`, group: 'Personajes', label: c.name, hint: c.role_archetype, character: c, run: () => openDetail(DETAIL_VIEWS.CHARACTERS, { characterId: c.id }) })),
+        .map((c) => ({ id: `char-${c.id}`, group: t('groups.characters'), label: c.name, hint: listText('role', c.role_archetype), character: c, run: () => openDetail(DETAIL_VIEWS.CHARACTERS, { characterId: c.id }) })),
       ...(allEvents || [])
         .filter((e) => matches(e.title))
         .slice(0, GROUP_LIMIT)
-        .map((e) => ({ id: `event-${e.id}`, group: 'Eventos', label: e.title, hint: boardNames.get(e.board_id), Icon: AccountTreeOutlinedIcon, run: () => requestEventPanel({ type: 'view', event: e }) })),
+        .map((e) => ({ id: `event-${e.id}`, group: t('groups.events'), label: e.title, hint: boardNames.get(e.board_id), Icon: AccountTreeOutlinedIcon, run: () => requestEventPanel({ type: 'view', event: e }) })),
       ...chapters
         .filter((chapter) => matches(chapter.title))
         .slice(0, GROUP_LIMIT)
-        .map((chapter) => ({ id: `chapter-${chapter.id}`, group: 'Capítulos', label: chapter.title, Icon: AutoStoriesIcon, run: () => { setActiveChapterId(chapter.id); goToView(WORKSPACE_VIEW_KEYS.MANUSCRIPT); } })),
+        .map((chapter) => ({ id: `chapter-${chapter.id}`, group: t('groups.chapters'), label: chapter.title, Icon: AutoStoriesIcon, run: () => { setActiveChapterId(chapter.id); goToView(WORKSPACE_VIEW_KEYS.MANUSCRIPT); } })),
       ...notes
         .filter((note) => matches(note.content))
         .slice(0, GROUP_LIMIT)
         .map((note) => ({
           id: `note-${note.id}`,
-          group: 'Ideas',
+          group: t('groups.ideas'),
           label: firstLine(note.content),
           Icon: LightbulbOutlinedIcon,
           // La pizarra se abre mostrando esa idea
@@ -126,10 +130,10 @@ export default function CommandPalette({ open, onClose, onOpenStories, onStartTo
       ...stories
         .filter((story) => story.id !== activeStoryId && matches(story.title))
         .slice(0, GROUP_LIMIT)
-        .map((story) => ({ id: `story-${story.id}`, group: 'Historias', label: story.title, Icon: LayersOutlinedIcon, run: () => changeActiveStory(story.id) })),
+        .map((story) => ({ id: `story-${story.id}`, group: t('groups.stories'), label: story.title, Icon: LayersOutlinedIcon, run: () => changeActiveStory(story.id) })),
     ];
 
-    const capture = { id: 'capture', group: 'Capturar', label: `Guardar como idea: «${text}»`, Icon: BookmarkAddOutlinedIcon, run: () => saveAsIdea(text) };
+    const capture = { id: 'capture', group: t('groups.capture'), label: t('saveAsIdea', { text }), Icon: BookmarkAddOutlinedIcon, run: () => saveAsIdea(text) };
     return [...actions, ...found, capture];
   };
 
@@ -166,7 +170,7 @@ export default function CommandPalette({ open, onClose, onOpenStories, onStartTo
       disableRestoreFocus
       PaperProps={{
         role: 'dialog',
-        'aria-label': 'Buscador rápido',
+        'aria-label': t('title'),
         sx: { width: 'min(580px, calc(100vw - 24px))', maxHeight: 'min(560px, calc(100dvh - 80px))', display: 'flex', flexDirection: 'column', overflow: 'hidden', borderRadius: 3, border: 1, borderColor: 'divider', boxShadow: '0 24px 60px -16px rgba(43,30,18,0.45)' },
       }}
     >
@@ -176,8 +180,8 @@ export default function CommandPalette({ open, onClose, onOpenStories, onStartTo
           autoFocus
           fullWidth
           value={query}
-          placeholder="Busca o escribe una idea…"
-          inputProps={{ 'aria-label': 'Buscar en tu historia', enterKeyHint: 'go' }}
+          placeholder={t('placeholder')}
+          inputProps={{ 'aria-label': t('inputLabel'), enterKeyHint: 'go' }}
           onChange={(e) => {
             setQuery(e.target.value);
             setActiveIndex(0);
@@ -231,7 +235,7 @@ export default function CommandPalette({ open, onClose, onOpenStories, onStartTo
       </Box>
 
       <Typography variant="caption" color="text.secondary" sx={{ display: { xs: 'none', sm: 'block' }, px: 2, py: 0.8, borderTop: 1, borderColor: 'divider', flexShrink: 0 }}>
-        ↑ ↓ para elegir · Enter para abrir · Esc para cerrar
+        {t('keys')}
       </Typography>
     </Popover>
   );

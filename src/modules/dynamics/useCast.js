@@ -2,16 +2,18 @@ import { useMemo } from 'react';
 import { useStory } from '../../context/StoryContext';
 import { useWorkspaceData } from '../../context/WorkspaceContext';
 import { useEventOrder } from '../../hooks/useEventOrder';
+import { useTranslations } from 'next-intl';
+import { useListLabel } from '../../i18n/lists';
 
 const clean = (value) => (typeof value === 'string' ? value.trim() : '');
 
 // Ficha resumida: las dinámicas no necesitan saber cómo se guarda cada dato
-const toProfile = (character, tagNames) => {
+const toProfile = (character, tagNames, t, listText) => {
   const attributes = character.attributes || {};
   return {
     id: character.id,
-    name: clean(character.name) || 'Sin nombre',
-    role: clean(character.role_archetype),
+    name: clean(character.name) || t('noName'),
+    role: listText('role', clean(character.role_archetype)),
     color: character.color_tag || null,
     avatar: character.avatar_url || '',
     biography: clean(character.biography),
@@ -19,10 +21,12 @@ const toProfile = (character, tagNames) => {
     conflict: clean(attributes.conflict),
     strengths: clean(attributes.strengths),
     flaws: clean(attributes.flaws),
-    gender: clean(attributes.gender),
-    alignment: clean(attributes.alignment),
-    lifeStage: clean(attributes.life_stage),
-    vitalStatus: clean(attributes.vital_status),
+    gender: listText('gender', clean(attributes.gender)),
+    alignment: listText('alignment', clean(attributes.alignment)),
+    lifeStage: listText('lifeStage', clean(attributes.life_stage)),
+    vitalStatus: listText('vitalStatus', clean(attributes.vital_status)),
+    // Las reglas de los juegos miran el valor guardado, no el nombre que se muestra
+    deceased: clean(attributes.vital_status) === 'Fallecido',
     tags: (character.custom_tag_ids || []).map((id) => tagNames.get(id)).filter(Boolean),
     source: character,
   };
@@ -33,6 +37,8 @@ const toProfile = (character, tagNames) => {
  * Es la única puerta de las dinámicas a los datos y solo lee.
  */
 export function useCast() {
+  const t = useTranslations('dynamics.cast');
+  const listText = useListLabel();
   const { activeStory, activeStoryId } = useStory();
   const {
     characters,
@@ -51,7 +57,7 @@ export function useCast() {
     // Los mismos personajes que muestra la barra lateral
     const cast = (characters || [])
       .filter((c) => c.story_id === activeStoryId || (c.is_global && (!c.story_id || c.story_id === activeStoryId)))
-      .map((c) => toProfile(c, tagNames));
+      .map((c) => toProfile(c, tagNames, t, listText));
     const byId = new Map(cast.map((c) => [c.id, c]));
 
     const bonds = (relationships || [])
@@ -60,7 +66,8 @@ export function useCast() {
         id: r.id,
         sourceId: r.source_character_id,
         targetId: r.target_character_id,
-        type: clean(r.relationship_type) || 'Vínculo',
+        type: listText('relationship', clean(r.relationship_type)) || t('bond'),
+        rawType: clean(r.relationship_type),
         description: clean(r.description),
       }));
 
@@ -68,9 +75,9 @@ export function useCast() {
     const events = (allEvents || [])
       .map((event) => ({
         id: event.id,
-        title: clean(event.title) || 'Evento sin título',
+        title: clean(event.title) || t('untitledEvent'),
         number: order.get(event.id) ?? Math.round(Number(event.order_index) || 1),
-        boardName: boardNames.get(event.board_id) || '',
+        boardName: listText('board', boardNames.get(event.board_id)) || '',
         characterIds: [...new Set(
           (event.event_characters || [])
             .map((link) => link.character?.id || link.character_id)
@@ -105,7 +112,7 @@ export function useCast() {
       eventsOf: (id) => events.filter((event) => event.characterIds.includes(id)),
       sharedEvents: (a, b) => events.filter((event) => event.characterIds.includes(a) && event.characterIds.includes(b)),
     };
-  }, [characters, relationships, allEvents, eventConnections, boards, characterTags, activeStoryId, order]);
+  }, [characters, relationships, allEvents, eventConnections, boards, characterTags, activeStoryId, order, t, listText]);
 
   return {
     ...data,

@@ -12,6 +12,8 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import CustomModal from '../common/CustomModal';
 import CustomButton from '../common/CustomButton';
 import IconAction from '../common/IconAction';
+import { useTranslations } from 'next-intl';
+import { useListLabel } from '../../i18n/lists';
 
 const EMPTY_ARRAY = [];
 
@@ -50,6 +52,9 @@ export default function CharacterReadModal({
   portalTarget = null,
   wide = false,
 }) {
+  const t = useTranslations('characterSheet');
+  const tCommon = useTranslations('common');
+  const listText = useListLabel();
   if (!character) return null;
   const isPanel = variant === 'panel';
   const narrow = isPanel && !wide;
@@ -62,10 +67,10 @@ export default function CharacterReadModal({
   const charTags = availableTags.filter((t) => tagIds.includes(t.id));
 
   const traitChips = [
-    attr.gender,
-    attr.alignment,
-    attr.life_stage,
-    attr.vital_status && attr.vital_status !== 'Vivo' ? attr.vital_status : null,
+    listText('gender', attr.gender),
+    listText('alignment', attr.alignment),
+    listText('lifeStage', attr.life_stage),
+    attr.vital_status && attr.vital_status !== 'Vivo' ? listText('vitalStatus', attr.vital_status) : null,
   ].filter(Boolean);
 
   const hasAnyText = [character.biography, attr.goal, attr.conflict, attr.strengths, attr.flaws, attr.notes].some(
@@ -75,11 +80,11 @@ export default function CharacterReadModal({
   const actions = (
     <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end', width: '100%' }}>
       <CustomButton variant="outlined" onClick={onClose}>
-        Cerrar
+        {tCommon('close')}
       </CustomButton>
       {onEdit && (
         <CustomButton startIcon={<EditOutlinedIcon />} onClick={() => onEdit(character)}>
-          Editar
+          {t('edit')}
         </CustomButton>
       )}
     </Box>
@@ -117,7 +122,7 @@ export default function CharacterReadModal({
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.7, mt: 1 }}>
               <Chip
                 size="small"
-                label={character.role_archetype || 'Sin rol'}
+                label={listText('role', character.role_archetype) || t('noRole')}
                 sx={{
                   fontWeight: 700,
                   ...(customArch?.color
@@ -125,9 +130,9 @@ export default function CharacterReadModal({
                     : {}),
                 }}
               />
-              {attr.is_special && <Chip size="small" icon={<StarIcon />} label="Especial" color="warning" variant="outlined" />}
-              {character.is_global && <Chip size="small" icon={<PublicOutlinedIcon />} label="Global" variant="outlined" />}
-              {character.is_template && <Chip size="small" icon={<BookmarkBorderIcon />} label="Plantilla" variant="outlined" />}
+              {attr.is_special && <Chip size="small" icon={<StarIcon />} label={t('special')} color="warning" variant="outlined" />}
+              {character.is_global && <Chip size="small" icon={<PublicOutlinedIcon />} label={t('global')} variant="outlined" />}
+              {character.is_template && <Chip size="small" icon={<BookmarkBorderIcon />} label={t('template')} variant="outlined" />}
               {traitChips.map((t) => (
                 <Chip key={t} size="small" label={t} variant="outlined" />
               ))}
@@ -139,7 +144,7 @@ export default function CharacterReadModal({
                     size="small"
                     variant="outlined"
                     icon={<FolderOutlinedIcon sx={{ color: `${folder.color || 'inherit'} !important` }} />}
-                    label={folder.name}
+                    label={listText('folder', folder.name)}
                   />
                 )}
                 {charTags.map((t) => (
@@ -157,16 +162,16 @@ export default function CharacterReadModal({
 
         <Divider />
 
-        <ReadSection title="Biografía" text={character.biography} />
-        <ReadSection title="Objetivo" text={attr.goal} />
-        <ReadSection title="Conflicto" text={attr.conflict} />
-        <ReadSection title="Fortalezas" text={attr.strengths} />
-        <ReadSection title="Defectos" text={attr.flaws} />
-        <ReadSection title="Notas" text={attr.notes} />
+        <ReadSection title={t('biography')} text={character.biography} />
+        <ReadSection title={t('goal')} text={attr.goal} />
+        <ReadSection title={t('conflict')} text={attr.conflict} />
+        <ReadSection title={t('strengths')} text={attr.strengths} />
+        <ReadSection title={t('flaws')} text={attr.flaws} />
+        <ReadSection title={t('notes')} text={attr.notes} />
 
         {!hasAnyText && (
           <Typography variant="body2" color="text.disabled" sx={{ fontStyle: 'italic' }}>
-            Este personaje aún no tiene biografía ni notas. Usa «Editar» para completar su ficha.
+            {t('empty')}
           </Typography>
         )}
       </Box>
@@ -178,15 +183,15 @@ export default function CharacterReadModal({
       // La clave cambia con el personaje: así se repite la animación al pasar de una ficha a otra
       <Box key={character.id} sx={{ display: 'flex', flexDirection: 'column', flexGrow: 1, minHeight: 0, animation: 'detail-panel-in 260ms cubic-bezier(0.2, 0, 0, 1)' }}>
         <Box className="detail-panel-bar detail-subheader" sx={{ display: 'flex', alignItems: 'center', gap: 1.2, px: 1.5, py: 1.2, borderBottom: 1, borderColor: 'divider', flexShrink: 0 }}>
-          <IconAction label="Volver" size="small" onClick={onClose} sx={{ border: 1, borderColor: 'divider', borderRadius: 1.5, bgcolor: 'background.paper' }}>
+          <IconAction label={t('back')} size="small" onClick={onClose} sx={{ border: 1, borderColor: 'divider', borderRadius: 1.5, bgcolor: 'background.paper' }}>
             <ArrowBackIcon fontSize="small" />
           </IconAction>
           <Box sx={{ minWidth: 0 }}>
             <Typography component="h2" sx={{ m: 0, fontWeight: 800, fontSize: '0.95rem', lineHeight: 1.3 }}>
-              Ficha de Personaje
+              {t('title')}
             </Typography>
             <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.3 }}>
-              Modo lectura
+              {t('readMode')}
             </Typography>
           </Box>
         </Box>
@@ -201,8 +206,8 @@ export default function CharacterReadModal({
     <CustomModal
       open={open}
       onClose={onClose}
-      title="Ficha de Personaje"
-      subtitle="Modo lectura"
+      title={t('title')}
+      subtitle={t('readMode')}
       icon={PersonIcon}
       maxWidth="md"
       actions={actions}

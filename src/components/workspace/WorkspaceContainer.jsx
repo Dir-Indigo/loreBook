@@ -2,15 +2,19 @@ import React, { useRef } from 'react';
 import dynamic from 'next/dynamic';
 import { Box, Typography } from '@mui/material';
 import AutoStoriesIcon from '@mui/icons-material/AutoStories';
+import { useTranslations } from 'next-intl';
 import { useWorkspaceView, WORKSPACE_VIEW_KEYS } from '../../context/WorkspaceViewContext';
 import WorkspaceNavbar from './WorkspaceNavbar';
 import CustomLoading from '../common/CustomLoading';
 
-const ViewLoading = () => (
-  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexGrow: 1, width: '100%', height: '100%' }}>
-    <CustomLoading message="Cargando vista..." size={40} />
-  </Box>
-);
+const ViewLoading = () => {
+  const t = useTranslations('common');
+  return (
+    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexGrow: 1, width: '100%', height: '100%' }}>
+      <CustomLoading message={t('loadingView')} size={40} />
+    </Box>
+  );
+};
 
 // Cada vista se descarga en su propio chunk y solo se monta la primera vez que se visita
 const EventsWorkspaceView = dynamic(() => import('./views/EventsWorkspaceView'), { ssr: false, loading: ViewLoading });

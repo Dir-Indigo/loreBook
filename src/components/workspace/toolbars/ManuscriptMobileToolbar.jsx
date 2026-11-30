@@ -24,6 +24,7 @@ import DifferenceIcon from '@mui/icons-material/Difference';
 
 import { useManuscriptCore } from '../../../context/ManuscriptContext';
 import WritingToolbar from '../../manuscript/WritingToolbar';
+import { useTranslations } from 'next-intl';
 
 const controlSx = {
   height: 36,
@@ -44,6 +45,7 @@ const optionTextProps = {
  * seguridad y un menú con el resto de acciones abajo.
  */
 export default function ManuscriptMobileToolbar({ statuses }) {
+  const t = useTranslations('workspaceBar');
   const {
     chapters = [],
     activeChapter,
@@ -90,7 +92,7 @@ export default function ManuscriptMobileToolbar({ statuses }) {
             sx={{ ...controlSx, flex: 1, minWidth: 0, px: 1.2, borderColor: 'divider', justifyContent: 'flex-start', '& .MuiButton-endIcon': { ml: 'auto', pl: 0.5 } }}
           >
             <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {activeChapter ? activeChapter.title : 'Seleccionar Capítulo'}
+              {activeChapter ? activeChapter.title : t('selectChapter')}
             </Box>
           </Button>
         )}
@@ -99,7 +101,7 @@ export default function ManuscriptMobileToolbar({ statuses }) {
           <Select
             value={workingStatus || 'draft'}
             onChange={(e) => setWorkingStatus(e.target.value)}
-            SelectDisplayProps={{ 'aria-label': 'Estado del capítulo' }}
+            SelectDisplayProps={{ 'aria-label': t('chapterStatusLabel') }}
             sx={{ ...controlSx, fontWeight: 600, '& .MuiSelect-select': { py: 0, pl: 1.2, display: 'flex', alignItems: 'center' } }}
           >
             {statuses.map((status) => (
@@ -127,15 +129,15 @@ export default function ManuscriptMobileToolbar({ statuses }) {
           disableElevation
           disabled={!isDirty}
           onClick={requestSaveCopy}
-          aria-label="Crear copia de seguridad"
+          aria-label={t('createBackup')}
           startIcon={<BookmarkAddOutlinedIcon sx={{ fontSize: '17px !important' }} />}
           sx={{ ...controlSx, flex: 1, minWidth: 0, px: 1, whiteSpace: 'nowrap', overflow: 'hidden', bgcolor: 'primary.main', '&.Mui-disabled': { bgcolor: 'action.disabledBackground' } }}
         >
-          Crear copia
+          {t('createBackupShort')}
         </Button>
 
         <IconButton
-          aria-label={isDirty ? 'Más opciones: hay cambios sin copia' : 'Más opciones'}
+          aria-label={isDirty ? t('moreOptionsDirty') : t('moreOptions')}
           aria-haspopup="menu"
           aria-expanded={Boolean(moreAnchor)}
           onClick={(e) => setMoreAnchor(e.currentTarget)}
@@ -156,7 +158,7 @@ export default function ManuscriptMobileToolbar({ statuses }) {
       >
         <Box sx={{ px: 2, py: 0.5, borderBottom: 1, borderColor: 'divider' }}>
           <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary' }}>
-            CAPÍTULOS ({chapters.length})
+            {t('chaptersHeading', { count: chapters.length })}
           </Typography>
         </Box>
         {chapters.map((chapter, index) => (
@@ -190,7 +192,7 @@ export default function ManuscriptMobileToolbar({ statuses }) {
       >
         <Box sx={{ px: 2, pt: 0.5, pb: 1 }}>
           <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary' }}>
-            {wordCount} palabras en este capítulo
+            {t('wordsInChapter', { count: wordCount })}
           </Typography>
         </Box>
         <Divider />
@@ -200,8 +202,8 @@ export default function ManuscriptMobileToolbar({ statuses }) {
           </ListItemIcon>
           <ListItemText
             {...optionTextProps}
-            primary="Ver cambios"
-            secondary={isDirty ? `+${diffSummary?.addedLines || 0} −${diffSummary?.removedLines || 0} desde la última copia` : 'La copia está al día'}
+            primary={t('seeChanges')}
+            secondary={isDirty ? t('changesSince', { added: diffSummary?.addedLines || 0, removed: diffSummary?.removedLines || 0 }) : t('backupCurrent')}
           />
         </MenuItem>
         <MenuItem onClick={() => runMore(() => setReviewMode((prev) => !prev))} sx={{ py: 1.1 }}>
@@ -210,8 +212,8 @@ export default function ManuscriptMobileToolbar({ statuses }) {
           </ListItemIcon>
           <ListItemText
             {...optionTextProps}
-            primary="Modo Revisión"
-            secondary={reviewMode ? 'Activo: toca para cerrarlo' : 'Compara en vivo con la última copia'}
+            primary={t('reviewMode')}
+            secondary={reviewMode ? t('reviewActiveHint') : t('reviewHint')}
           />
           {reviewMode && <CheckIcon fontSize="small" color="success" />}
         </MenuItem>
@@ -219,7 +221,7 @@ export default function ManuscriptMobileToolbar({ statuses }) {
           <ListItemIcon>
             <HistoryIcon fontSize="small" />
           </ListItemIcon>
-          <ListItemText {...optionTextProps} primary="Copias guardadas" secondary={`Se conservan ${maxVersions} como máximo`} />
+          <ListItemText {...optionTextProps} primary={t('savedBackups')} secondary={t('keptMax', { max: maxVersions })} />
         </MenuItem>
       </Menu>
     </Box>

@@ -35,9 +35,13 @@ import VersionHistoryDrawer from '../../manuscript/VersionHistoryDrawer';
 import RichTextEditor from '../../manuscript/RichTextEditor';
 import { WRITING_THEMES, WRITING_FONTS } from '../../../hooks/useWritingPrefs';
 import Illustration from '../../common/Illustration';
+import { useTranslations } from 'next-intl';
+import { useListLabel } from '../../../i18n/lists';
 
 // ── Componente de Diff estilo literario idéntico a DiffViewerModal ───────────
 function ManuscriptDiffPanel({ diffSummary, versions, fontFamily }) {
+  const t = useTranslations('editor');
+  const listText = useListLabel();
   const lastVersion = versions?.[0] || null;
 
   if (diffSummary.isClean) {
@@ -56,11 +60,11 @@ function ManuscriptDiffPanel({ diffSummary, versions, fontFamily }) {
       >
         <CheckCircleOutlineIcon sx={{ fontSize: 44, color: 'success.main', opacity: 0.85 }} />
         <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'text.primary' }}>
-          El borrador está completamente al día
+          {t('upToDate')}
         </Typography>
         <Typography variant="caption" sx={{ maxWidth: 320 }}>
-          No hay cambios pendientes respecto a la versión base:{' '}
-          <strong>{lastVersion ? `v${lastVersion.version_number} (${lastVersion.commit_message})` : 'Sin versión previa'}</strong>.
+          {t('noPending')}{' '}
+          <strong>{lastVersion ? `v${lastVersion.version_number} (${listText('versionNote', lastVersion.commit_message)})` : t('noVersion')}</strong>.
         </Typography>
       </Box>
     );
@@ -157,6 +161,7 @@ function ManuscriptDiffPanel({ diffSummary, versions, fontFamily }) {
 
 // ── Vista Principal ──────────────────────────────────────────────────────────
 export default function ManuscriptWorkspaceView() {
+  const t = useTranslations('editor');
   const {
     chapters,
     activeChapter,
@@ -278,21 +283,21 @@ export default function ManuscriptWorkspaceView() {
       >
         <Illustration name="manuscript" width={{ xs: 210, sm: 280 }} sx={{ mb: 2 }} />
         <Typography variant="h5" sx={{ fontWeight: 800, mb: 1 }}>
-          Comienza a escribir tu Manuscrito
+          {t('startTitle')}
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 480, mb: 3 }}>
-          Escribe por capítulos o escenas continuas. Lorebook registrará tus cambios en tiempo real y te permitirá
-          crear copias de seguridad para ver qué has cambiado y volver atrás cuando quieras.
+          {t('startText')}
+          
         </Typography>
         <Button
           variant="contained"
           color="primary"
           size="large"
           startIcon={<AddIcon />}
-          onClick={() => createChapter('Capítulo 1')}
+          onClick={() => createChapter(t('firstChapterName'))}
           sx={{ fontWeight: 700, borderRadius: 2.5, px: 3, py: 1 }}
         >
-          Crear Primer Capítulo
+          {t('createFirst')}
         </Button>
       </Box>
     );
@@ -327,17 +332,17 @@ export default function ManuscriptWorkspaceView() {
         >
           <RateReviewOutlinedIcon sx={{ fontSize: 15, color: 'success.main' }} />
           <Typography variant="caption" sx={{ color: 'success.main', fontWeight: 800 }}>
-            Modo Revisión Activo:
+            {t('reviewOn')}
           </Typography>
           <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.75rem' }}>
-            Escribe en el panel izquierdo y compara los cambios en tiempo real frente a la última versión guardada a la derecha.
+            {t('reviewHint')}
           </Typography>
           <Button
             size="small"
             onClick={() => setReviewMode(false)}
             sx={{ ml: 'auto', fontSize: '0.7rem', textTransform: 'none', py: 0.1, px: 1, fontWeight: 700 }}
           >
-            Cerrar
+            {t('close')}
           </Button>
         </Box>
       </Collapse>
@@ -391,7 +396,7 @@ export default function ManuscriptWorkspaceView() {
             <TextField
               value={workingTitle}
               onChange={(e) => setWorkingTitle(e.target.value)}
-              placeholder="Título del Capítulo..."
+              placeholder={t('titlePlaceholder')}
               variant="standard"
               fullWidth
               InputProps={{
@@ -423,7 +428,7 @@ export default function ManuscriptWorkspaceView() {
                   '&:hover': { bgcolor: 'transparent', color: 'primary.main' },
                 }}
               >
-                {showSummary ? 'Ocultar sinopsis de capítulo' : 'Añadir o ver sinopsis / notas de trama'}
+                {showSummary ? t('hideSynopsis') : t('showSynopsis')}
               </Button>
 
               <Collapse in={showSummary}>
@@ -432,7 +437,7 @@ export default function ManuscriptWorkspaceView() {
                     multiline
                     rows={2}
                     fullWidth
-                    placeholder="Escribe un breve resumen de lo que ocurre en este capítulo..."
+                    placeholder={t('synopsisPlaceholder')}
                     value={workingSummary}
                     onChange={(e) => setWorkingSummary(e.target.value)}
                     variant="standard"
@@ -454,7 +459,7 @@ export default function ManuscriptWorkspaceView() {
                 ref={editorRef}
                 value={workingDraft}
                 onChange={setWorkingDraft}
-                placeholder="Comienza a escribir aquí tu historia en prosa continua... Tu texto se guarda automáticamente."
+                placeholder={t('textPlaceholder')}
                 sx={editorSx}
                 minHeight={`calc(${prefs.size}px * ${prefs.lineHeight} * 18)`}
               />
@@ -506,10 +511,10 @@ export default function ManuscriptWorkspaceView() {
                         fontSize: '0.68rem',
                       }}
                     >
-                      Borrador actual (editable)
+                      {t('currentDraft')}
                     </Typography>
                     <Typography variant="caption" sx={{ color: 'text.disabled', fontSize: '0.68rem' }}>
-                      {wordCount} palabras
+                      {t('words', { count: wordCount })}
                     </Typography>
                   </Box>
 
@@ -517,7 +522,7 @@ export default function ManuscriptWorkspaceView() {
                     ref={editorRef}
                     value={workingDraft}
                     onChange={setWorkingDraft}
-                    placeholder="Comienza a escribir aquí tu historia..."
+                    placeholder={t('draftPlaceholder')}
                     sx={editorSx}
                   />
                 </Box>
@@ -562,14 +567,14 @@ export default function ManuscriptWorkspaceView() {
                           fontSize: '0.68rem',
                         }}
                       >
-                        Comparación vs versión guardada
+                        {t('comparison')}
                       </Typography>
                     </Box>
 
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.6 }}>
                       <Chip
                         size="small"
-                        label={`+${diffSummary.addedLines} agregadas`}
+                        label={t('added', { count: diffSummary.addedLines })}
                         sx={{
                           height: 20,
                           fontSize: '0.68rem',
@@ -580,7 +585,7 @@ export default function ManuscriptWorkspaceView() {
                       />
                       <Chip
                         size="small"
-                        label={`-${diffSummary.removedLines} eliminadas`}
+                        label={t('removed', { count: diffSummary.removedLines })}
                         sx={{
                           height: 20,
                           fontSize: '0.68rem',
@@ -611,11 +616,11 @@ export default function ManuscriptWorkspaceView() {
             >
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                 <Typography variant="caption" sx={{ fontWeight: 700 }}>
-                  {wordCount} palabras en este capítulo
+                  {t('wordsChapter', { count: wordCount })}
                 </Typography>
                 <span>·</span>
                 <Typography variant="caption">
-                  {totalManuscriptWords} palabras en la obra total
+                  {t('wordsTotal', { count: totalManuscriptWords })}
                 </Typography>
               </Box>
 
@@ -631,16 +636,16 @@ export default function ManuscriptWorkspaceView() {
                 )}
                 <Typography variant="caption">
                   {saveStatus === 'error'
-                    ? 'No se pudo guardar'
+                    ? t('saveFailed')
                     : saveStatus === 'saving'
-                      ? 'Guardando…'
+                      ? t('saving')
                       : hasUnsavedDraft
-                        ? 'Guardando automáticamente en unos segundos…'
-                        : 'Guardado automáticamente'}
+                        ? t('savingSoon')
+                        : t('saved')}
                 </Typography>
                 {saveStatus === 'error' && (
                   <Button size="small" color="inherit" onClick={() => saveDraft(true)} sx={{ minWidth: 0, py: 0, px: 0.75, fontSize: '0.75rem', textDecoration: 'underline' }}>
-                    Reintentar
+                    {t('retry')}
                   </Button>
                 )}
               </Box>

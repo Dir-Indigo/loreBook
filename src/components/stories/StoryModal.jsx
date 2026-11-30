@@ -34,6 +34,7 @@ import StoryGallery, { StoryCover, FEW_STORIES } from './StoryGallery';
 import { useStoryGuide } from '../../hooks/useStoryGuide';
 import { uploadStoryCover } from '../../services/storageService';
 import { useConfirm } from '../../context/FeedbackContext';
+import { useTranslations } from 'next-intl';
 
 export default function StoryModal({
   open,
@@ -47,6 +48,8 @@ export default function StoryModal({
   loading = false,
   guideRequest = 0,
 }) {
+  const t = useTranslations('storyForm');
+  const tCommon = useTranslations('common');
   const confirm = useConfirm();
   const { needsGuide, markGuideSeen } = useStoryGuide();
   const [replayGuide, setReplayGuide] = useState(false);
@@ -165,9 +168,9 @@ export default function StoryModal({
   const handleDelete = async () => {
     const storyName = (stories.find((item) => item.id === editingStoryId)?.title || '').trim();
     const accepted = await confirm({
-      title: 'Eliminar historia',
-      description: 'Se eliminarán la historia y el contenido vinculado a ella, como sus eventos. Esta acción no se puede deshacer.',
-      confirmText: 'Eliminar historia',
+      title: t('deleteTitle'),
+      description: t('deleteText'),
+      confirmText: t('deleteTitle'),
       tone: 'danger',
       requireText: storyName,
     });
@@ -199,10 +202,10 @@ export default function StoryModal({
   const showGuide = needsGuide || replayGuide;
   const universeTitle = (id) => stories.find((s) => s.id === id)?.title;
   const universeSummary = isUniverseRoot
-    ? 'Universo principal'
+    ? t('mainUniverse')
     : universeTitle(belongsToUniverseId)
-    ? `Parte de ${universeTitle(belongsToUniverseId)}`
-    : 'Historia independiente';
+    ? t('partOf', { title: universeTitle(belongsToUniverseId) })
+    : t('standalone');
 
   const handleClose = () => {
     resetForm();
@@ -249,7 +252,7 @@ export default function StoryModal({
       <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.5, flexShrink: 0, px: { xs: 2, sm: 3.5 }, py: 2, borderBottom: 1, borderColor: 'divider' }}>
         <Box sx={{ flex: '1 1 150px', minWidth: 0 }}>
           <Typography id="story-selector-title" component="h2" sx={{ m: 0, fontSize: '1.125rem', fontWeight: 600, letterSpacing: '-0.01em', lineHeight: 1.35 }}>
-            Historias
+            {t('stories')}
           </Typography>
           <Typography sx={{ fontSize: '0.81rem', color: 'text.secondary' }}>
             {stories.length} {stories.length === 1 ? 'proyecto' : 'proyectos'}
@@ -261,10 +264,10 @@ export default function StoryModal({
             {stories.length > FEW_STORIES && (
               <TextField
                 size="small"
-                placeholder="Buscar"
+                placeholder={t('search')}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                inputProps={{ 'aria-label': 'Buscar historia' }}
+                inputProps={{ 'aria-label': t('searchStory') }}
                 InputProps={{
                   startAdornment: (
                     <InputAdornment position="start">
@@ -278,16 +281,16 @@ export default function StoryModal({
               />
             )}
             {!showGuide && (
-              <IconAction label="¿Cómo funciona?" onClick={() => setReplayGuide(true)} sx={{ color: 'text.secondary' }}>
+              <IconAction label={t('howItWorks')} onClick={() => setReplayGuide(true)} sx={{ color: 'text.secondary' }}>
                 <HelpOutlineIcon fontSize="small" />
               </IconAction>
             )}
             <CustomButton startIcon={<AddIcon fontSize="small" />} onClick={handleStartCreate} sx={{ height: 40, px: 2 }}>
-              Nueva historia
+              {t('newStory')}
             </CustomButton>
           </>
         )}
-        <IconAction label="Cerrar" onClick={handleClose} sx={{ color: 'text.secondary' }}>
+        <IconAction label={tCommon('close')} onClick={handleClose} sx={{ color: 'text.secondary' }}>
           <CloseIcon fontSize="small" />
         </IconAction>
       </Box>
@@ -307,7 +310,7 @@ export default function StoryModal({
         imageSrc={rawCoverImageSrc}
         aspectRatio="panoramic"
         shape="rounded"
-        title="Recortar y Optimizar Portada"
+        title={t('cropTitle')}
         onClose={() => setCropModalOpen(false)}
         onCropComplete={handleCropComplete}
       />
@@ -321,11 +324,11 @@ export default function StoryModal({
           sx={{ display: 'flex', flexDirection: 'column', gap: 2.5, p: { xs: 2, sm: 3.5 }, animation: 'detail-panel-in 260ms cubic-bezier(0.2, 0, 0, 1)' }}
         >
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.2 }}>
-            <IconAction label="Volver a tus historias" size="small" onClick={resetForm} sx={{ border: 1, borderColor: 'divider', borderRadius: 1.5 }}>
+            <IconAction label={t('backToStories')} size="small" onClick={resetForm} sx={{ border: 1, borderColor: 'divider', borderRadius: 1.5 }}>
               <ArrowBackIcon fontSize="small" />
             </IconAction>
             <Typography component="h3" sx={{ m: 0, fontWeight: 800, fontSize: '1.05rem' }}>
-              {editingStoryId ? 'Editar historia' : 'Nueva historia'}
+              {editingStoryId ? t('editStory') : t('newStory')}
             </Typography>
           </Box>
 
@@ -335,10 +338,10 @@ export default function StoryModal({
               <Box>
                 <StoryCover url={coverUrl}>
                   {coverUrl && (
-                    <Tooltip title="Quitar portada">
+                    <Tooltip title={t('removeCover')}>
                       <IconButton
                         size="small"
-                        aria-label="Quitar portada"
+                        aria-label={t('removeCover')}
                         onClick={handleRemoveCover}
                         sx={{ position: 'absolute', top: 6, right: 6, bgcolor: 'rgba(58,43,31,0.78)', color: '#fff', '&:hover': { bgcolor: 'error.main' } }}
                       >
@@ -351,11 +354,11 @@ export default function StoryModal({
 
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary' }}>
-                  Portada panorámica
+                  {t('wideCover')}
                 </Typography>
                 <Box sx={{ display: 'flex', gap: 0.25, p: '2px', borderRadius: '8px', border: 1, borderColor: 'divider' }}>
                   {[
-                    { mode: 'upload', label: 'Subir', Icon: FileUploadOutlinedIcon },
+                    { mode: 'upload', label: t('upload'), Icon: FileUploadOutlinedIcon },
                     { mode: 'url', label: 'URL', Icon: LinkIcon },
                   ].map(({ mode, label, Icon }) => (
                     <Button
@@ -392,11 +395,11 @@ export default function StoryModal({
                   onClick={() => coverFileInputRef.current?.click()}
                   disabled={uploadingCover}
                 >
-                  {uploadingCover ? 'Subiendo y optimizando...' : 'Elegir imagen'}
+                  {uploadingCover ? t('uploading') : t('chooseImage')}
                 </CustomButton>
               ) : (
                 <TextField
-                  label="URL de la portada"
+                  label={t('coverUrl')}
                   placeholder="https://…"
                   value={coverUrl}
                   onChange={(e) => setCoverUrl(e.target.value)}
@@ -409,8 +412,8 @@ export default function StoryModal({
             {/* Datos principales */}
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <TextField
-                label="Título de la Historia *"
-                placeholder="Ej: Crónicas del Alba, El Secreto de Dunwich…"
+                label={t('name')}
+                placeholder={t('namePlaceholder')}
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 required
@@ -419,16 +422,16 @@ export default function StoryModal({
                 InputProps={{ sx: { fontSize: '1.05rem', fontWeight: 700 } }}
               />
               <TextField
-                label="Género Literario"
-                placeholder="Ej: Fantasía Épica, Ciencia Ficción, Thriller…"
+                label={t('genre')}
+                placeholder={t('genrePlaceholder')}
                 value={genre}
                 onChange={(e) => setGenre(e.target.value)}
                 fullWidth
                 size="small"
               />
               <TextField
-                label="Sinopsis / Resumen General"
-                placeholder="Premisa, conflicto central y protagonistas…"
+                label={t('synopsis')}
+                placeholder={t('synopsisPlaceholder')}
                 value={synopsis}
                 onChange={(e) => setSynopsis(e.target.value)}
                 multiline
@@ -448,7 +451,7 @@ export default function StoryModal({
               sx={{ width: '100%', display: 'flex', alignItems: 'center', gap: 1, py: 1.5, px: 0.5, textAlign: 'left', borderRadius: 1, '&:hover': { bgcolor: 'action.hover' } }}
             >
               <Typography component="span" sx={{ flexGrow: 1, fontSize: '0.88rem', fontWeight: 700 }}>
-                Sagas y universos
+                {t('universes')}
               </Typography>
               <Typography component="span" variant="caption" color="text.secondary">
                 {universeSummary}
@@ -459,7 +462,7 @@ export default function StoryModal({
             <Collapse in={showAdvanced} timeout={220} unmountOnExit>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.8, pt: 0.5, pb: 1.5, px: 0.5 }}>
                 <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1.5 }}>
-                  Para trilogías, series o historias que ocurren en el mismo mundo.
+                  {t('universesHint')}
                 </Typography>
 
                 {/* Es Saga / Universo Matriz Switch */}
@@ -478,10 +481,10 @@ export default function StoryModal({
                   label={
                     <Box>
                       <Typography variant="body2" sx={{ fontWeight: 700 }}>
-                        Esta historia es una Saga / Universo Principal
+                        {t('isUniverse')}
                       </Typography>
                       <Typography variant="caption" color="text.secondary">
-                        Actívalo si este proyecto es el contenedor central de varios libros o spin-offs.
+                        {t('isUniverseHint')}
                       </Typography>
                     </Box>
                   }
@@ -492,14 +495,14 @@ export default function StoryModal({
                   <TextField
                     select
                     size="small"
-                    label="Vincular como parte de una Saga existente"
+                    label={t('linkUniverse')}
                     value={belongsToUniverseId}
                     onChange={(e) => setBelongsToUniverseId(e.target.value)}
                     fullWidth
-                    helperText="Selecciona a qué universo pertenece esta historia (por defecto: Historia independiente)"
+                    helperText={t('linkUniverseHint')}
                   >
                     <MenuItem value="">
-                      <em>Ninguna (Historia Independiente)</em>
+                      <em>{t('none')}</em>
                     </MenuItem>
                     {potentialUniverses.map((univ) => (
                       <MenuItem key={univ.id} value={univ.id}>
@@ -516,16 +519,16 @@ export default function StoryModal({
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1.5, pt: 2, borderTop: 1, borderColor: 'divider' }}>
             {editingStoryId && onDeleteStory ? (
               <CustomButton variant="text" color="error" size="small" startIcon={<DeleteOutlineIcon fontSize="small" />} onClick={handleDelete}>
-                Eliminar Historia
+                {t('deleteStory')}
               </CustomButton>
             ) : <Box />}
 
             <Box sx={{ display: 'flex', gap: 1.5, ml: 'auto' }}>
               <CustomButton variant="outlined" color="inherit" onClick={resetForm} disabled={loading}>
-                Cancelar
+                {tCommon('cancel')}
               </CustomButton>
               <CustomButton type="submit" loading={loading}>
-                {editingStoryId ? 'Guardar Cambios' : 'Crear Historia'}
+                {editingStoryId ? t('save') : t('create')}
               </CustomButton>
             </Box>
           </Box>
@@ -543,13 +546,13 @@ export default function StoryModal({
             <Box sx={{ m: { xs: 2, sm: 3.5 }, p: { xs: 3, sm: 5 }, textAlign: 'center', borderRadius: '8px', border: '1px dashed', borderColor: 'divider' }}>
               <Illustration name="library" width={{ xs: 190, sm: 240 }} sx={{ mb: 1.5 }} />
               <Typography variant="h6" sx={{ fontWeight: 600, mb: 0.5 }}>
-                Aún no tienes historias
+                {t('emptyTitle')}
               </Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mb: 2.5, maxWidth: 320, mx: 'auto' }}>
-                Crea tu primer proyecto para empezar a organizar personajes, escenas y líneas de tiempo.
+                {t('emptyText')}
               </Typography>
               <CustomButton startIcon={<AddIcon fontSize="small" />} onClick={handleStartCreate}>
-                Crear mi primera historia
+                {t('createFirst')}
               </CustomButton>
             </Box>
           ) : (

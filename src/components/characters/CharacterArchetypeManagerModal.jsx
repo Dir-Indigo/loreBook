@@ -23,6 +23,8 @@ import CharacterCatalogFrame from './CharacterCatalogFrame';
 import CustomButton from '../common/CustomButton';
 import { CHARACTER_ARCHETYPES } from '../../constants/constants';
 import IconAction from '../common/IconAction';
+import { useTranslations } from 'next-intl';
+import { useListLabel } from '../../i18n/lists';
 
 const ARCHETYPE_PALETTE = [
   '#0284c7', '#eab308', '#be123c', '#16a34a',
@@ -40,6 +42,9 @@ export default function CharacterArchetypeManagerModal({
   onUpdateArchetype,
   onDeleteArchetype,
 }) {
+  const t = useTranslations('archetypeManager');
+  const tCommon = useTranslations('common');
+  const listText = useListLabel();
   const [newArchName, setNewArchName] = useState('');
   const [newArchColor, setNewArchColor] = useState(ARCHETYPE_PALETTE[0]);
   const [newArchDesc, setNewArchDesc] = useState('');
@@ -106,7 +111,7 @@ export default function CharacterArchetypeManagerModal({
       <CharacterCatalogFrame
         open={open}
         onBack={onClose}
-        description="Crea arquetipos narrativos propios para esta historia además de los arquetipos estándar."
+        description={t('description')}
       >
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
           {/* Form to create new custom archetype */}
@@ -125,12 +130,12 @@ export default function CharacterArchetypeManagerModal({
             }}
           >
             <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary', textTransform: 'uppercase', fontSize: '0.7rem' }}>
-              Nuevo Arquetipo Propio
+              {t('newTitle')}
             </Typography>
 
             <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
               <TextField
-                placeholder="Nombre del arquetipo (ej: Guía Espiritual, Antagonista Principal, Compañero Fiel...)"
+                placeholder={t('namePlaceholder')}
                 value={newArchName}
                 onChange={(e) => setNewArchName(e.target.value)}
                 size="small"
@@ -147,12 +152,12 @@ export default function CharacterArchetypeManagerModal({
                 startIcon={<AddIcon fontSize="small" />}
                 sx={{ flexShrink: 0, py: 0.8, borderRadius: 2 }}
               >
-                Crear
+                {tCommon('create')}
               </CustomButton>
             </Box>
 
             <TextField
-              placeholder="Descripción breve del rol o función narrativa (opcional)..."
+              placeholder={t('descriptionPlaceholder')}
               value={newArchDesc}
               onChange={(e) => setNewArchDesc(e.target.value)}
               size="small"
@@ -165,7 +170,7 @@ export default function CharacterArchetypeManagerModal({
             {/* Color Palette */}
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8, flexWrap: 'wrap', pt: 0.2 }}>
               <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.72rem', fontWeight: 600 }}>
-                Color identificador:
+                {t('color')}
               </Typography>
               {ARCHETYPE_PALETTE.map((c) => (
                 <Box
@@ -193,7 +198,7 @@ export default function CharacterArchetypeManagerModal({
           {/* List of Archetypes */}
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary', textTransform: 'uppercase', fontSize: '0.7rem' }}>
-              Arquetipos de esta Historia ({CHARACTER_ARCHETYPES.length + customArchetypes.length})
+              {t('listTitle', { count: CHARACTER_ARCHETYPES.length + customArchetypes.length })}
             </Typography>
 
             <List dense sx={{ p: 0 }}>
@@ -231,15 +236,15 @@ export default function CharacterArchetypeManagerModal({
                               sx: { borderRadius: 1.5, fontSize: '0.82rem', height: 32 },
                             }}
                           />
-                          <IconAction label="Guardar cambios" size="small" onClick={handleSaveEdit} color="primary" sx={{ p: 0.4 }}>
+                          <IconAction label={t('save')} size="small" onClick={handleSaveEdit} color="primary" sx={{ p: 0.4 }}>
                             <CheckIcon fontSize="small" />
                           </IconAction>
-                          <IconAction label="Cancelar edición" size="small" onClick={() => setEditingArchId(null)} sx={{ p: 0.4 }}>
+                          <IconAction label={t('cancelEdit')} size="small" onClick={() => setEditingArchId(null)} sx={{ p: 0.4 }}>
                             <CloseIcon fontSize="small" />
                           </IconAction>
                         </Box>
                         <TextField
-                          placeholder="Descripción..."
+                          placeholder={t('editDescription')}
                           value={editDesc}
                           onChange={(e) => setEditDesc(e.target.value)}
                           size="small"
@@ -296,12 +301,12 @@ export default function CharacterArchetypeManagerModal({
                             size="small"
                             sx={{ height: 20, fontSize: '0.65rem', fontWeight: 600, bgcolor: 'custom.sidebar' }}
                           />
-                          <Tooltip title="Editar arquetipo">
+                          <Tooltip title={t('edit')}>
                             <IconButton size="small" onClick={() => handleStartEdit(arch)} sx={{ p: 0.4 }}>
                               <EditOutlinedIcon sx={{ fontSize: 16 }} />
                             </IconButton>
                           </Tooltip>
-                          <Tooltip title="Eliminar arquetipo">
+                          <Tooltip title={t('delete')}>
                             <IconButton
                               size="small"
                               onClick={() => setConfirmDeleteArch(arch)}
@@ -339,10 +344,10 @@ export default function CharacterArchetypeManagerModal({
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                       <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: 'text.disabled' }} />
                       <Typography variant="body2" sx={{ fontWeight: 600, fontSize: '0.82rem' }}>
-                        {archName}
+                        {listText('role', archName)}
                       </Typography>
                       <Chip
-                        label="Estándar"
+                        label={t('standard')}
                         size="small"
                         sx={{ height: 18, fontSize: '0.58rem', fontWeight: 700, bgcolor: 'background.paper' }}
                       />
@@ -370,19 +375,19 @@ export default function CharacterArchetypeManagerModal({
         PaperProps={{ sx: { borderRadius: 3, p: 1 } }}
       >
         <DialogTitle sx={{ fontWeight: 700, fontSize: '1rem' }}>
-          Eliminar Arquetipo
+          {t('deleteTitle')}
         </DialogTitle>
         <DialogContent>
           <Typography variant="body2" color="text.secondary">
-            ¿Estás seguro de que deseas eliminar el arquetipo <strong>{confirmDeleteArch?.name}</strong>? Los personajes que lo tengan conservarán el texto pero el arquetipo ya no aparecerá en el catálogo rápido.
+            {t.rich('deleteText', { name: confirmDeleteArch?.name || '', strong: (chunks) => <strong>{chunks}</strong> })}
           </Typography>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
           <CustomButton variant="outlined" color="inherit" onClick={() => setConfirmDeleteArch(null)}>
-            Cancelar
+            {tCommon('cancel')}
           </CustomButton>
           <CustomButton color="error" onClick={handleConfirmDelete}>
-            Eliminar
+            {tCommon('delete')}
           </CustomButton>
         </DialogActions>
       </Dialog>

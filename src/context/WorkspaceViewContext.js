@@ -1,5 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useRouter } from 'next/router';
+import { useTranslations } from 'next-intl';
+import { DEFAULT_LOCALE, stripLocale } from '../i18n/config';
 import { useStory } from './StoryContext';
 import { savePreference, onPreferencesSynced } from '../utils/preferences';
 import AccountTreeOutlinedIcon from '@mui/icons-material/AccountTreeOutlined';
@@ -120,11 +122,21 @@ function useSavedChoice(storageKey, fallback, options) {
 
 export function WorkspaceViewProvider({ children }) {
   const router = useRouter();
+  const tViews = useTranslations('views');
+  // Los nombres de las secciones salen de aquí ya en el idioma elegido, para todas las pantallas
+  const views = useMemo(() => WORKSPACE_VIEWS_CONFIG.map((view) => ({
+    ...view,
+    label: tViews(`${view.id}.label`),
+    shortLabel: tViews(`${view.id}.shortLabel`),
+    navLabel: tViews(`${view.id}.navLabel`),
+    navShortLabel: tViews(`${view.id}.navShortLabel`),
+    description: tViews(`${view.id}.description`),
+  })), [tViews]);
 
   // Deduce initial view based on route or query param
   const getInitialView = () => {
     if (typeof window === 'undefined') return WORKSPACE_VIEW_KEYS.EVENTS;
-    const path = window.location.pathname;
+    const path = stripLocale(window.location.pathname);
     const search = new URLSearchParams(window.location.search);
     const viewParam = search.get('view');
 
@@ -297,7 +309,8 @@ export function WorkspaceViewProvider({ children }) {
     // Actualiza la URL de forma sutil (shallow) para permitir compartir enlaces sin recargar
     if (typeof window !== 'undefined' && router.isReady) {
       const url = new URL(window.location.href);
-      url.pathname = '/dashboard';
+      // Se conserva el prefijo del idioma en la dirección
+      url.pathname = router.locale && router.locale !== DEFAULT_LOCALE ? `/${router.locale}/dashboard` : '/dashboard';
       if (viewKey === WORKSPACE_VIEW_KEYS.EVENTS) {
         url.searchParams.delete('view');
       } else {
@@ -305,7 +318,7 @@ export function WorkspaceViewProvider({ children }) {
       }
       window.history.replaceState({}, '', url.toString());
     }
-  }, [router.isReady]);
+  }, [router.isReady, router.locale]);
 
   // Se aplica al abrir el estudio y al cambiar de historia. Va después de la sincronía con la ruta
   // para prevalecer sobre su vista por defecto
@@ -325,7 +338,7 @@ export function WorkspaceViewProvider({ children }) {
   const value = useMemo(() => ({
     activeView,
     setActiveView,
-    views: WORKSPACE_VIEWS_CONFIG,
+    views,
     isEventsView: activeView === WORKSPACE_VIEW_KEYS.EVENTS,
     isCharactersView: activeView === WORKSPACE_VIEW_KEYS.CHARACTERS,
     isIdeasView: activeView === WORKSPACE_VIEW_KEYS.IDEAS,
@@ -386,6 +399,7 @@ export function WorkspaceViewProvider({ children }) {
     startView,
     setStartView,
   }), [
+    views,
     activeView,
     setActiveView,
     isSubbarOpen,

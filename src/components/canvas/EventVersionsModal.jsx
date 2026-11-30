@@ -15,6 +15,9 @@ import CustomButton from '../common/CustomButton';
 import CustomHelpTooltip from '../common/CustomHelpTooltip';
 import EventPanelFrame from './EventPanelFrame';
 import { APP_CONFIG } from '../../constants/constants';
+import { useLocale, useTranslations } from 'next-intl';
+import { DEFAULT_LOCALE } from '../../i18n/config';
+import { useListLabel } from '../../i18n/lists';
 
 /** Historial de versiones de un evento. Se monta en `portalTarget` (el panel de detalles). */
 export default function EventVersionsModal({
@@ -27,27 +30,30 @@ export default function EventVersionsModal({
   loading = false,
   portalTarget = null,
 }) {
+  const t = useTranslations('eventVersions');
+  const listText = useListLabel();
+  const locale = useLocale();
   if (!open || !portalTarget) return null;
 
   return createPortal(
     <EventPanelFrame
-      title="Historial de Versiones (Snapshots)"
-      subtitle={`Copias de seguridad de: "${eventTitle || ''}"`}
+      title={t('title')}
+      subtitle={t('subtitle', { title: eventTitle || '' })}
       badge={<HistoryIcon color="primary" sx={{ flexShrink: 0 }} />}
       onBack={onClose}
     >
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start' }}>
           <Typography variant="body2" color="text.secondary">
-            Revisa cómo estaba el evento antes. Se guardan las {APP_CONFIG.MAX_EVENT_VERSIONS} versiones más recientes.
+            {t('intro', { max: APP_CONFIG.MAX_EVENT_VERSIONS })}
           </Typography>
           <CustomHelpTooltip
-            title="¿Qué es el historial de versiones?"
+            title={t('helpTitle')}
             content={
               <>
-                Aquí encontrarás los estados previos guardados de este evento.
+                {t('helpText')}
                 <br /><br />
-                <strong>Acción irreversible:</strong> Al presionar "Restaurar", el estado actual del evento se reemplazará por esta versión.
+                <strong>{t('irreversible')}</strong> {t('irreversibleText')}
               </>
             }
           />
@@ -61,7 +67,7 @@ export default function EventVersionsModal({
           <Box sx={{ p: 4, textAlign: 'center', bgcolor: 'action.hover', borderRadius: 2 }}>
             <HistoryIcon sx={{ fontSize: 36, color: 'text.disabled', mb: 1 }} />
             <Typography variant="body2" color="text.secondary">
-              No hay versiones históricas registradas para este evento.
+              {t('empty')}
             </Typography>
           </Box>
         ) : (
@@ -70,8 +76,8 @@ export default function EventVersionsModal({
               const snapshot = ver.snapshot_data || {};
               const isLatest = idx === 0;
               const dateStr = ver.created_at
-                ? new Date(ver.created_at).toLocaleString()
-                : 'Fecha no disponible';
+                ? new Date(ver.created_at).toLocaleString(locale === DEFAULT_LOCALE ? undefined : locale)
+                : t('noDate');
 
               return (
                 <Paper
@@ -89,7 +95,7 @@ export default function EventVersionsModal({
                     <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1, minWidth: 0 }}>
                       <Chip
                         icon={<BookmarkIcon fontSize="inherit" />}
-                        label={isLatest ? 'Versión más reciente' : 'Versión anterior'}
+                        label={isLatest ? t('latest') : t('older')}
                         size="small"
                         color={isLatest ? 'primary' : 'default'}
                         sx={{ fontWeight: 700 }}
@@ -106,19 +112,19 @@ export default function EventVersionsModal({
                       startIcon={<RestoreIcon fontSize="small" />}
                       onClick={() => onRestoreVersion(ver.id)}
                     >
-                      Restaurar
+                      {t('restore')}
                     </CustomButton>
                   </Box>
 
                   {ver.note && (
                     <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.5 }}>
-                      Nota: {ver.note}
+                      {t('note', { note: listText('versionNote', ver.note) })}
                     </Typography>
                   )}
 
                   <Box sx={{ p: 1.2, borderRadius: 1.5, mt: 1, border: 1, borderColor: 'divider' }}>
                     <Typography variant="caption" sx={{ fontWeight: 700, display: 'block' }}>
-                      Título: {snapshot.title || 'Sin título'}
+                      {t('versionTitle', { title: snapshot.title || t('untitled') })}
                     </Typography>
                     {snapshot.summary && (
                       <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.3 }}>

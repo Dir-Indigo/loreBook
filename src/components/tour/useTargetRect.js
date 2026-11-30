@@ -9,8 +9,8 @@ const isVisible = (element) => {
   return window.getComputedStyle(element).visibility !== 'hidden';
 };
 
-// Diálogo o panel emergente abierto encima de la página (en el teléfono, también el panel de detalles)
-const findOverlay = () => Array.from(document.querySelectorAll('.MuiDialog-root, .MuiDrawer-modal'))
+// Diálogo o panel emergente abierto encima de la página (en el teléfono, también la barra lateral y el panel de detalles)
+const findOverlay = () => Array.from(document.querySelectorAll('.MuiDialog-root, .MuiDrawer-modal, .swipe-sidebar'))
   .filter((element) => window.getComputedStyle(element).visibility !== 'hidden')
   .pop() || null;
 

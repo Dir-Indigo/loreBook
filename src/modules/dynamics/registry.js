@@ -17,27 +17,26 @@ import CastRadar from './games/CastRadar';
  *    `preset` (datos que le pasa otra dinámica, p. ej. { ids }) y `onOpen(id, datos)`.
  * 2. Añadir aquí una entrada. La portada, la dirección y los requisitos salen de ella.
  *    `tone` elige el color de acento entre los del tema y `scene` la figura (ver common/Illustration).
+ * Sus textos (título, descripción y detalle) van en `dynamics.list.<id>` de los mensajes.
  */
 export const DYNAMIC_GROUPS = [
-  { id: 'inspire', title: 'Para inspirarte' },
-  { id: 'know', title: 'Para conocer a tu elenco' },
-  { id: 'discover', title: 'Para descubrir' },
+  { id: 'inspire' },
+  { id: 'know' },
+  { id: 'discover' },
 ];
 
+// Devuelven null si se puede jugar o, si no, la clave del aviso que lo impide
 const needsCharacters = (count) => (cast) => (
-  cast.characters.length >= count ? null : `Necesita al menos ${count} ${count === 1 ? 'personaje' : 'personajes'}.`
+  cast.characters.length >= count ? null : { key: 'needsCharacters', count }
 );
 const needsEvents = (count) => (cast) => (
-  cast.events.length >= count ? null : `Necesita al menos ${count} ${count === 1 ? 'evento' : 'eventos'} en Tramas.`
+  cast.events.length >= count ? null : { key: 'needsEvents', count }
 );
 
 export const DYNAMICS = [
   {
     id: 'encuentro',
     group: 'inspire',
-    title: 'Encuentro inesperado',
-    description: 'Junta personajes en un lugar, añade un giro y mira qué salta.',
-    meta: '2 o 3 personajes',
     Icon: CasinoOutlinedIcon,
     tone: 2,
     scene: 'characters',
@@ -47,9 +46,6 @@ export const DYNAMICS = [
   {
     id: 'y-si',
     group: 'inspire',
-    title: '¿Y si…?',
-    description: 'Tuerce un evento de tu trama: quita, cambia o traiciona.',
-    meta: 'Con tus eventos',
     Icon: AltRouteOutlinedIcon,
     tone: 3,
     scene: 'timeline',
@@ -59,9 +55,6 @@ export const DYNAMICS = [
   {
     id: 'entrevista',
     group: 'know',
-    title: 'Entrevista',
-    description: 'Preguntas incómodas hechas a medida de cada ficha.',
-    meta: 'Un personaje a la vez',
     Icon: MicNoneOutlinedIcon,
     tone: 1,
     scene: 'manuscript',
@@ -71,9 +64,6 @@ export const DYNAMICS = [
   {
     id: 'quien-es',
     group: 'know',
-    title: '¿Quién es?',
-    description: 'Adivina el personaje con las menos pistas posibles.',
-    meta: 'Puntos y rachas',
     Icon: QuizOutlinedIcon,
     tone: 5,
     scene: 'search',
@@ -83,9 +73,6 @@ export const DYNAMICS = [
   {
     id: 'hilos',
     group: 'discover',
-    title: 'Hilos que unen',
-    description: '¿A cuántos pasos están dos personajes? Sigue la cadena.',
-    meta: 'Vínculos y eventos',
     Icon: HubOutlinedIcon,
     tone: 0,
     scene: 'links',
@@ -95,9 +82,6 @@ export const DYNAMICS = [
   {
     id: 'radar',
     group: 'discover',
-    title: 'Radar del elenco',
-    description: 'Olvidos, inseparables y huecos que no habías visto.',
-    meta: 'Tu reparto de un vistazo',
     Icon: RadarOutlinedIcon,
     tone: 4,
     scene: 'globe',

@@ -6,6 +6,7 @@ import TouchAppOutlinedIcon from '@mui/icons-material/TouchAppOutlined';
 import CustomButton from '../common/CustomButton';
 import IconAction from '../common/IconAction';
 import Illustration from '../common/Illustration';
+import { useTranslations } from 'next-intl';
 
 const CARD_WIDTH = 348;
 const GAP = 16;
@@ -62,6 +63,7 @@ export default function TourCard({
   onSkipStep,
   onExit,
 }) {
+  const t = useTranslations('tour');
   const cardRef = useRef(null);
   const [size, setSize] = useState({ width: CARD_WIDTH, height: 220 });
   const centered = step.kind === 'welcome';
@@ -112,7 +114,7 @@ export default function TourCard({
           <Box sx={{ flex: 1, minWidth: 0 }}>
             {!centered && !compact && (
               <Typography variant="caption" sx={{ fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'primary.main' }}>
-                Paso {position} de {total}
+                {t('stepOf', { position, total })}
               </Typography>
             )}
             {centered && <Illustration name="library" width={200} sx={{ mb: 1 }} />}
@@ -120,7 +122,7 @@ export default function TourCard({
               {step.title}
             </Typography>
           </Box>
-          <IconAction label="Salir del recorrido" size="small" onClick={onExit} sx={{ mt: -0.4, mr: -0.6 }}>
+          <IconAction label={t('exitLabel')} size="small" onClick={onExit} sx={{ mt: -0.4, mr: -0.6 }}>
             <CloseIcon fontSize="small" />
           </IconAction>
         </Box>
@@ -140,7 +142,7 @@ export default function TourCard({
               ? <CheckCircleOutlineIcon sx={{ fontSize: 20 }} />
               : <TouchAppOutlinedIcon sx={{ fontSize: 20, animation: 'illo-pulse 1.8s ease-in-out infinite' }} />}
             <Typography variant="caption" sx={{ fontWeight: 800 }}>
-              {status === 'done' ? step.doneText : status === 'already' ? step.alreadyText || 'Listo.' : 'Es tu turno…'}
+              {status === 'done' ? step.doneText : status === 'already' ? step.alreadyText || t('ready') : t('yourTurn')}
             </Typography>
           </Box>
         )}
@@ -154,19 +156,19 @@ export default function TourCard({
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: centered ? 'center' : 'flex-end', flexWrap: 'wrap', gap: 1, mt: compact ? 1 : 2 }}>
           {step.kind === 'welcome' && (
             <>
-              <Button color="inherit" onClick={onExit}>Ahora no</Button>
-              <CustomButton onClick={onNext}>Empezar el recorrido</CustomButton>
+              <Button color="inherit" onClick={onExit}>{t('notNow')}</Button>
+              <CustomButton onClick={onNext}>{t('start')}</CustomButton>
             </>
           )}
-          {step.kind === 'info' && <CustomButton size="small" onClick={onNext}>Siguiente</CustomButton>}
-          {step.kind === 'end' && <CustomButton size="small" onClick={onNext}>Empezar a crear</CustomButton>}
+          {step.kind === 'info' && <CustomButton size="small" onClick={onNext}>{t('next')}</CustomButton>}
+          {step.kind === 'end' && <CustomButton size="small" onClick={onNext}>{t('startCreating')}</CustomButton>}
           {step.kind === 'action' && !finished && (
             <>
-              <Button size="small" color="inherit" onClick={onSkipStep} sx={{ color: 'text.secondary' }}>Saltar paso</Button>
+              <Button size="small" color="inherit" onClick={onSkipStep} sx={{ color: 'text.secondary' }}>{t('skipStep')}</Button>
               {assist && <CustomButton size="small" variant="outlined" onClick={assist.run}>{assist.label}</CustomButton>}
             </>
           )}
-          {step.kind === 'action' && finished && <CustomButton size="small" onClick={onNext}>Continuar</CustomButton>}
+          {step.kind === 'action' && finished && <CustomButton size="small" onClick={onNext}>{t('continue')}</CustomButton>}
         </Box>
       </Box>
     </Box>

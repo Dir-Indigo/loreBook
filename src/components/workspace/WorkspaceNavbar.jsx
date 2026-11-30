@@ -34,6 +34,7 @@ import RateReviewOutlinedIcon from '@mui/icons-material/RateReviewOutlined';
 import HistoryIcon from '@mui/icons-material/History';
 import DifferenceIcon from '@mui/icons-material/Difference';
 import PersonAddIcon from '@mui/icons-material/PersonAdd';
+import { useTranslations } from 'next-intl';
 
 import { useStory } from '../../context/StoryContext';
 import { useSidebarDetail, DETAIL_VIEWS } from '../../context/SidebarDetailContext';
@@ -49,12 +50,13 @@ import IdeasToolbar from './toolbars/IdeasToolbar';
 import { focusWhenReady, IDEA_CAPTURE_ID } from '../../utils/focusWhenReady';
 import { SUB_ROW_HEIGHT, subRowCompactSx, subRowWrapWhenNarrowSx } from '../../constants/barLayout';
 import ManuscriptMobileToolbar from './toolbars/ManuscriptMobileToolbar';
+import { useListLabel } from '../../i18n/lists';
 
 // Estados narrativos del capítulo, con su punto de color para el selector
 const CHAPTER_STATUSES = [
-  { value: 'draft', label: 'Borrador', color: 'text.disabled' },
-  { value: 'review', label: 'En Revisión', color: 'custom.status.warning' },
-  { value: 'done', label: 'Finalizado', color: 'custom.status.success' },
+  { value: 'draft', color: 'text.disabled' },
+  { value: 'review', color: 'custom.status.warning' },
+  { value: 'done', color: 'custom.status.success' },
 ];
 
 /**
@@ -66,6 +68,11 @@ export default function WorkspaceNavbar() {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const isTablet = useMediaQuery(theme.breakpoints.down('md'));
+  const tBar = useTranslations('workspaceBar');
+  const tCommon = useTranslations('common');
+  const tStatus = useTranslations('chapterStatus');
+  const listText = useListLabel();
+  const chapterStatuses = CHAPTER_STATUSES.map((status) => ({ ...status, label: tStatus(status.value) }));
 
   const {
     activeView,
@@ -174,15 +181,15 @@ export default function WorkspaceNavbar() {
   };
 
   const primaryActionLabel = {
-    [WORKSPACE_VIEW_KEYS.EVENTS]: 'Nueva Escena',
-    [WORKSPACE_VIEW_KEYS.CHARACTERS]: 'Nuevo Personaje',
-    [WORKSPACE_VIEW_KEYS.IDEAS]: 'Nueva Nota',
-    [WORKSPACE_VIEW_KEYS.MANUSCRIPT]: 'Nuevo Capítulo',
-  }[activeView] || 'Crear';
+    [WORKSPACE_VIEW_KEYS.EVENTS]: tBar('newScene'),
+    [WORKSPACE_VIEW_KEYS.CHARACTERS]: tBar('newCharacter'),
+    [WORKSPACE_VIEW_KEYS.IDEAS]: tBar('newNote'),
+    [WORKSPACE_VIEW_KEYS.MANUSCRIPT]: tBar('newChapter'),
+  }[activeView] || tCommon('create');
 
   // Acceso a las ideas desde Tramas; con la barra oculta sube al piso 1 para no perderse
   const ideasButton = showEventsActions ? (
-    <Tooltip title="Capturar Idea Rápida">
+    <Tooltip title={tBar('captureIdea')}>
       <Button
         size="small"
         variant="outlined"
@@ -191,7 +198,7 @@ export default function WorkspaceNavbar() {
         onClick={() => openDetail(DETAIL_VIEWS.NOTES)}
         sx={{ height: 34, px: 1.5, py: 0, fontWeight: 700, borderRadius: 1.8, bgcolor: 'background.paper', whiteSpace: 'nowrap' }}
       >
-        Ideas · {loadedNotes.length > 99 ? '99+' : loadedNotes.length}
+        {tBar('ideasCount', { count: loadedNotes.length > 99 ? '99+' : loadedNotes.length })}
       </Button>
     </Tooltip>
   ) : null;
@@ -289,7 +296,7 @@ export default function WorkspaceNavbar() {
                       )}
                       {v.isUpcoming && (
                         <Chip
-                          label="Pronto"
+                          label={tBar('soon')}
                           size="small"
                           sx={{
                             height: 16,
@@ -332,7 +339,8 @@ export default function WorkspaceNavbar() {
               variant="contained"
               color="primary"
               size="small"
-              startIcon={<AddIcon fontSize="small" />}
+              aria-label={isMobile ? primaryActionLabel : undefined}
+              startIcon={isMobile ? undefined : <AddIcon fontSize="small" />}
               onClick={handlePrimaryAction}
               sx={{
                 fontWeight: 700,
@@ -342,17 +350,19 @@ export default function WorkspaceNavbar() {
                 height: 36,
                 px: { xs: 1.2, sm: 2 },
                 py: 0,
+                // En el teléfono queda solo la cruz, para dejar sitio a las pestañas
+                ...(isMobile && { minWidth: 0, width: 36, px: 0 }),
               }}
             >
-              {isMobile ? 'Nuevo' : primaryActionLabel}
+              {isMobile ? <AddIcon fontSize="small" /> : primaryActionLabel}
             </Button>
             {showEventsActions && (
-              <Tooltip title="Más opciones para crear">
+              <Tooltip title={tBar('moreCreate')}>
                 <Button
                   variant="contained"
                   color="primary"
                   size="small"
-                  aria-label="Más opciones para crear"
+                  aria-label={tBar('moreCreate')}
                   aria-haspopup="menu"
                   aria-expanded={Boolean(createMenuAnchor)}
                   onClick={(e) => setCreateMenuAnchor(e.currentTarget)}
@@ -381,12 +391,12 @@ export default function WorkspaceNavbar() {
               sx={{ gap: 1.2, fontSize: '0.85rem' }}
             >
               <PersonAddIcon fontSize="small" />
-              Crear personaje
+              {tBar('createCharacter')}
             </MenuItem>
           </Menu>
 
           {/* Toggle para mostrar/ocultar el Piso 2 */}
-          <Tooltip title={isSubbarOpen ? 'Ocultar barra de herramientas' : 'Mostrar barra de herramientas'}>
+          <Tooltip title={isSubbarOpen ? tBar('hideToolbar') : tBar('showToolbar')}>
             <IconButton
               size="small"
               onClick={toggleSubbar}
@@ -477,7 +487,7 @@ export default function WorkspaceNavbar() {
                         }}
                       />
                       <Typography variant="caption" sx={{ fontWeight: 700 }}>
-                        {activeBoard ? activeBoard.name : 'Tablero'}
+                        {activeBoard ? listText('board', activeBoard.name) : tBar('board')}
                       </Typography>
                     </Button>
 
@@ -489,7 +499,7 @@ export default function WorkspaceNavbar() {
                     >
                       <Box sx={{ px: 2, py: 0.5, borderBottom: 1, borderColor: 'divider' }}>
                         <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary' }}>
-                          TABLEROS DE TRAMA ({boards.length})
+                          {tBar('boardsHeading', { count: boards.length })}
                         </Typography>
                       </Box>
                       {boards.map((b) => (
@@ -505,7 +515,7 @@ export default function WorkspaceNavbar() {
                         >
                           <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: b.color || 'primary.main' }} />
                           <Typography variant="body2" sx={{ fontWeight: b.id === activeBoardId ? 800 : 500, flexGrow: 1 }}>
-                            {b.name}
+                            {listText('board', b.name)}
                           </Typography>
                           {b.id === activeBoardId && <CheckIcon fontSize="small" color="primary" />}
                         </MenuItem>
@@ -516,30 +526,33 @@ export default function WorkspaceNavbar() {
 
                 {/* Métricas rápidas */}
                 <Typography className="wb-l3-hide" variant="caption" sx={{ fontSize: '0.8rem', color: 'text.secondary', whiteSpace: 'nowrap' }}>
-                  <Box component="strong" sx={{ color: 'text.primary' }}>{events.length}</Box> escenas ·{' '}
-                  <Box component="strong" sx={{ color: 'text.primary' }}>{eventConnections.length}</Box> conexiones
+                  {tBar.rich('sceneStats', {
+                    scenes: events.length,
+                    connections: eventConnections.length,
+                    strong: (chunks) => <Box component="strong" sx={{ color: 'text.primary' }}>{chunks}</Box>,
+                  })}
                 </Typography>
               </Box>
 
               {/* Lado derecho de Tramas: ayuda, selector Detallada / Resumen y acceso a ideas */}
               <Box className="wb-group" sx={{ display: 'flex', alignItems: 'center', gap: 1.5, ml: 'auto', flexWrap: 'wrap' }}>
                 {activeStory && (
-                  <Tooltip title="Haz doble click en cualquier lugar vacío del canvas para crear un evento nuevo al instante">
+                  <Tooltip title={tBar('doubleClickTooltip')}>
                     <Typography className="wb-l2-hide" variant="caption" sx={{ display: { xs: 'none', lg: 'block' }, fontSize: '0.8rem', color: 'text.secondary' }}>
-                      Doble clic en el lienzo para crear una escena
+                      {tBar('doubleClickHint')}
                     </Typography>
                   </Tooltip>
                 )}
 
-                <Tooltip title={eventsAutoCompact ? 'El zoom está muy alejado: el resumen se activa solo. Acércalo para ver el detalle.' : ''}>
+                <Tooltip title={eventsAutoCompact ? tBar('zoomSummary') : ''}>
                   <Box
                     role="group"
-                    aria-label="Vista de los eventos"
+                    aria-label={tBar('eventsView')}
                     sx={{ display: 'flex', gap: 0.25, p: '3px', height: 34, borderRadius: 1.8, border: 1, borderColor: 'divider', bgcolor: 'background.paper' }}
                   >
                     {[
-                      { summary: false, label: 'Detallada' },
-                      { summary: true, label: eventsAutoCompact ? 'Resumen (Auto)' : 'Resumen' },
+                      { summary: false, label: tBar('detailed') },
+                      { summary: true, label: eventsAutoCompact ? tBar('summaryAuto') : tBar('summary') },
                     ].map((option) => {
                       const active = eventsSummaryActive === option.summary;
                       const activeColor = eventsAutoCompact ? 'warning' : 'primary';
@@ -592,7 +605,7 @@ export default function WorkspaceNavbar() {
 
           {/* ── SUBBAR: MANUSCRITO ───────────────────────────────────────── */}
           {activeView === WORKSPACE_VIEW_KEYS.MANUSCRIPT && isMobile && (
-            <ManuscriptMobileToolbar statuses={CHAPTER_STATUSES} />
+            <ManuscriptMobileToolbar statuses={chapterStatuses} />
           )}
           {activeView === WORKSPACE_VIEW_KEYS.MANUSCRIPT && !isMobile && (
             <>
@@ -623,7 +636,7 @@ export default function WorkspaceNavbar() {
                     >
                       <AutoStoriesIcon sx={{ fontSize: 16, color: 'primary.main' }} />
                       <Typography className="wb-truncate" variant="caption" sx={{ fontWeight: 700, fontSize: '0.8rem', maxWidth: 180 }} noWrap>
-                        {activeChapter ? activeChapter.title : 'Seleccionar Capítulo'}
+                        {activeChapter ? activeChapter.title : tBar('selectChapter')}
                       </Typography>
                     </Button>
 
@@ -635,7 +648,7 @@ export default function WorkspaceNavbar() {
                     >
                       <Box sx={{ px: 2, py: 0.5, borderBottom: 1, borderColor: 'divider' }}>
                         <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary' }}>
-                          CAPÍTULOS ({chapters.length})
+                          {tBar('chaptersHeading', { count: chapters.length })}
                         </Typography>
                       </Box>
                       {chapters.map((ch, idx) => (
@@ -675,7 +688,7 @@ export default function WorkspaceNavbar() {
                       '& .MuiSelect-select': { py: 0, pl: 1.5, display: 'flex', alignItems: 'center' },
                     }}
                   >
-                    {CHAPTER_STATUSES.map((status) => (
+                    {chapterStatuses.map((status) => (
                       <MenuItem key={status.value} value={status.value} sx={{ fontSize: '0.8rem' }}>
                         <Box component="span" sx={{ width: 8, height: 8, mr: 1, borderRadius: '50%', flexShrink: 0, bgcolor: status.color }} />
                         {/* En una barra muy angosta el selector muestra solo el punto de color */}
@@ -689,8 +702,8 @@ export default function WorkspaceNavbar() {
                 <Tooltip
                   title={
                     isChapterDirty
-                      ? 'Ver los cambios hechos desde la última copia de seguridad'
-                      : 'No hay cambios nuevos desde la última copia de seguridad.'
+                      ? tBar('seeChangesTooltip')
+                      : tBar('noChanges')
                   }
                 >
                   <Button
@@ -699,7 +712,7 @@ export default function WorkspaceNavbar() {
                     startIcon={<DifferenceIcon sx={{ fontSize: 15 }} />}
                     onClick={() => setIsDiffModalOpen(true)}
                     className="wb-l3-icon"
-                    aria-label={isChapterDirty ? 'Ver cambios' : 'Copia al día. Ver cambios'}
+                    aria-label={isChapterDirty ? tBar('seeChanges') : tBar('upToDateSeeChanges')}
                     sx={{
                       whiteSpace: 'nowrap',
                       height: 34,
@@ -720,12 +733,12 @@ export default function WorkspaceNavbar() {
                   >
                     {isChapterDirty ? (
                       <span className="wb-label">
-                        <span className="wb-l1-hide">Ver cambios </span>
+                        <span className="wb-l1-hide">{tBar('seeChanges')} </span>
                         {`+${chapterDiffSummary?.addedLines || 0} −${chapterDiffSummary?.removedLines || 0}`}
                       </span>
                     ) : (
                       <span className="wb-label">
-                        <span className="wb-l1-hide">Copia al día · </span>Ver cambios
+                        <span className="wb-l1-hide">{tBar('upToDate')} · </span>{tBar('seeChanges')}
                       </span>
                     )}
                   </Button>
@@ -733,7 +746,7 @@ export default function WorkspaceNavbar() {
 
                 {/* Conteo de palabras */}
                 <Typography className="wb-l2-hide" variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: '0.8rem', whiteSpace: 'nowrap' }}>
-                  {chapterWordCount} palabras
+                  {tBar('words', { count: chapterWordCount })}
                 </Typography>
               </Box>
 
@@ -748,7 +761,7 @@ export default function WorkspaceNavbar() {
                 />
 
                 {/* Toggle Modo Revisión en Vivo */}
-                <Tooltip title={reviewMode ? 'Cerrar vista de revisión comparativa' : 'Activar Modo Revisión comparativa en vivo'}>
+                <Tooltip title={reviewMode ? tBar('closeReview') : tBar('openReview')}>
                   <Button
                     size="small"
                     variant={reviewMode ? 'contained' : 'outlined'}
@@ -756,7 +769,7 @@ export default function WorkspaceNavbar() {
                     startIcon={<RateReviewOutlinedIcon sx={{ fontSize: 15 }} />}
                     onClick={() => setReviewMode((prev) => !prev)}
                     className="wb-l2-icon"
-                    aria-label={reviewMode ? 'Revisión Activa' : 'Modo Revisión'}
+                    aria-label={reviewMode ? tBar('reviewOn') : tBar('reviewMode')}
                     sx={{
                       whiteSpace: 'nowrap',
                       height: 34,
@@ -769,7 +782,7 @@ export default function WorkspaceNavbar() {
                       ...(!reviewMode && { borderColor: 'divider', bgcolor: 'background.paper' }),
                     }}
                   >
-                    <span className="wb-label">{reviewMode ? 'Revisión Activa' : 'Modo Revisión'}</span>
+                    <span className="wb-label">{reviewMode ? tBar('reviewOn') : tBar('reviewMode')}</span>
                   </Button>
                 </Tooltip>
 
@@ -777,8 +790,8 @@ export default function WorkspaceNavbar() {
                 <Tooltip
                   title={
                     isChapterDirty
-                      ? `Tu texto ya se guarda solo. Esto crea una copia de seguridad a la que podrás volver (se conservan ${maxVersions}${copiesToReplace > 0 ? '; reemplaza la más antigua' : ''}).`
-                      : 'No hay cambios nuevos desde la última copia de seguridad.'
+                      ? tBar(copiesToReplace > 0 ? 'backupTooltipReplace' : 'backupTooltip', { max: maxVersions })
+                      : tBar('noChanges')
                   }
                 >
                   <span>
@@ -790,7 +803,7 @@ export default function WorkspaceNavbar() {
                       onClick={requestSaveCopy}
                       disabled={!isChapterDirty}
                       className="wb-l2-icon"
-                      aria-label="Crear copia de seguridad"
+                      aria-label={tBar('createBackup')}
                       sx={{
                         whiteSpace: 'nowrap',
                         height: 34,
@@ -804,15 +817,15 @@ export default function WorkspaceNavbar() {
                       }}
                     >
                       <span className="wb-label">
-                        <span className="wb-l1-hide">Crear copia de seguridad</span>
-                        <span className="wb-short">Crear copia</span>
+                        <span className="wb-l1-hide">{tBar('createBackup')}</span>
+                        <span className="wb-short">{tBar('createBackupShort')}</span>
                       </span>
                     </Button>
                   </span>
                 </Tooltip>
 
                 {/* Historial de Versiones */}
-                <Tooltip title={`Copias de seguridad guardadas (máx. ${maxVersions})`}>
+                <Tooltip title={tBar('history', { max: maxVersions })}>
                   <IconButton
                     size="small"
                     onClick={() => setIsHistoryDrawerOpen(true)}

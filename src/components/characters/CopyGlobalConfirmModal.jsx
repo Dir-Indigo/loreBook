@@ -20,6 +20,8 @@ import WarningAmberOutlinedIcon from '@mui/icons-material/WarningAmberOutlined';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import PersonIcon from '@mui/icons-material/Person';
 import { characterAvatarSx } from '../../constants/characterAvatarStyles';
+import { useTranslations } from 'next-intl';
+import { useListLabel } from '../../i18n/lists';
 
 export default function CopyGlobalConfirmModal({
   open,
@@ -27,8 +29,11 @@ export default function CopyGlobalConfirmModal({
   onConfirm,
   charactersToCopy = [],
   currentStoryId,
-  currentStoryTitle = 'esta historia',
+  currentStoryTitle,
 }) {
+  const t = useTranslations('copyGlobal');
+  const tCommon = useTranslations('common');
+  const listText = useListLabel();
   if (!open || !charactersToCopy.length) return null;
 
   // Detect which characters were originally created in this same story
@@ -61,10 +66,10 @@ export default function CopyGlobalConfirmModal({
         <BookmarkAddOutlinedIcon color="primary" sx={{ fontSize: 28 }} />
         <Box>
           <Typography variant="h6" sx={{ fontWeight: 800, fontSize: '1.05rem', lineHeight: 1.2 }}>
-            {isMultiple ? 'Copiar Personajes a Historia' : 'Crear Copia Local'}
+            {isMultiple ? t('titleMany') : t('titleOne')}
           </Typography>
           <Typography variant="caption" color="text.secondary">
-            Historia destino: <strong>{currentStoryTitle}</strong>
+            {t('target')} <strong>{currentStoryTitle ?? t('thisStory')}</strong>
           </Typography>
         </Box>
       </DialogTitle>
@@ -116,7 +121,7 @@ export default function CopyGlobalConfirmModal({
                         </Typography>
                         {charIsRedundant && (
                           <Chip
-                            label="Creado en esta historia"
+                            label={t('bornHere')}
                             size="small"
                             color="warning"
                             variant="outlined"
@@ -125,7 +130,7 @@ export default function CopyGlobalConfirmModal({
                         )}
                       </Box>
                     }
-                    secondary={char.role_archetype || 'Sin rol'}
+                    secondary={listText('role', char.role_archetype) || t('noRole')}
                   />
                 </ListItem>
               );
@@ -142,11 +147,11 @@ export default function CopyGlobalConfirmModal({
           >
             {isMultiple ? (
               <>
-                <strong>Aviso de redundancia:</strong> {sameStoryCharacters.length} de los personajes seleccionados ya nacieron y pertenecen a esta historia. Crear una copia local generará duplicados en la misma historia, pero puedes continuar si así lo deseas.
+                <strong>{t('warning')}</strong> {t('redundantMany', { count: sameStoryCharacters.length })}
               </>
             ) : (
               <>
-                <strong>Aviso de redundancia:</strong> Este personaje global ya nació y pertenece originalmente a esta historia.
+                <strong>{t('warning')}</strong> {t('redundantOne')}
               </>
             )}
           </Alert>
@@ -156,7 +161,7 @@ export default function CopyGlobalConfirmModal({
             icon={<InfoOutlinedIcon fontSize="small" />}
             sx={{ borderRadius: 2.5, fontSize: '0.82rem', '& .MuiAlert-message': { py: 0.2 } }}
           >
-            Se creará una ficha local independiente exclusiva para esta historia. El personaje global original seguirá existiendo intacto en el workspace.
+            {t('info')}
           </Alert>
         )}
       </DialogContent>
@@ -168,7 +173,7 @@ export default function CopyGlobalConfirmModal({
           onClick={onClose}
           sx={{ borderRadius: 2, textTransform: 'none', fontWeight: 600 }}
         >
-          Cancelar
+          {tCommon('cancel')}
         </Button>
         <Button
           variant="contained"
@@ -177,7 +182,7 @@ export default function CopyGlobalConfirmModal({
           startIcon={<BookmarkAddOutlinedIcon />}
           sx={{ borderRadius: 2, textTransform: 'none', fontWeight: 700, px: 2 }}
         >
-          {isRedundant ? 'Crear Copia de Todas Formas' : isMultiple ? 'Confirmar Copias' : 'Crear Copia Local'}
+          {isRedundant ? t('anyway') : isMultiple ? t('confirmMany') : t('titleOne')}
         </Button>
       </DialogActions>
     </Dialog>

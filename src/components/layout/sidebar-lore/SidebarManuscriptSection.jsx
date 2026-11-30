@@ -23,9 +23,15 @@ import { useConfirm } from '../../../context/FeedbackContext';
 import IconAction from '../../common/IconAction';
 import CustomButton from '../../common/CustomButton';
 import { SidebarHeader, TOOL_BUTTON_SX } from './SidebarParts';
+import { useLocale, useTranslations } from 'next-intl';
+import { DEFAULT_LOCALE } from '../../../i18n/config';
 
 export default function SidebarManuscriptSection({ story }) {
   const confirm = useConfirm();
+  const t = useTranslations('sidebarChapters');
+  const tCommon = useTranslations('common');
+  const tStatus = useTranslations('chapterStatus');
+  const locale = useLocale();
   const {
     chapters,
     activeChapterId,
@@ -57,9 +63,9 @@ export default function SidebarManuscriptSection({ story }) {
     const chapter = selectedMenuChapter;
     handleCloseMenu();
     const accepted = await confirm({
-      title: 'Eliminar capítulo',
-      description: `Se eliminará "${chapter.title}" junto con su historial de versiones. Esta acción no se puede deshacer.`,
-      confirmText: 'Eliminar',
+      title: t('deleteTitle'),
+      description: t('deleteDescription', { title: chapter.title }),
+      confirmText: tCommon('delete'),
       tone: 'danger',
     });
     if (accepted) {
@@ -68,17 +74,18 @@ export default function SidebarManuscriptSection({ story }) {
   };
 
   const statusColors = {
-    draft: { label: 'Borrador', color: 'text.disabled' },
-    review: { label: 'Revisión', color: 'warning.main' },
-    done: { label: 'Finalizado', color: 'success.main' },
+    draft: { label: tStatus('draft'), color: 'text.disabled' },
+    review: { label: tStatus('reviewShort'), color: 'warning.main' },
+    done: { label: tStatus('done'), color: 'success.main' },
   };
 
-  const chapterCount = `${chapters.length} ${chapters.length === 1 ? 'capítulo' : 'capítulos'}`;
+  // En español los números siguen el formato del navegador, como hasta ahora
+  const totalWords = totalManuscriptWords.toLocaleString(locale === DEFAULT_LOCALE ? undefined : locale);
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', flexGrow: 1, overflow: 'hidden' }}>
       {/* ── Header, con la extensión acumulada de la obra ───────────────── */}
-      <SidebarHeader title="Capítulos" caption={`${chapterCount} · ${totalManuscriptWords.toLocaleString()} palabras`}>
+      <SidebarHeader title={t('title')} caption={t('caption', { chapters: chapters.length, words: totalWords })}>
         <CustomButton
           variant="outlined"
           size="small"
@@ -86,13 +93,13 @@ export default function SidebarManuscriptSection({ story }) {
           onClick={() => createChapter()}
           sx={{ height: 34, fontSize: '0.76rem', fontWeight: 700, bgcolor: 'background.paper' }}
         >
-          Nuevo
+          {tCommon('new')}
         </CustomButton>
 
-        <Tooltip title="Abrir editor en la pizarra">
+        <Tooltip title={t('openEditor')}>
           <IconButton
             size="small"
-            aria-label="Abrir editor en la pizarra"
+            aria-label={t('openEditor')}
             onClick={() => setActiveView(WORKSPACE_VIEW_KEYS.MANUSCRIPT)}
             sx={TOOL_BUTTON_SX}
           >
@@ -107,16 +114,16 @@ export default function SidebarManuscriptSection({ story }) {
           <Box sx={{ textAlign: 'center', py: 4, px: 2 }}>
             <AutoStoriesIcon sx={{ fontSize: 36, opacity: 0.3, mb: 1 }} />
             <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.8rem', mb: 1.5 }}>
-              Aún no has creado capítulos para esta historia.
+              {t('empty')}
             </Typography>
             <Button
               size="small"
               variant="outlined"
               startIcon={<AddIcon />}
-              onClick={() => createChapter('Capítulo 1')}
+              onClick={() => createChapter(t('firstChapterName'))}
               sx={{ fontSize: '0.75rem', fontWeight: 700, borderRadius: 2 }}
             >
-              Crear Capítulo 1
+              {t('createFirst')}
             </Button>
           </Box>
         ) : (
@@ -159,7 +166,7 @@ export default function SidebarManuscriptSection({ story }) {
                         {ch.title}
                       </Typography>
                       {hasUnsaved && (
-                        <Tooltip title="Cambios sin guardar versión">
+                        <Tooltip title={t('unsaved')}>
                           <Box sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: 'warning.main', flexShrink: 0 }} />
                         </Tooltip>
                       )}
@@ -167,7 +174,7 @@ export default function SidebarManuscriptSection({ story }) {
 
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.6, mt: 0.5 }}>
                       <Typography variant="caption" noWrap sx={{ color: 'text.secondary', fontSize: '0.68rem' }}>
-                        {ch.word_count || 0} palabras
+                        {t('words', { count: ch.word_count || 0 })}
                       </Typography>
                       <Box sx={{ width: 7, height: 7, ml: 0.6, flexShrink: 0, borderRadius: '50%', bgcolor: st.color }} />
                       <Typography variant="caption" noWrap sx={{ color: 'text.secondary', fontSize: '0.68rem' }}>
@@ -176,7 +183,7 @@ export default function SidebarManuscriptSection({ story }) {
                     </Box>
                   </Box>
 
-                  <IconAction label="Opciones del capítulo"
+                  <IconAction label={t('options')}
                     size="small"
                     onClick={(e) => handleOpenMenu(e, ch)}
                     sx={{ p: 0.4, color: 'text.secondary' }}
@@ -208,7 +215,7 @@ export default function SidebarManuscriptSection({ story }) {
           <ListItemIcon>
             <EditNoteIcon fontSize="small" color="primary" />
           </ListItemIcon>
-          Editar en Lienzo
+          {t('editOnCanvas')}
         </MenuItem>
 
         <Divider sx={{ my: 0.5 }} />
@@ -217,7 +224,7 @@ export default function SidebarManuscriptSection({ story }) {
           <ListItemIcon>
             <DeleteOutlineIcon fontSize="small" color="error" />
           </ListItemIcon>
-          Eliminar
+          {tCommon('delete')}
         </MenuItem>
       </Menu>
     </Box>

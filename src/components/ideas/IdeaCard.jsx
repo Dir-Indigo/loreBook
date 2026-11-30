@@ -30,6 +30,7 @@ import BookmarkBorderIcon from '@mui/icons-material/BookmarkBorder';
 import { NOTE_COLORS, NOTE_STATUSES, isDarkNoteColor } from '../../context/QuickNotesContext';
 import IconAction from '../common/IconAction';
 import { grain, corkColor } from '../../constants/corkStyles';
+import { useLocale, useTranslations } from 'next-intl';
 
 // Hoja de idea sobre corcho: la comparten la pizarra central y el panel de detalles
 // Las notas usan la fuente de la aplicación; con la manuscrita se agrandan un poco (--app-font-scale)
@@ -44,9 +45,9 @@ const tiltFor = (id) =>
 
 // ─── Idea Management Card with Story Tagging ──────────────────────────────────
 // Fecha corta; el año solo aparece cuando no es el actual
-const formatNoteDate = (value) => {
+const formatNoteDate = (value, locale) => {
   const date = new Date(value);
-  return date.toLocaleDateString('es', {
+  return date.toLocaleDateString(locale, {
     day: 'numeric',
     month: 'short',
     ...(date.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}),
@@ -56,6 +57,9 @@ const formatNoteDate = (value) => {
 };
 
 function CentralizedIdeaCard({ note, stories = [], onUpdate, onDelete, onTogglePin }) {
+  const t = useTranslations('ideaCard');
+  const tStatus = useTranslations('noteStatus');
+  const locale = useLocale();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(note.content || '');
   const [isExpanded, setIsExpanded] = useState(false);
@@ -174,10 +178,10 @@ function CentralizedIdeaCard({ note, stories = [], onUpdate, onDelete, onToggleP
     >
       {/* Sujeción de la hoja: chincheta si está anclada, cinta adhesiva si no */}
       {note.is_pinned ? (
-        <Tooltip title="Idea anclada">
+        <Tooltip title={t('pinned')}>
           <Box
             role="img"
-            aria-label="Idea anclada"
+            aria-label={t('pinned')}
             sx={{
               position: 'absolute',
               top: -10,
@@ -216,7 +220,7 @@ function CentralizedIdeaCard({ note, stories = [], onUpdate, onDelete, onToggleP
       <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 0.6, pl: 1.6, pr: 0.8, pt: 1.7 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 0.6, minWidth: 0, flex: 1, pt: 0.4 }}>
           {/* Status Pill */}
-          <Tooltip title="Cambiar estado">
+          <Tooltip title={t('changeStatus')}>
             <Chip
               size="small"
               onClick={(e) => setStatusAnchor(e.currentTarget)}
@@ -232,7 +236,7 @@ function CentralizedIdeaCard({ note, stories = [], onUpdate, onDelete, onToggleP
                   }}
                 />
               }
-              label={statusInfo.label}
+              label={tStatus(statusInfo.value)}
               sx={{
                 height: 22,
                 fontSize: '0.68rem',
@@ -252,7 +256,7 @@ function CentralizedIdeaCard({ note, stories = [], onUpdate, onDelete, onToggleP
           </Tooltip>
 
           {/* Story Tag */}
-          <Tooltip title={assignedStory ? `Historia vinculada: ${assignedStory.title}` : 'Idea global (sin historia vinculada)'}>
+          <Tooltip title={assignedStory ? t('linkedStory', { title: assignedStory.title }) : t('globalIdea')}>
             <Chip
               icon={
                 assignedStory ? (
@@ -261,7 +265,7 @@ function CentralizedIdeaCard({ note, stories = [], onUpdate, onDelete, onToggleP
                   <PublicIcon sx={{ fontSize: '13px !important', opacity: 0.65 }} />
                 )
               }
-              label={assignedStory ? assignedStory.title : 'Global'}
+              label={assignedStory ? assignedStory.title : t('global')}
               size="small"
               onClick={(e) => setStoryAnchor(e.currentTarget)}
               sx={{
@@ -285,7 +289,7 @@ function CentralizedIdeaCard({ note, stories = [], onUpdate, onDelete, onToggleP
         </Box>
 
         <IconAction
-          label="Opciones de la idea"
+          label={t('options')}
           size="small"
           aria-haspopup="menu"
           aria-expanded={Boolean(menuAnchor)}
@@ -340,7 +344,7 @@ function CentralizedIdeaCard({ note, stories = [], onUpdate, onDelete, onToggleP
               />
             </Box>
             <Typography variant="caption" sx={{ display: 'block', mt: 0.6, fontSize: '0.68rem', color: inkSoft }}>
-              Ctrl + Enter o clic fuera para guardar · Esc para cancelar
+              {t('editHint')}
             </Typography>
           </Box>
         ) : (
@@ -386,7 +390,7 @@ function CentralizedIdeaCard({ note, stories = [], onUpdate, onDelete, onToggleP
                     {contentText.slice(lineBreak + 1)}
                   </>
                 ) : (
-                  note.content || <em style={{ opacity: 0.55 }}>Toca aquí para escribir el contenido…</em>
+                  note.content || <em style={{ opacity: 0.55 }}>{t('tapToWrite')}</em>
                 )}
               </Typography>
 
@@ -428,7 +432,7 @@ function CentralizedIdeaCard({ note, stories = [], onUpdate, onDelete, onToggleP
                     '&:hover': { bgcolor: 'transparent', textDecoration: 'underline' },
                   }}
                 >
-                  {isExpanded ? 'Ver menos' : 'Ver más'}
+                  {isExpanded ? t('seeLess') : t('seeMore')}
                 </Button>
               </Box>
             )}
@@ -451,14 +455,14 @@ function CentralizedIdeaCard({ note, stories = [], onUpdate, onDelete, onToggleP
           gap: 1,
         }}
       >
-        <Tooltip describeChild title={wasEdited ? `Editada ${formatNoteDate(note.updated_at)}` : ''}>
+        <Tooltip describeChild title={wasEdited ? t('edited', { date: formatNoteDate(note.updated_at, locale) }) : ''}>
           <Typography
             component="time"
             variant="caption"
             dateTime={createdAt}
             sx={{ fontSize: noteFontSize(0.72), color: inkSoft }}
           >
-            {formatNoteDate(createdAt)}
+            {formatNoteDate(createdAt, locale)}
           </Typography>
         </Tooltip>
 
@@ -467,7 +471,7 @@ function CentralizedIdeaCard({ note, stories = [], onUpdate, onDelete, onToggleP
             <>
               <CheckIcon sx={{ fontSize: 14 }} />
               <Typography variant="caption" sx={{ fontSize: '0.7rem', fontWeight: 700 }}>
-                Copiado
+                {t('copied')}
               </Typography>
             </>
           )}
@@ -494,7 +498,7 @@ function CentralizedIdeaCard({ note, stories = [], onUpdate, onDelete, onToggleP
           <ListItemIcon>
             <EditOutlinedIcon fontSize="small" />
           </ListItemIcon>
-          <ListItemText>Editar</ListItemText>
+          <ListItemText>{t('edit')}</ListItemText>
         </MenuItem>
         <MenuItem
           dense
@@ -506,7 +510,7 @@ function CentralizedIdeaCard({ note, stories = [], onUpdate, onDelete, onToggleP
           <ListItemIcon>
             {note.is_pinned ? <PushPinIcon fontSize="small" /> : <PushPinOutlinedIcon fontSize="small" />}
           </ListItemIcon>
-          <ListItemText>{note.is_pinned ? 'Desanclar' : 'Anclar al inicio'}</ListItemText>
+          <ListItemText>{note.is_pinned ? t('unpin') : t('pin')}</ListItemText>
         </MenuItem>
         <MenuItem
           dense
@@ -518,7 +522,7 @@ function CentralizedIdeaCard({ note, stories = [], onUpdate, onDelete, onToggleP
           <ListItemIcon>
             <ContentCopyIcon fontSize="small" />
           </ListItemIcon>
-          <ListItemText>Copiar texto</ListItemText>
+          <ListItemText>{t('copyText')}</ListItemText>
         </MenuItem>
         <MenuItem
           dense
@@ -530,7 +534,7 @@ function CentralizedIdeaCard({ note, stories = [], onUpdate, onDelete, onToggleP
           <ListItemIcon>
             <PaletteOutlinedIcon fontSize="small" />
           </ListItemIcon>
-          <ListItemText>Cambiar color</ListItemText>
+          <ListItemText>{t('changeColor')}</ListItemText>
         </MenuItem>
         <Divider />
         <MenuItem
@@ -544,7 +548,7 @@ function CentralizedIdeaCard({ note, stories = [], onUpdate, onDelete, onToggleP
           <ListItemIcon sx={{ color: 'inherit' }}>
             <DeleteOutlineIcon fontSize="small" />
           </ListItemIcon>
-          <ListItemText>Eliminar idea</ListItemText>
+          <ListItemText>{t('delete')}</ListItemText>
         </MenuItem>
       </Menu>
 
@@ -596,7 +600,7 @@ function CentralizedIdeaCard({ note, stories = [], onUpdate, onDelete, onToggleP
             <ListItemIcon>
               <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: s.color }} />
             </ListItemIcon>
-            <ListItemText>{s.label}</ListItemText>
+            <ListItemText>{tStatus(s.value)}</ListItemText>
           </MenuItem>
         ))}
       </Menu>
@@ -609,7 +613,7 @@ function CentralizedIdeaCard({ note, stories = [], onUpdate, onDelete, onToggleP
         PaperProps={{ sx: { minWidth: 220, borderRadius: 2.5 } }}
       >
         <Typography variant="caption" sx={{ px: 2, py: 1, fontWeight: 700, color: 'text.secondary', display: 'block' }}>
-          VINCULAR A HISTORIA:
+          {t('linkHeading')}
         </Typography>
         <MenuItem
           selected={!note.story_id}
@@ -621,7 +625,7 @@ function CentralizedIdeaCard({ note, stories = [], onUpdate, onDelete, onToggleP
           <ListItemIcon>
             <PublicIcon fontSize="small" />
           </ListItemIcon>
-          <ListItemText primary="Global (Sin historia)" secondary="Disponible en todo el workspace" />
+          <ListItemText primary={t('globalOption')} secondary={t('globalOptionHint')} />
         </MenuItem>
         {stories.map((s) => (
           <MenuItem

@@ -38,6 +38,8 @@ import { useLoreTheme } from '../../context/ThemeContext';
 import { useWorkspaceView } from '../../context/WorkspaceViewContext';
 import { useConfirm } from '../../context/FeedbackContext';
 import { useEventOrder } from '../../hooks/useEventOrder';
+import { useTranslations } from 'next-intl';
+import { useListLabel } from '../../i18n/lists';
 
 // ─── Swipe Hook ───────────────────────────────────────────────────────────────
 function useSwipeNavigation({ onSwipeLeft, onSwipeRight, enabled = true }) {
@@ -64,6 +66,7 @@ function useSwipeNavigation({ onSwipeLeft, onSwipeRight, enabled = true }) {
 
 // ─── Header Connection Nav ───────────────────────────────────────────────────
 function HeaderConnectionNav({ connectedEvents, computedOrderMap, allEvents, onNavigate }) {
+  const t = useTranslations('eventForm');
   const [prevAnchorEl, setPrevAnchorEl] = useState(null);
   const [nextAnchorEl, setNextAnchorEl] = useState(null);
 
@@ -119,10 +122,10 @@ function HeaderConnectionNav({ connectedEvents, computedOrderMap, allEvents, onN
       <Tooltip
         title={
           !hasPrev
-            ? 'Sin conexiones anteriores'
+            ? t('noPrevious')
             : prevEvents.length === 1
-            ? `Ir a (#${getEventNumber(prevEvents[0].event)}): ${prevEvents[0].event.title}`
-            : `${prevEvents.length} eventos anteriores (clic para desplegar opciones)`
+            ? t('goTo', { number: getEventNumber(prevEvents[0].event), title: prevEvents[0].event.title })
+            : t('previousMany', { count: prevEvents.length })
         }
         arrow
       >
@@ -199,7 +202,7 @@ function HeaderConnectionNav({ connectedEvents, computedOrderMap, allEvents, onN
                   maxWidth: { xs: 60, sm: 110 },
                 }}
               >
-                {prevEvents.length} anteriores
+                {t('previousShort', { count: prevEvents.length })}
               </Typography>
               <ArrowDropDownIcon sx={{ fontSize: 16, opacity: 0.8, flexShrink: 0, ml: -0.3 }} />
             </>
@@ -237,7 +240,7 @@ function HeaderConnectionNav({ connectedEvents, computedOrderMap, allEvents, onN
               letterSpacing: '0.04em',
             }}
           >
-            Eventos Anteriores ({prevEvents.length})
+            {t('previousHeading', { count: prevEvents.length })}
           </Typography>
           {prevEvents.map(({ event: ev }) => (
             <MenuItem
@@ -286,10 +289,10 @@ function HeaderConnectionNav({ connectedEvents, computedOrderMap, allEvents, onN
       <Tooltip
         title={
           !hasNext
-            ? 'Sin conexiones siguientes'
+            ? t('noNext')
             : nextEvents.length === 1
-            ? `Ir a (#${getEventNumber(nextEvents[0].event)}): ${nextEvents[0].event.title}`
-            : `${nextEvents.length} eventos siguientes (clic para desplegar opciones)`
+            ? t('goTo', { number: getEventNumber(nextEvents[0].event), title: nextEvents[0].event.title })
+            : t('nextMany', { count: nextEvents.length })
         }
         arrow
       >
@@ -365,7 +368,7 @@ function HeaderConnectionNav({ connectedEvents, computedOrderMap, allEvents, onN
                   maxWidth: { xs: 60, sm: 110 },
                 }}
               >
-                {nextEvents.length} siguientes
+                {t('nextShort', { count: nextEvents.length })}
               </Typography>
               <ArrowDropDownIcon sx={{ fontSize: 16, opacity: 0.8, flexShrink: 0, mr: -0.3 }} />
             </>
@@ -404,7 +407,7 @@ function HeaderConnectionNav({ connectedEvents, computedOrderMap, allEvents, onN
               letterSpacing: '0.04em',
             }}
           >
-            Conexiones Siguientes ({nextEvents.length})
+            {t('nextHeading', { count: nextEvents.length })}
           </Typography>
           {nextEvents.map(({ event: ev }) => (
             <MenuItem
@@ -534,6 +537,10 @@ export default function EventModal({
   onDirtyChange,
   boardName = '',
 }) {
+  const t = useTranslations('eventForm');
+  const tCommon = useTranslations('common');
+  const tImportance = useTranslations('importance');
+  const listText = useListLabel();
   const confirm = useConfirm();
   const { currentThemeConfig } = useLoreTheme();
   const tagColorPalette = currentThemeConfig.palette.tagColors || [
@@ -644,10 +651,10 @@ export default function EventModal({
     if (!targetEvent) return;
     if (isDirty) {
       const accepted = await confirm({
-        title: 'Descartar cambios',
-        description: 'La escena abierta tiene cambios sin guardar.',
-        confirmText: 'Descartar',
-        cancelText: 'Seguir editando',
+        title: t('discardTitle'),
+        description: t('discardText'),
+        confirmText: t('discard'),
+        cancelText: t('keepEditing'),
         tone: 'danger',
       });
       if (!accepted) return;
@@ -659,7 +666,7 @@ export default function EventModal({
     if (onNavigateToEvent) {
       onNavigateToEvent(targetEvent);
     }
-  }, [isDirty, confirm, onNavigateToEvent]);
+  }, [isDirty, confirm, onNavigateToEvent, t]);
 
   const firstNext = connectedEvents.find((c) => c.direction === 'next')?.event;
   const firstPrev = connectedEvents.find((c) => c.direction === 'prev')?.event;
@@ -686,7 +693,7 @@ export default function EventModal({
       characterIds: selectedCharacterIds,
       // Sin cambios no se gasta una de las copias disponibles
       createBackup: Boolean(event && createBackup && isDirty),
-      backupNote: 'Antes de editar',
+      backupNote: t('backupNote'),
     });
   };
 
@@ -700,8 +707,8 @@ export default function EventModal({
 
   return createPortal(
     <EventPanelFrame
-      title={isEditing ? 'Editar Evento' : 'Nuevo Evento'}
-      subtitle={isEditing ? `Secuencia #${currentCalculatedNumber} en la línea temporal` : (boardName ? `En el tablero «${boardName}»` : 'Estructura la secuencia narrativa')}
+      title={isEditing ? t('titleEdit') : t('titleNew')}
+      subtitle={isEditing ? t('sequence', { number: currentCalculatedNumber }) : (boardName ? t('onBoard', { board: listText('board', boardName) }) : t('subtitle'))}
       badge={(
         <Box
           sx={{
@@ -738,10 +745,10 @@ export default function EventModal({
       footer={(
         <>
           <CustomButton variant="outlined" color="inherit" onClick={onClose} disabled={loading}>
-            Cancelar
+            {tCommon('cancel')}
           </CustomButton>
           <CustomButton type="submit" loading={loading}>
-            {isEditing ? 'Guardar Cambios' : 'Crear Evento'}
+            {isEditing ? t('save') : t('create')}
           </CustomButton>
         </>
       )}
@@ -750,8 +757,8 @@ export default function EventModal({
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
           {/* ─── 1. TÍTULO DEL EVENTO (Input Principal Destacado) ─── */}
           <TextField
-            label="Título del Evento *"
-            placeholder="Ej: La emboscada en el muelle, La revelación del pacto..."
+            label={t('name')}
+            placeholder={t('namePlaceholder')}
             value={title}
             onChange={(e) => setTitle(e.target.value.substring(0, APP_CONFIG.EVENT_TITLE_MAX_LENGTH))}
             required
@@ -767,7 +774,7 @@ export default function EventModal({
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
             <TextField
               select
-              label="Nivel de Relevancia"
+              label={t('importance')}
               value={importanceLevel}
               onChange={(e) => setImportanceLevel(e.target.value)}
               fullWidth
@@ -776,7 +783,7 @@ export default function EventModal({
             >
               {EVENT_IMPORTANCE.map((imp) => (
                 <MenuItem key={imp.value} value={imp.value}>
-                  {imp.label}
+                  {tImportance(imp.value)}
                 </MenuItem>
               ))}
             </TextField>
@@ -791,8 +798,8 @@ export default function EventModal({
 
           {/* ─── 3. RESUMEN BREVE DEL SUCESO (Básico) ─── */}
           <TextField
-            label="Resumen Breve del Suceso"
-            placeholder="Síntesis de lo que ocurre en este hito de la historia…"
+            label={t('summary')}
+            placeholder={t('summaryPlaceholder')}
             value={summary}
             onChange={(e) => setSummary(e.target.value)}
             multiline
@@ -812,7 +819,7 @@ export default function EventModal({
 
           {/* Personajes: el campo abre el selector con buscador de las cartas de Tramas */}
           <FormControl ref={characterFieldRef} fullWidth size="small">
-            <InputLabel id="event-characters-label">Personajes Involucrados</InputLabel>
+            <InputLabel id="event-characters-label">{t('characters')}</InputLabel>
             <Select
               labelId="event-characters-label"
               multiple
@@ -820,7 +827,7 @@ export default function EventModal({
               onOpen={() => setCharacterPickerAnchor(characterFieldRef.current)}
               SelectDisplayProps={{ 'aria-haspopup': 'dialog' }}
               value={selectedCharacterIds}
-              input={<OutlinedInput label="Personajes Involucrados" sx={{ borderRadius: 2 }} />}
+              input={<OutlinedInput label={t('characters')} sx={{ borderRadius: 2 }} />}
               renderValue={(selected) => (
                 <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
                   {selected.map((charId) => {
@@ -845,7 +852,7 @@ export default function EventModal({
             characters={characters}
             selectedIds={selectedCharacterIds}
             onSelect={toggleCharacter}
-            title="Personajes Involucrados"
+            title={t('characters')}
           />
 
           {/* ─── Opciones avanzadas: notas extras y versión anterior ─── */}
@@ -857,10 +864,10 @@ export default function EventModal({
               sx={{ width: '100%', display: 'flex', alignItems: 'center', gap: 1, py: 1.5, px: 0.5, textAlign: 'left', borderRadius: 1, '&:hover': { bgcolor: 'action.hover' } }}
             >
               <Typography component="span" sx={{ flexGrow: 1, fontSize: '0.88rem', fontWeight: 700 }}>
-                Opciones avanzadas
+                {t('advanced')}
               </Typography>
               <Typography component="span" variant="caption" color="text.secondary">
-                {isEditing ? (createBackup ? 'Podrás volver atrás' : 'Sin volver atrás') : 'Notas extras'}
+                {isEditing ? (createBackup ? t('canRevert') : t('noRevert')) : t('details')}
               </Typography>
               <ExpandMoreIcon
                 sx={{ fontSize: 20, color: 'text.secondary', transform: showAdvanced ? 'rotate(180deg)' : 'none', transition: 'transform 0.22s ease' }}
@@ -871,8 +878,8 @@ export default function EventModal({
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1, pb: 2 }}>
                 {/* Notas extras (campo `details`) */}
                 <TextField
-                  label="Notas extras"
-                  placeholder="Consecuencias, diálogos clave, secretos revelados, notas privadas…"
+                  label={t('details')}
+                  placeholder={t('detailsPlaceholder')}
                   value={details}
                   onChange={(e) => setDetails(e.target.value)}
                   multiline
@@ -905,14 +912,14 @@ export default function EventModal({
                       )}
                       label={(
                         <Typography variant="body2" sx={{ fontWeight: 700, fontSize: '0.84rem', display: 'flex', alignItems: 'center', gap: 0.6 }}>
-                          <BookmarkBorderIcon sx={{ fontSize: 16 }} color="primary" /> Permitir volver a la versión anterior
+                          <BookmarkBorderIcon sx={{ fontSize: 16 }} color="primary" /> {t('allowRevert')}
                         </Typography>
                       )}
                     />
                     <Typography variant="caption" color="text.secondary" sx={{ display: 'block', ml: 5, lineHeight: 1.6 }}>
                       {createBackup
-                        ? `Al guardar, se conserva cómo está el evento ahora. Lo recuperas desde Historial. Se guardan las ${APP_CONFIG.MAX_EVENT_VERSIONS} últimas versiones; no se crea un evento nuevo.`
-                        : 'Tus cambios reemplazarán la versión actual y no podrás recuperarla.'}
+                        ? t('revertOn', { max: APP_CONFIG.MAX_EVENT_VERSIONS })
+                        : t('revertOff')}
                     </Typography>
                   </Box>
                 )}

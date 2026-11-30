@@ -8,6 +8,7 @@ import SwapHorizOutlinedIcon from '@mui/icons-material/SwapHorizOutlined';
 import CustomButton from '../../components/common/CustomButton';
 import CharacterPicker from '../../components/characters/CharacterPicker';
 import { characterAvatarSx } from '../../constants/characterAvatarStyles';
+import { useTranslations } from 'next-intl';
 
 // Piezas compartidas por las dinámicas
 
@@ -109,6 +110,7 @@ export function StatTile({ value, label, Icon }) {
 
 // Retrato grande: franja del color del personaje, foto, nombre y papel
 export function PortraitCard({ character, children }) {
+  const t = useTranslations('dynamics.ui');
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', minWidth: 0, overflow: 'hidden', borderRadius: 3, bgcolor: 'background.paper', border: 1, borderColor: 'divider', boxShadow: PANEL_SHADOW }}>
       <Box sx={{ width: '100%', height: 60, backgroundImage: (t) => tint(character.color || t.palette.primary.main, 0.3) }} />
@@ -117,7 +119,7 @@ export function PortraitCard({ character, children }) {
       </Box>
       <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0.8, width: '100%', flex: 1, px: 1.6, pt: 1, pb: 1.6, minWidth: 0 }}>
         <Typography variant="subtitle1" noWrap sx={{ maxWidth: '100%', fontWeight: 800, lineHeight: 1.3 }}>{character.name}</Typography>
-        <Chip size="small" label={character.role || 'Sin rol'} sx={{ maxWidth: '100%' }} />
+        <Chip size="small" label={character.role || t('noRole')} sx={{ maxWidth: '100%' }} />
         {children}
       </Box>
     </Box>
@@ -126,6 +128,7 @@ export function PortraitCard({ character, children }) {
 
 // Elegir un personaje con el mismo selector (con buscador) de las cartas de Tramas
 export function CharacterSelect({ label, value, characters, onChange, compact = false }) {
+  const t = useTranslations('dynamics.ui');
   const [anchor, setAnchor] = useState(null);
   const selected = characters.find((c) => c.id === value);
   const open = (e) => setAnchor(e.currentTarget);
@@ -134,7 +137,7 @@ export function CharacterSelect({ label, value, characters, onChange, compact = 
     <>
       {compact ? (
         <Button size="small" variant="outlined" color="inherit" aria-haspopup="dialog" startIcon={<SwapHorizOutlinedIcon />} onClick={open} sx={{ borderColor: 'divider' }}>
-          Cambiar
+          {t('change')}
         </Button>
       ) : (
         <ButtonBase
@@ -160,7 +163,7 @@ export function CharacterSelect({ label, value, characters, onChange, compact = 
           {selected && <CharacterAvatar character={selected} size={36} />}
           <Box sx={{ flex: 1, minWidth: 0 }}>
             <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.3 }}>{label}</Typography>
-            <Typography variant="body2" noWrap sx={{ fontWeight: 800 }}>{selected?.name || 'Elegir personaje'}</Typography>
+            <Typography variant="body2" noWrap sx={{ fontWeight: 800 }}>{selected?.name || t('chooseCharacter')}</Typography>
           </Box>
           <ExpandMoreIcon sx={{ color: 'text.secondary' }} />
         </ButtonBase>
@@ -194,7 +197,8 @@ export function AnswerField({ label, value, onChange, placeholder }) {
 }
 
 // Guarda el resultado como idea; queda marcado hasta que el resultado cambie (`resultKey`)
-export function SaveIdeaButton({ onSave, resultKey, label = 'Guardar como idea', disabled = false }) {
+export function SaveIdeaButton({ onSave, resultKey, label, disabled = false }) {
+  const t = useTranslations('dynamics.ui');
   const [savedKey, setSavedKey] = useState(null);
   const [saving, setSaving] = useState(false);
   const saved = savedKey === resultKey;
@@ -214,7 +218,7 @@ export function SaveIdeaButton({ onSave, resultKey, label = 'Guardar como idea',
       startIcon={saved ? <CheckCircleOutlineIcon /> : <BookmarkAddOutlinedIcon />}
       onClick={handleClick}
     >
-      {saved ? 'Guardada en ideas' : label}
+      {saved ? t('saved') : (label ?? t('save'))}
     </CustomButton>
   );
 }

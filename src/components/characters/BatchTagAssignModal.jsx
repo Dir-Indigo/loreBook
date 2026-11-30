@@ -12,6 +12,7 @@ import LocalOfferOutlinedIcon from '@mui/icons-material/LocalOfferOutlined';
 import CustomModal from '../common/CustomModal';
 import CustomButton from '../common/CustomButton';
 import { DEFAULT_ENTITY_COLOR } from '../../constants/constants';
+import { useTranslations } from 'next-intl';
 
 export default function BatchTagAssignModal({
   open,
@@ -20,6 +21,8 @@ export default function BatchTagAssignModal({
   tags = [],
   onApplyTags,
 }) {
+  const t = useTranslations('batchTags');
+  const tCommon = useTranslations('common');
   const [selectedTagIds, setSelectedTagIds] = useState([]);
   const [initialTagIds, setInitialTagIds] = useState([]);
 
@@ -70,17 +73,17 @@ export default function BatchTagAssignModal({
     <CustomModal
       open={open}
       onClose={onClose}
-      title="Asignar Etiquetas en Lote"
-      subtitle={`Selecciona las etiquetas que deseas aplicar a los ${selectedCharacters.length} personajes seleccionados`}
+      title={t('title')}
+      subtitle={t('subtitle', { count: selectedCharacters.length })}
       icon={LocalOfferOutlinedIcon}
       maxWidth="xs"
       actions={
         <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, width: '100%' }}>
           <CustomButton variant="outlined" color="inherit" onClick={onClose}>
-            Cancelar
+            {tCommon('cancel')}
           </CustomButton>
           <CustomButton variant="contained" onClick={handleSave}>
-            Aplicar a {selectedCharacters.length} Personajes
+            {t('apply', { count: selectedCharacters.length })}
           </CustomButton>
         </Box>
       }
@@ -89,7 +92,7 @@ export default function BatchTagAssignModal({
         {tags.length === 0 ? (
           <Box sx={{ textAlign: 'center', py: 3 }}>
             <Typography variant="body2" color="text.secondary">
-              No tienes etiquetas creadas en esta historia. Primero crea etiquetas desde el Gestor de Etiquetas.
+              {t('empty')}
             </Typography>
           </Box>
         ) : (

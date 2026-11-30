@@ -54,6 +54,8 @@ import IconAction from '../common/IconAction';
 import { submitOnShortcut } from '../../utils/formShortcuts';
 import EventColorSelector from '../canvas/EventColorSelector';
 import { useWorkspaceView } from '../../context/WorkspaceViewContext';
+import { useTranslations } from 'next-intl';
+import { useListLabel } from '../../i18n/lists';
 
 const EMPTY_ARRAY = [];
 
@@ -96,6 +98,9 @@ export default function CharacterModal({
   wide = false,
   onDirtyChange,
 }) {
+  const t = useTranslations('characterForm');
+  const tCommon = useTranslations('common');
+  const listText = useListLabel();
   const isPanel = variant === 'panel';
   // En el panel angosto los campos van en una sola columna
   const halfColumn = isPanel && !wide ? 12 : 6;
@@ -108,7 +113,7 @@ export default function CharacterModal({
   const [colorTag, setColorTag] = useState('');
   const [isTemplate, setIsTemplate] = useState(false);
   const [isGlobal, setIsGlobal] = useState(false);
-  const [cloneSuffix, setCloneSuffix] = useState(' (Versión Alterna)');
+  const [cloneSuffix, setCloneSuffix] = useState(() => t('cloneSuffix'));
   
   // Folder & Custom Tags
   const [folderId, setFolderId] = useState('');
@@ -210,7 +215,7 @@ export default function CharacterModal({
       setOpenSection(null);
       setAvatarMode('upload');
     }
-    setCloneSuffix(' (Versión Alterna)');
+    setCloneSuffix(t('cloneSuffix'));
     setShowMore(false);
     setInitToken((token) => token + 1);
   }, [character, open, isCloneMode, defaultFolderId]);
@@ -235,10 +240,10 @@ export default function CharacterModal({
   const requestClose = async () => {
     if (isDirty) {
       const accepted = await confirm({
-        title: 'Descartar cambios',
-        description: 'Lo que cambiaste en esta ficha no se ha guardado.',
-        confirmText: 'Descartar',
-        cancelText: 'Seguir editando',
+        title: t('discardTitle'),
+        description: t('discardText'),
+        confirmText: t('discard'),
+        cancelText: t('keepEditing'),
         tone: 'danger',
       });
       if (!accepted) return;
@@ -344,19 +349,19 @@ export default function CharacterModal({
   };
 
   const title = isCloneMode
-    ? 'Clonar Personaje / Versión Alterna'
+    ? t('titleClone')
     : character
-    ? 'Editar Ficha de Personaje'
-    : 'Crear Nuevo Personaje';
+    ? t('titleEdit')
+    : t('titleNew');
   const subtitle = isCloneMode
-    ? 'Genera una copia exacta para reutilizar como plantilla o variante'
-    : 'Define los datos esenciales de tu personaje';
+    ? t('subtitleClone')
+    : t('subtitle');
 
   // Resumen de cada sección plegada, para saber dónde hay información sin abrirla
   const psychologyCount = [goal, conflict, strengths, flaws, notes].filter((value) => value.trim()).length;
   const traitCount =
     [gender, lifeStage, alignment].filter(Boolean).length + (vitalStatus !== 'Vivo' ? 1 : 0) + (isSpecial ? 1 : 0);
-  const settingsSummary = [avatarUrl && 'Con foto', isGlobal && 'Global'].filter(Boolean).join(' · ');
+  const settingsSummary = [avatarUrl && t('withPhoto'), isGlobal && t('global')].filter(Boolean).join(' · ');
 
   // Son funciones y no componentes para que los campos no se vuelvan a montar al escribir
   const renderSection = (id, label, summary, children) => {
@@ -417,22 +422,22 @@ export default function CharacterModal({
           {isCloneMode ? (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <Typography variant="body2" color="text.secondary">
-                Se clonará la ficha completa de <strong>{character?.name}</strong> incluyendo biografía, arquetipo, etiquetas y color distintivo.
+                {t.rich('cloneInfo', { name: character?.name || '', strong: (chunks) => <strong>{chunks}</strong> })}
               </Typography>
               <TextField
-                label="Sufijo o nuevo identificador"
+                label={t('suffix')}
                 value={cloneSuffix}
                 onChange={(e) => setCloneSuffix(e.target.value)}
                 fullWidth
                 autoFocus
-                helperText="Ejemplo: (Versión Futura), (Multiverso B), (Clon)"
+                helperText={t('suffixHint')}
               />
             </Box>
           ) : (
             <>
               {/* ─── 1. AVATAR INTERACTIVO + NOMBRE DEL PERSONAJE ─── */}
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.8 }}>
-                <Tooltip title="Haz clic para subir o cambiar foto de avatar">
+                <Tooltip title={t('avatarTooltip')}>
                   <Box
                     onClick={() => fileInputRef.current?.click()}
                     sx={{
@@ -491,8 +496,8 @@ export default function CharacterModal({
                 </Tooltip>
 
                 <TextField
-                  label="Nombre del Personaje *"
-                  placeholder="Ej: Elena Voss, Lord Brandon, Kira..."
+                  label={t('name')}
+                  placeholder={t('namePlaceholder')}
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   required
@@ -549,7 +554,7 @@ export default function CharacterModal({
                           transition: 'color 0.15s',
                         }}
                       >
-                        Arquetipo / Rol
+                        {t('archetype')}
                       </Typography>
                       {/* Dot color if custom */}
                       {(() => {
@@ -561,7 +566,7 @@ export default function CharacterModal({
                       <Typography
                         sx={{ flexGrow: 1, fontSize: '0.875rem', fontWeight: 500, color: roleArchetype ? 'text.primary' : 'text.disabled' }}
                       >
-                        {roleArchetype || 'Sin rol'}
+                        {listText('role', roleArchetype) || t('noRole')}
                       </Typography>
                       <ExpandMoreIcon
                         sx={{
@@ -624,8 +629,8 @@ export default function CharacterModal({
                             },
                           }}
                         >
-                          <Tab label="Estándar" />
-                          <Tab label={`Propios (${customArchetypes.length})`} />
+                          <Tab label={t('standard')} />
+                          <Tab label={t('own', { count: customArchetypes.length })} />
                         </Tabs>
                       </Box>
 
@@ -641,7 +646,7 @@ export default function CharacterModal({
                               sx={{ py: 0.5, px: 1.5, borderRadius: 1, mx: 0.5, justifyContent: 'space-between' }}
                             >
                               <ListItemText
-                                primary={arch}
+                                primary={listText('role', arch)}
                                 primaryTypographyProps={{ fontSize: '0.82rem', fontWeight: isSel ? 700 : 400, color: isSel ? 'primary.main' : 'text.primary' }}
                               />
                               {isSel && <ListItemIcon sx={{ minWidth: 'auto', color: 'primary.main', ml: 1 }}><CheckIcon sx={{ fontSize: 16 }} /></ListItemIcon>}
@@ -672,7 +677,7 @@ export default function CharacterModal({
                           }) : (
                             <Box sx={{ p: 2, textAlign: 'center' }}>
                               <Typography variant="caption" color="text.secondary">
-                                No hay arquetipos propios aún.
+                                {t('noOwnArchetypes')}
                               </Typography>
                             </Box>
                           )
@@ -685,7 +690,7 @@ export default function CharacterModal({
                 {/* Un círculo con el color actual; al pulsarlo se elige otro */}
                 <Grid item xs="auto">
                   <EventColorSelector
-                    label="Color del personaje"
+                    label={t('color')}
                     value={colorTag}
                     fallbackColor={theme.palette.primary.main}
                     palette={CHARACTER_COLOR_PALETTE.slice(0, 8)}
@@ -703,7 +708,7 @@ export default function CharacterModal({
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                     <LocalOfferOutlinedIcon sx={{ fontSize: 15, color: 'text.secondary' }} />
                     <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary' }}>
-                      Etiquetas de la Historia:
+                      {t('storyTags')}
                     </Typography>
                   </Box>
                   {onOpenTagManager && (
@@ -714,14 +719,14 @@ export default function CharacterModal({
                       startIcon={<AddIcon sx={{ fontSize: '14px !important' }} />}
                       sx={{ fontSize: '0.72rem', py: 0, textTransform: 'none', fontWeight: 700 }}
                     >
-                      Gestionar Etiquetas
+                      {t('manageTags')}
                     </Button>
                   )}
                 </Box>
 
                 {availableTags.length === 0 ? (
                   <Typography variant="caption" color="text.secondary" sx={{ fontStyle: 'italic' }}>
-                    Aún no hay etiquetas creadas en esta historia.
+                    {t('noTags')}
                   </Typography>
                 ) : (
                   <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.6 }}>
@@ -756,12 +761,12 @@ export default function CharacterModal({
 
               {/* ─── 4. BIOGRAFÍA / TRASFONDO (Básico) ─── */}
               <TextField
-                label="Biografía Breve"
+                label={t('biography')}
                 value={biography}
                 onChange={(e) => setBiography(e.target.value)}
                 multiline
                 rows={3}
-                placeholder="Motivaciones, origen, secretos y papel en la historia…"
+                placeholder={t('biographyPlaceholder')}
                 fullWidth
                 InputProps={{ sx: { fontSize: '0.9rem' } }}
               />
@@ -775,7 +780,7 @@ export default function CharacterModal({
                   sx={{ width: '100%', display: 'flex', alignItems: 'center', gap: 1, py: 1.5, px: 0.5, textAlign: 'left', borderRadius: 1, '&:hover': { bgcolor: 'action.hover' } }}
                 >
                   <Typography component="span" sx={{ flexGrow: 1, fontSize: '0.88rem', fontWeight: 700 }}>
-                    Más opciones
+                    {t('moreOptions')}
                   </Typography>
                   <ExpandMoreIcon
                     sx={{ fontSize: 20, color: 'text.secondary', transform: showMore ? 'rotate(180deg)' : 'none', transition: 'transform 0.22s ease' }}
@@ -784,11 +789,11 @@ export default function CharacterModal({
                 <Collapse in={showMore} timeout={220} unmountOnExit>
                   <Box sx={{ pl: 1.5 }}>
                 {/* Psicología y trasfondo profundo */}
-                {renderSection('psychology', 'Psicología y narrativa', psychologyCount ? `${psychologyCount} de 5` : '', (
+                {renderSection('psychology', t('psychology'), psychologyCount ? t('psychologyCount', { count: psychologyCount }) : '', (
                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.8 }}>
                       <TextField
-                        label="Objetivo / Motivación Principal"
-                        placeholder="¿Qué desea alcanzar o proteger por encima de todo?"
+                        label={t('goal')}
+                        placeholder={t('goalPlaceholder')}
                         value={goal}
                         onChange={(e) => setGoal(e.target.value)}
                         fullWidth
@@ -797,8 +802,8 @@ export default function CharacterModal({
                       />
 
                       <TextField
-                        label="Conflicto / Obstáculo Principal"
-                        placeholder="¿Qué dilema interno o enemigo externo se opone a su meta?"
+                        label={t('conflict')}
+                        placeholder={t('conflictPlaceholder')}
                         value={conflict}
                         onChange={(e) => setConflict(e.target.value)}
                         fullWidth
@@ -809,8 +814,8 @@ export default function CharacterModal({
                       <Grid container spacing={1.5}>
                         <Grid item xs={12} sm={halfColumn}>
                           <TextField
-                            label="Fortalezas / Habilidades"
-                            placeholder="Talentos, virtudes o poderes…"
+                            label={t('strengths')}
+                            placeholder={t('strengthsPlaceholder')}
                             value={strengths}
                             onChange={(e) => setStrengths(e.target.value)}
                             fullWidth
@@ -820,8 +825,8 @@ export default function CharacterModal({
                         </Grid>
                         <Grid item xs={12} sm={halfColumn}>
                           <TextField
-                            label="Debilidades / Defectos"
-                            placeholder="Miedos, heridas del pasado, tentaciones…"
+                            label={t('flaws')}
+                            placeholder={t('flawsPlaceholder')}
                             value={flaws}
                             onChange={(e) => setFlaws(e.target.value)}
                             fullWidth
@@ -832,8 +837,8 @@ export default function CharacterModal({
                       </Grid>
 
                       <TextField
-                        label="Notas Privadas del Autor / Secretos"
-                        placeholder="Detalles que el lector aún no sabe, giros de guion o notas de lore…"
+                        label={t('notes')}
+                        placeholder={t('notesPlaceholder')}
                         value={notes}
                         onChange={(e) => setNotes(e.target.value)}
                         multiline
@@ -846,22 +851,22 @@ export default function CharacterModal({
                 ))}
 
                 {/* Datos del personaje */}
-                {renderSection('traits', 'Datos del personaje', traitCount ? `${traitCount} definidos` : '', (
+                {renderSection('traits', t('traits'), traitCount ? t('traitCount', { count: traitCount }) : '', (
                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.8 }}>
                       <Grid container spacing={1.5}>
                         <Grid item xs={12} sm={halfColumn}>
                           <TextField
                             select
-                            label="Género"
+                            label={t('gender')}
                             value={gender}
                             onChange={(e) => setGender(e.target.value)}
                             fullWidth
                             size="small"
                             InputProps={{ sx: { fontSize: '0.88rem' } }}
                           >
-                            <MenuItem value=""><em>Sin definir</em></MenuItem>
+                            <MenuItem value=""><em>{t('undefinedValue')}</em></MenuItem>
                             {CHARACTER_GENDERS.map((g) => (
-                              <MenuItem key={g} value={g}>{g}</MenuItem>
+                              <MenuItem key={g} value={g}>{listText('gender', g)}</MenuItem>
                             ))}
                           </TextField>
                         </Grid>
@@ -869,16 +874,16 @@ export default function CharacterModal({
                         <Grid item xs={12} sm={halfColumn}>
                           <TextField
                             select
-                            label="Etapa de Vida"
+                            label={t('lifeStage')}
                             value={lifeStage}
                             onChange={(e) => setLifeStage(e.target.value)}
                             fullWidth
                             size="small"
                             InputProps={{ sx: { fontSize: '0.88rem' } }}
                           >
-                            <MenuItem value=""><em>Sin definir</em></MenuItem>
+                            <MenuItem value=""><em>{t('undefinedValue')}</em></MenuItem>
                             {CHARACTER_LIFE_STAGES.map((s) => (
-                              <MenuItem key={s} value={s}>{s}</MenuItem>
+                              <MenuItem key={s} value={s}>{listText('lifeStage', s)}</MenuItem>
                             ))}
                           </TextField>
                         </Grid>
@@ -886,16 +891,16 @@ export default function CharacterModal({
                         <Grid item xs={12} sm={halfColumn}>
                           <TextField
                             select
-                            label="Alineamiento"
+                            label={t('alignment')}
                             value={alignment}
                             onChange={(e) => setAlignment(e.target.value)}
                             fullWidth
                             size="small"
                             InputProps={{ sx: { fontSize: '0.88rem' } }}
                           >
-                            <MenuItem value=""><em>Sin definir</em></MenuItem>
+                            <MenuItem value=""><em>{t('undefinedValue')}</em></MenuItem>
                             {CHARACTER_ALIGNMENTS.map((a) => (
-                              <MenuItem key={a} value={a}>{a}</MenuItem>
+                              <MenuItem key={a} value={a}>{listText('alignment', a)}</MenuItem>
                             ))}
                           </TextField>
                         </Grid>
@@ -903,7 +908,7 @@ export default function CharacterModal({
                         <Grid item xs={12} sm={halfColumn}>
                           <TextField
                             select
-                            label="Estado Vital"
+                            label={t('vitalStatus')}
                             value={vitalStatus}
                             onChange={(e) => setVitalStatus(e.target.value)}
                             fullWidth
@@ -911,7 +916,7 @@ export default function CharacterModal({
                             InputProps={{ sx: { fontSize: '0.88rem' } }}
                           >
                             {CHARACTER_VITAL_STATUSES.map((v) => (
-                              <MenuItem key={v} value={v}>{v}</MenuItem>
+                              <MenuItem key={v} value={v}>{listText('vitalStatus', v)}</MenuItem>
                             ))}
                           </TextField>
                         </Grid>
@@ -919,8 +924,8 @@ export default function CharacterModal({
 
                       {renderToggle({
                         icon: <StarIcon sx={{ fontSize: 18, color: isSpecial ? 'warning.main' : 'text.disabled' }} />,
-                        label: 'Personaje Especial',
-                        description: 'Marca este personaje como clave o único dentro de la narrativa.',
+                        label: t('special'),
+                        description: t('specialHint'),
                         color: 'warning',
                         checked: isSpecial,
                         onChange: setIsSpecial,
@@ -929,16 +934,16 @@ export default function CharacterModal({
                 ))}
 
                 {/* Foto y ajustes de sistema */}
-                {renderSection('settings', 'Foto y ajustes', settingsSummary, (
+                {renderSection('settings', t('settings'), settingsSummary, (
                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.8 }}>
                       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                           <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary' }}>
-                            Foto de perfil
+                            {t('profilePhoto')}
                           </Typography>
                           <Box sx={{ display: 'flex', gap: 0.25, p: '2px', borderRadius: '8px', border: 1, borderColor: 'divider' }}>
                             {[
-                              { mode: 'upload', label: 'Subir', Icon: FileUploadOutlinedIcon },
+                              { mode: 'upload', label: t('upload'), Icon: FileUploadOutlinedIcon },
                               { mode: 'url', label: 'URL', Icon: LinkIcon },
                             ].map(({ mode, label, Icon }) => (
                               <Button
@@ -987,7 +992,7 @@ export default function CharacterModal({
                               </Avatar>
                               <Box>
                                 <Typography variant="body2" sx={{ fontWeight: 700, fontSize: '0.8rem' }}>
-                                  {avatarUrl ? 'Foto lista' : 'Subir imagen'}
+                                  {avatarUrl ? t('photoReady') : t('uploadImage')}
                                 </Typography>
                               </Box>
                             </Box>
@@ -999,10 +1004,10 @@ export default function CharacterModal({
                                 onClick={() => fileInputRef.current?.click()}
                                 sx={{ textTransform: 'none', fontWeight: 700, fontSize: '0.74rem', minWidth: 'auto', px: 1.2 }}
                               >
-                                {avatarUrl ? 'Cambiar' : 'Elegir'}
+                                {avatarUrl ? t('change') : t('choose')}
                               </Button>
                               {avatarUrl && (
-                                <IconAction label="Quitar avatar" size="small" onClick={handleRemoveAvatar} sx={{ color: 'error.main' }}>
+                                <IconAction label={t('removeAvatar')} size="small" onClick={handleRemoveAvatar} sx={{ color: 'error.main' }}>
                                   <DeleteOutlineIcon fontSize="small" />
                                 </IconAction>
                               )}
@@ -1010,7 +1015,7 @@ export default function CharacterModal({
                           </Box>
                         ) : (
                           <TextField
-                            label="URL de Foto"
+                            label={t('photoUrl')}
                             placeholder="https://ejemplo.com/avatar.jpg"
                             value={avatarUrl}
                             onChange={(e) => setAvatarUrl(e.target.value)}
@@ -1018,7 +1023,7 @@ export default function CharacterModal({
                             size="small"
                             InputProps={{
                               endAdornment: avatarUrl ? (
-                                <IconAction label="Quitar avatar" size="small" onClick={handleRemoveAvatar}>
+                                <IconAction label={t('removeAvatar')} size="small" onClick={handleRemoveAvatar}>
                                   <DeleteOutlineIcon fontSize="small" />
                                 </IconAction>
                               ) : null,
@@ -1028,7 +1033,7 @@ export default function CharacterModal({
                       </Box>
                       <TextField
                         select
-                        label="Carpeta"
+                        label={t('folder')}
                         value={folderId}
                         onChange={(e) => setFolderId(e.target.value)}
                         fullWidth
@@ -1036,7 +1041,7 @@ export default function CharacterModal({
                       >
                         {availableFolders.map((f) => (
                           <MenuItem key={f.id} value={f.id}>
-                            {f.name} {f.is_default ? '(Base)' : ''}
+                            {listText('folder', f.name)} {f.is_default ? t('baseFolder') : ''}
                           </MenuItem>
                         ))}
                       </TextField>
@@ -1044,8 +1049,8 @@ export default function CharacterModal({
                       {/* Global Character Switch */}
                       {renderToggle({
                         icon: <PublicIcon sx={{ fontSize: 18 }} color="secondary" />,
-                        label: 'Personaje Global',
-                        description: 'Disponible automáticamente en todas las historias del workspace.',
+                        label: t('globalCharacter'),
+                        description: t('globalHint'),
                         color: 'secondary',
                         checked: isGlobal,
                         onChange: setIsGlobal,
@@ -1091,13 +1096,13 @@ export default function CharacterModal({
               color="inherit"
               onClick={isPanel ? requestClose : onClose}
             >
-              Cancelar
+              {tCommon('cancel')}
             </CustomButton>
             <CustomButton
               type="submit"
               startIcon={isCloneMode ? <ContentCopyIcon fontSize="small" /> : undefined}
             >
-              {isCloneMode ? 'Confirmar Clonación' : character ? 'Guardar Cambios' : 'Crear Personaje'}
+              {isCloneMode ? t('confirmClone') : character ? t('save') : t('create')}
             </CustomButton>
           </Box>
         </Box>
@@ -1118,7 +1123,7 @@ export default function CharacterModal({
       // La clave cambia al cargar otra ficha: así se repite la animación de entrada
       <Box key={initToken} sx={{ display: 'flex', flexDirection: 'column', flexGrow: 1, minHeight: 0, animation: 'detail-panel-in 260ms cubic-bezier(0.2, 0, 0, 1)' }}>
         <Box className="detail-panel-bar detail-subheader" sx={{ display: 'flex', alignItems: 'center', gap: 1.2, px: 1.5, py: 1.2, borderBottom: 1, borderColor: 'divider', flexShrink: 0 }}>
-          <IconAction label="Volver a la lista" size="small" onClick={requestClose} sx={{ border: 1, borderColor: 'divider', borderRadius: 1.5, bgcolor: 'background.paper' }}>
+          <IconAction label={t('backToList')} size="small" onClick={requestClose} sx={{ border: 1, borderColor: 'divider', borderRadius: 1.5, bgcolor: 'background.paper' }}>
             <ArrowBackIcon fontSize="small" />
           </IconAction>
           <Box sx={{ minWidth: 0 }}>

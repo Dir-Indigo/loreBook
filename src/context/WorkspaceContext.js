@@ -3,6 +3,7 @@ import { ApiService } from '../utils/ApiService';
 import { useStory } from './StoryContext';
 import { DEFAULT_ENTITY_COLOR } from '../constants/constants';
 import { useNotify } from './FeedbackContext';
+import { useTranslations } from 'next-intl';
 
 const WorkspaceDataContext = createContext(null);
 const WorkspaceActionsContext = createContext(null);
@@ -51,9 +52,9 @@ const getEventCharacterIds = (event) => (
     .filter(Boolean)
 );
 
-const buildDuplicateEventData = (original, storyId, orderIndex, offsetX, offsetY) => ({
+const buildDuplicateEventData = (original, storyId, orderIndex, offsetX, offsetY, copyTitle) => ({
   story_id: storyId,
-  title: `${original.title} (Copia)`,
+  title: copyTitle(original.title),
   summary: original.summary || '',
   details: original.details || '',
   color_tag: original.color_tag || '#8d7b68',
@@ -73,6 +74,10 @@ export const WorkspaceProvider = ({ children }) => {
   const notify = useNotify();
   const notifyRef = useRef(notify);
   notifyRef.current = notify;
+  // Con una referencia, el texto no obliga a rehacer las acciones al duplicar
+  const tWorkspace = useTranslations('workspace');
+  const translateRef = useRef(tWorkspace);
+  translateRef.current = tWorkspace;
   const loadedStoryIdRef = useRef(null);
   const isFetchingStoryIdRef = useRef(null);
   const [dataLoading, setDataLoading] = useState(false);
@@ -316,7 +321,7 @@ export const WorkspaceProvider = ({ children }) => {
         setBoards((prev) => prev.filter((board) => board.id !== tempId));
         setActiveBoardId((current) => (current === tempId ? previousActiveBoardId : current));
         setEvents(previousEvents);
-        notifyRef.current?.error?.('No se pudo crear el tablero.');
+        notifyRef.current?.error?.(translateRef.current('errors.createBoard'));
         return null;
       }
 
@@ -345,7 +350,7 @@ export const WorkspaceProvider = ({ children }) => {
     const { data, error } = await ApiService.boards.update(realId, patch, null);
     if (error || !data) {
       setBoards((prev) => prev.map((board) => (board.id === boardId || board.id === realId ? { ...board, ...snapshot } : board)));
-      notifyRef.current?.error?.('No se pudo actualizar el tablero.');
+      notifyRef.current?.error?.(translateRef.current('errors.updateBoard'));
       return { data: null, error };
     }
     return { data, error: null };
@@ -395,7 +400,7 @@ export const WorkspaceProvider = ({ children }) => {
         setActiveBoardId(activeBoardId);
         setEvents(events);
       }
-      notifyRef.current?.error?.('No se pudo eliminar el tablero.');
+      notifyRef.current?.error?.(translateRef.current('errors.deleteBoard'));
       return { data: null, error: deleteResult.error };
     }
 
@@ -427,7 +432,7 @@ export const WorkspaceProvider = ({ children }) => {
     const result = await ApiService.events.createConnection(storyId, realSource, realTarget, null);
     if (result.error || !result.data) {
       setEventConnections((current) => current.filter((connection) => connection.id !== temporaryId));
-      notifyRef.current?.error?.('No se pudo crear la conexión.');
+      notifyRef.current?.error?.(translateRef.current('errors.createConnection'));
       return result;
     }
 
@@ -451,7 +456,7 @@ export const WorkspaceProvider = ({ children }) => {
     const result = await ApiService.events.deleteConnection({ storyId, source: realSource, target: realTarget }, null);
     if (result?.error) {
       setEventConnections(previous);
-      notifyRef.current?.error?.('No se pudo eliminar la conexión.');
+      notifyRef.current?.error?.(translateRef.current('errors.deleteConnection'));
     }
     return result;
   }, [resolveId]);
@@ -494,7 +499,7 @@ export const WorkspaceProvider = ({ children }) => {
       if (queues.get(realId) === task) queues.delete(realId);
       if (result.error) {
         patchEventLocal(realId, snapshot);
-        notifyRef.current?.error?.('No se pudo guardar el evento. Se restauró el estado anterior.');
+        notifyRef.current?.error?.(translateRef.current('errors.saveEvent'));
       }
       return result;
     }
@@ -523,7 +528,7 @@ export const WorkspaceProvider = ({ children }) => {
 
       if (result.error || !result.data) {
         removeEventLocal(tempId);
-        notifyRef.current?.error?.('No se pudo crear el evento.');
+        notifyRef.current?.error?.(translateRef.current('errors.createEvent'));
         return { data: null, error: result.error || new Error('No se pudo crear el evento') };
       }
       idMapRef.current.set(tempId, result.data.id);
@@ -551,7 +556,7 @@ export const WorkspaceProvider = ({ children }) => {
       setEvents(events);
       setAllEvents(allEvents);
       setEventConnections(eventConnections);
-      notifyRef.current?.error?.('No se pudo eliminar el evento.');
+      notifyRef.current?.error?.(translateRef.current('errors.deleteEvent'));
     }
     return result;
   }, [removeEventLocal, resolveId]);
@@ -563,7 +568,7 @@ export const WorkspaceProvider = ({ children }) => {
     let nextOrderIndex = getNextOrderIndex(latestRef.current.events);
     const now = new Date().toISOString();
     const drafts = originalEvents.map((originalEvent, index) => {
-      const eventData = buildDuplicateEventData(originalEvent, storyId, nextOrderIndex + index, 50 + (index * 20), 40 + (index * 20));
+      const eventData = buildDuplicateEventData(originalEvent, storyId, nextOrderIndex + index, 50 + (index * 20), 40 + (index * 20), (title) => translateRef.current('copyTitle', { title }));
       const tempId = makeTempId('event');
       const characterIds = getEventCharacterIds(originalEvent);
       return {
@@ -590,7 +595,7 @@ export const WorkspaceProvider = ({ children }) => {
         const { data, error } = await ApiService.events.create(draft.eventData, draft.characterIds, boardId, null);
         if (error || !data?.id) {
           removeEventLocal(draft.tempId);
-          notifyRef.current?.error?.('No se pudo duplicar un evento.');
+          notifyRef.current?.error?.(translateRef.current('errors.duplicateEvent'));
           continue;
         }
         idMapRef.current.set(draft.tempId, data.id);
@@ -678,7 +683,7 @@ export const WorkspaceProvider = ({ children }) => {
       const result = await ApiService.characters.update(realId, charData, null);
       if (result?.error) {
         setCharacters((prev) => prev.map((c) => (c.id === realId || c.id === selectedCharacterId ? { ...c, ...snapshot } : c)));
-        notifyRef.current?.error?.('No se pudo guardar el personaje. Se restauró el estado anterior.');
+        notifyRef.current?.error?.(translateRef.current('errors.saveCharacter'));
       } else if (result?.data) {
         setCharacters((prev) => prev.map((c) => (c.id === realId ? { ...c, ...result.data } : c)));
       }
@@ -693,7 +698,7 @@ export const WorkspaceProvider = ({ children }) => {
       const result = await ApiService.characters.create({ ...charData, story_id: storyId }, null);
       if (result?.error || !result?.data) {
         setCharacters((prev) => prev.filter((c) => c.id !== tempId));
-        notifyRef.current?.error?.('No se pudo crear el personaje.');
+        notifyRef.current?.error?.(translateRef.current('errors.createCharacter'));
         return { result, realId: null };
       }
       idMapRef.current.set(tempId, result.data.id);
@@ -773,7 +778,7 @@ export const WorkspaceProvider = ({ children }) => {
     const result = await ApiService.characters.moveToFolder(realIds, folderId, null);
     if (result?.error) {
       applyChanges(previous);
-      notifyRef.current?.error?.('No se pudo mover el personaje a la carpeta.');
+      notifyRef.current?.error?.(translateRef.current('errors.moveCharacter'));
     }
     return result;
   }, [resolveId]);
@@ -799,7 +804,7 @@ export const WorkspaceProvider = ({ children }) => {
     const result = await ApiService.relationships.create({ ...relData, story_id: storyId }, null);
     if (result?.error || !result?.data) {
       setRelationships((prev) => prev.filter((r) => r.id !== tempId));
-      notifyRef.current?.error?.('No se pudo crear la relación.');
+      notifyRef.current?.error?.(translateRef.current('errors.createRelationship'));
       return result;
     }
     setRelationships((prev) => prev.map((r) => (r.id === tempId ? result.data : r)));

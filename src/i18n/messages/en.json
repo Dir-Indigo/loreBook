@@ -1,0 +1,2284 @@
+{
+  "meta": {
+    "description": "Novelian - A storytelling platform to manage universes and sequential timelines"
+  },
+  "language": {
+    "label": "Idioma / Language"
+  },
+  "landing": {
+    "headTitle": "Novelian — Plan, build and write your stories",
+    "headDescription": "Novelian brings story structure, characters, ideas and a manuscript with backups together in one place for writers and worldbuilders.",
+    "ogDescription": "Plan, build and write your stories in one place.",
+    "nav": {
+      "features": "Features",
+      "signIn": "Sign in",
+      "mySpace": "My studio",
+      "start": "Get started"
+    },
+    "hero": {
+      "eyebrow": "For writers and worldbuilders",
+      "title": "Plan, build and write your stories",
+      "titleAccent": "in one place",
+      "text": "Novelian connects your plot canvas, your characters, your ideas and your manuscript. Fewer tabs and loose notes; more time to tell your story.",
+      "goWorkspace": "Go to my workspace",
+      "startNow": "Start now",
+      "seeFeatures": "See what's included"
+    },
+    "topics": {
+      "plots": "Plots",
+      "characters": "Characters",
+      "ideas": "Ideas",
+      "chapters": "Chapters",
+      "universes": "Universes",
+      "relationships": "Relationships",
+      "backups": "Backups",
+      "sepia": "Sepia mode",
+      "night": "Night mode"
+    },
+    "mock": {
+      "storyTitle": "Shadow Valley",
+      "boards": "Boards",
+      "mainBoard": "Main",
+      "scenes": {
+        "firstDay": "The first day",
+        "oath": "Oath of revenge",
+        "oathShort": "The oath",
+        "consolidation": "Taking hold",
+        "sequel": "Aftermath"
+      },
+      "cast": "Your cast · {count}",
+      "shadow": "Shade",
+      "notes": {
+        "fog": "The fog only appears when someone lies.",
+        "letter": "Who wrote the first letter?",
+        "bridge": "The bridge collapses in chapter 3.",
+        "song": "Iris recognises the song before anyone else.",
+        "map": "A map drawn upside down."
+      },
+      "tagIdea": "Idea",
+      "tagPending": "To do",
+      "tagDone": "Done",
+      "moreIdeas": "more ideas in the pile",
+      "view": "View ▾",
+      "chapter": "Chapter 1",
+      "paragraph": "Fog covered the valley as Mara crossed the bridge. <strong>No one</strong> could know what she carried, not even Kael, who waited on the other side with empty hands and the look of someone who already knows the ending.",
+      "words": "163 words",
+      "saved": "Saved automatically"
+    },
+    "showcase": {
+      "plot": {
+        "eyebrow": "Story structure",
+        "title": "See the thread of your story at a glance",
+        "text": "Every scene is a card on an endless canvas. Drag them, connect them and lay out parallel plots on separate boards.",
+        "bullet1": "Double-click to create a scene instantly",
+        "bullet2": "Links between events and the characters in them",
+        "bullet3": "Several boards for parallel plots"
+      },
+      "characters": {
+        "eyebrow": "Characters",
+        "title": "Your cast, always at hand",
+        "text": "Full profiles with role, biography, psychology and bonds. Organise them with folders and tags, and reuse them across stories.",
+        "bullet1": "Your own folders, tags and archetypes",
+        "bullet2": "Relationships between characters",
+        "bullet3": "Export profiles whenever you need them"
+      },
+      "ideas": {
+        "eyebrow": "Ideas",
+        "title": "Every idea has a place",
+        "text": "Capture an idea in seconds and sort it: idea, to do, done or discarded. Nothing gets lost between inspiration and manuscript.",
+        "bullet1": "Wall view or board by status",
+        "bullet2": "Any idea can be linked to a story",
+        "bullet3": "Search and filters to find it",
+        "frame": "Idea board"
+      },
+      "manuscript": {
+        "eyebrow": "Manuscript",
+        "title": "Write comfortably, without fear of losing anything",
+        "text": "An editor made for prose, with bold, sepia and soft night modes that are easy on your eyes, and constant autosave.",
+        "bullet1": "Autosave: your text is never left halfway",
+        "bullet2": "Backups with change comparison",
+        "bullet3": "Theme, font and spacing the way you like"
+      }
+    },
+    "features": {
+      "title": "Everything your story needs",
+      "subtitle": "Tools designed for the way writing really happens: from the first spark to the last chapter.",
+      "plot": {
+        "title": "Visual story structure",
+        "text": "An endless canvas where every scene is a card. Connect them, reorder them and see the thread of your story at a glance, with several boards for parallel plots."
+      },
+      "characters": {
+        "title": "Characters that remember",
+        "text": "Full profiles with roles, tags, folders and relationships. Mark who appears in each scene and reuse characters across stories."
+      },
+      "ideas": {
+        "title": "Idea board",
+        "text": "Capture an idea in seconds and sort it: idea, to do, done or discarded. Nothing gets lost between inspiration and manuscript."
+      },
+      "manuscript": {
+        "title": "Manuscript with backups",
+        "text": "Write chapter by chapter with autosave and bold. Create backups, compare changes and go back whenever you want."
+      },
+      "universes": {
+        "title": "Universes and multiple stories",
+        "text": "Group your stories into a shared universe and share global characters between them, without doing the work twice."
+      },
+      "speed": {
+        "title": "Fast and uninterrupted",
+        "text": "Write and organize without waiting."
+      }
+    },
+    "steps": {
+      "title": "Start in three steps",
+      "one": {
+        "title": "Create your story",
+        "text": "Give it a title, a genre and a cover. You start with a board ready to use."
+      },
+      "two": {
+        "title": "Build your world",
+        "text": "Add characters, scenes and ideas. Connect everything on the canvas."
+      },
+      "three": {
+        "title": "Write without fear",
+        "text": "Draft your chapters with autosave and create backups whenever you like."
+      }
+    },
+    "cta": {
+      "title": "Your next story starts here",
+      "text": "Sort your ideas, shape your world and write knowing nothing gets lost."
+    },
+    "footer": {
+      "madeBy": "Made by your friend Director Dorian"
+    }
+  },
+  "login": {
+    "tagline": "Worldbuilding and sequential timeline platform",
+    "showcaseTitle": "Plan, build and write your stories in one place",
+    "notes": {
+      "letter": "Mara keeps a letter no one else has read.",
+      "ending": "What if Kael already knows the ending?"
+    },
+    "welcomeBack": "Good to see you again",
+    "createTitle": "Create your account",
+    "welcomeBackHint": "Sign in to keep building your story.",
+    "createHint": "Start shaping your world.",
+    "tabSignIn": "Sign in",
+    "tabSignUp": "Sign up",
+    "email": "Email",
+    "password": "Password",
+    "fullName": "Full name or pen name",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "enter": "Enter the studio",
+    "create": "Create account",
+    "noAccount": "Don't have an account yet?",
+    "haveAccount": "Already have an account?",
+    "register": "Sign up",
+    "signIn": "Sign in",
+    "back": "Back to home",
+    "created": "Account created and signed in!",
+    "signInFailed": "Couldn't sign in. Check your details.",
+    "signUpFailed": "Couldn't create the account",
+    "unexpected": "Something unexpected happened"
+  },
+  "auth": {
+    "sessionExpired": "Your session expired. Sign in again to continue.",
+    "errors": {
+      "invalid_credentials": "Wrong email or password.",
+      "email_in_use": "That email is already in use. Sign in with it or register with another one.",
+      "email_not_confirmed": "Confirm your account from the email we sent you, then sign in.",
+      "session_not_started": "Your account was created, but we couldn't sign you in. Try the “Sign in” tab.",
+      "weak_password": "That password isn't strong enough. Use a longer or harder to guess one.",
+      "over_request_rate_limit": "Too many attempts. Wait a moment and try again.",
+      "over_email_send_rate_limit": "Too many emails were sent. Wait a few minutes and try again."
+    }
+  },
+  "common": {
+    "cancel": "Cancel",
+    "create": "Create",
+    "new": "New",
+    "close": "Close",
+    "delete": "Delete",
+    "rename": "Rename",
+    "options": "Options",
+    "clearSearch": "Clear search",
+    "openPanel": "Open panel",
+    "closePanel": "Close panel",
+    "folderColor": "Folder colour",
+    "folderNamePlaceholder": "Folder name...",
+    "global": "Global",
+    "story": "Story",
+    "loadingView": "Loading view...",
+    "moreInfo": "More information"
+  },
+  "feedback": {
+    "title": "Confirm this action?",
+    "confirm": "Confirm",
+    "typeToConfirm": "Type \"{text}\" to confirm"
+  },
+  "views": {
+    "ideas": {
+      "label": "Idea Board",
+      "shortLabel": "Ideas",
+      "navLabel": "Ideas",
+      "navShortLabel": "Ideas",
+      "description": "One central board for ideas, quick notes and brainstorming"
+    },
+    "characters": {
+      "label": "Characters",
+      "shortLabel": "Characters",
+      "navLabel": "Characters",
+      "navShortLabel": "Characters",
+      "description": "Full profiles, relationships, folders and tags"
+    },
+    "events": {
+      "label": "Events & Plots",
+      "shortLabel": "Plots",
+      "navLabel": "Story Structure",
+      "navShortLabel": "Structure",
+      "description": "Visual canvas for storylines, boards and events"
+    },
+    "manuscript": {
+      "label": "Chapters & Manuscript",
+      "shortLabel": "Manuscript",
+      "navLabel": "Chapters",
+      "navShortLabel": "Chapters",
+      "description": "Continuous chapter-by-chapter writing with version history and Git-style diffs"
+    }
+  },
+  "noteStatus": {
+    "all": "All statuses",
+    "idea": "Idea",
+    "pending": "To do",
+    "done": "Done",
+    "discarded": "Discarded"
+  },
+  "noteSort": {
+    "created_desc": "Created: newest first",
+    "created_asc": "Created: oldest first",
+    "updated_desc": "Edited: newest first",
+    "updated_asc": "Edited: oldest first",
+    "alpha_asc": "Text: A → Z",
+    "alpha_desc": "Text: Z → A",
+    "status": "By status",
+    "story": "By story"
+  },
+  "importance": {
+    "medium": "Main",
+    "low": "Secondary",
+    "high": "Climax"
+  },
+  "chapterStatus": {
+    "draft": "Draft",
+    "review": "In review",
+    "reviewShort": "Review",
+    "done": "Finished"
+  },
+  "navbar": {
+    "changeStory": "Switch story",
+    "activeStory": "Current story: {title}. Switch story",
+    "selectStory": "Select a story",
+    "universe": "Universe: {title}",
+    "searchTooltip": "Search and quick create (Ctrl + K)",
+    "search": "Search",
+    "quickSearch": "Search and quick create",
+    "dynamics": "Games",
+    "dynamicsTooltip": "Creative games with your story",
+    "goToCanvas": "Go to the canvas",
+    "adminTooltip": "Admin panel (SuperAdmin)",
+    "canvas": "Canvas",
+    "admin": "Admin",
+    "helpTooltip": "Help and user guide",
+    "preferences": "Preferences",
+    "writer": "Writer",
+    "openMenu": "Open navigation menu",
+    "user": "User",
+    "eventsCanvas": "Event canvas",
+    "ideaBoard": "Idea board",
+    "characters": "Characters",
+    "help": "Help and guide",
+    "adminPanel": "Admin panel",
+    "signOut": "Sign out"
+  },
+  "preferences": {
+    "title": "Preferences",
+    "close": "Close preferences",
+    "theme": "Colour theme",
+    "font": "Font",
+    "fontGroup": "App font",
+    "startView": "Section shown when opening a story",
+    "startViewChosen": "You will start there when you open the studio or switch stories.",
+    "startViewAuto": "Automatic: you start in Plots and, when you switch stories, you stay in the section you were in.",
+    "automatic": "Automatic",
+    "startOptions": {
+      "ideas": "Ideas",
+      "characters": "Characters",
+      "events": "Plots",
+      "manuscript": "Chapters"
+    },
+    "tour": "Tutorial",
+    "tourHint": "Walk through the main features and practise by creating an idea, a character and an event.",
+    "tourButton": "Take the tutorial",
+    "storyGuide": "Story guide",
+    "storyGuideHint": "See the walkthrough of the story selector again.",
+    "storyGuideButton": "Show the guide",
+    "themes": {
+      "warm_sand": "Writer's Sepia",
+      "muted_dark": "Dimmed Night",
+      "slate_executive": "Executive Grey"
+    },
+    "fonts": {
+      "outfit": "Modern",
+      "inter": "Clear",
+      "nunito": "Rounded",
+      "lora": "Literary",
+      "handwriting": "Handwritten"
+    }
+  },
+  "workspaceBar": {
+    "newScene": "New scene",
+    "newCharacter": "New character",
+    "newNote": "New note",
+    "newChapter": "New chapter",
+    "captureIdea": "Capture a quick idea",
+    "ideasCount": "Ideas · {count}",
+    "soon": "Soon",
+    "moreCreate": "More ways to create",
+    "createCharacter": "Create character",
+    "hideToolbar": "Hide toolbar",
+    "showToolbar": "Show toolbar",
+    "board": "Board",
+    "boardsHeading": "PLOT BOARDS ({count})",
+    "sceneStats": "<strong>{scenes}</strong> {scenes, plural, one {scene} other {scenes}} · <strong>{connections}</strong> {connections, plural, one {connection} other {connections}}",
+    "doubleClickTooltip": "Double-click any empty spot on the canvas to create a new event instantly",
+    "doubleClickHint": "Double-click the canvas to create a scene",
+    "zoomSummary": "You are zoomed far out, so the summary turns on by itself. Zoom in to see the detail.",
+    "eventsView": "Event view",
+    "detailed": "Detailed",
+    "summary": "Summary",
+    "summaryAuto": "Summary (auto)",
+    "selectChapter": "Select a chapter",
+    "chaptersHeading": "CHAPTERS ({count})",
+    "chapterStatusLabel": "Chapter status",
+    "seeChangesTooltip": "See the changes made since the last backup",
+    "noChanges": "There are no new changes since the last backup.",
+    "seeChanges": "View changes",
+    "upToDate": "Backup up to date",
+    "upToDateSeeChanges": "Backup up to date. View changes",
+    "words": "{count, plural, one {# word} other {# words}}",
+    "closeReview": "Close the comparison review view",
+    "openReview": "Turn on live comparison Review Mode",
+    "reviewOn": "Review on",
+    "reviewMode": "Review mode",
+    "backupTooltip": "Your text already saves itself. This creates a backup you can go back to ({max} are kept).",
+    "backupTooltipReplace": "Your text already saves itself. This creates a backup you can go back to ({max} are kept; the oldest one is replaced).",
+    "createBackup": "Create backup",
+    "createBackupShort": "Back up",
+    "history": "Saved backups (max. {max})",
+    "moreOptionsDirty": "More options: some changes are not backed up",
+    "moreOptions": "More options",
+    "wordsInChapter": "{count, plural, one {# word} other {# words}} in this chapter",
+    "changesSince": "+{added} −{removed} since the last backup",
+    "backupCurrent": "The backup is up to date",
+    "reviewActiveHint": "On: tap to close it",
+    "reviewHint": "Compare live with the last backup",
+    "savedBackups": "Saved backups",
+    "keptMax": "Up to {max} are kept"
+  },
+  "charactersToolbar": {
+    "local": "Local",
+    "global": "Global",
+    "all": "All",
+    "gallery": "Mosaic (portrait gallery)",
+    "compact": "Compact view",
+    "medium": "Medium view",
+    "detailed": "Detailed view",
+    "searchPlaceholder": "Search character or tag…",
+    "filters": "Filters",
+    "filtersDialog": "Character filters",
+    "tag": "Tag",
+    "filterByTag": "Filter by tag",
+    "allTags": "All tags",
+    "role": "Role",
+    "filterByRole": "Filter by role",
+    "allRoles": "All roles",
+    "noRole": "No role",
+    "order": "Order",
+    "sortCharacters": "Sort characters",
+    "sortNameAsc": "Name A-Z",
+    "sortNameDesc": "Name Z-A",
+    "sortRecent": "Most recent",
+    "sortImage": "With picture first",
+    "sortSpecial": "Special first",
+    "sortVital": "Vital status",
+    "sortLifeStage": "Life stage",
+    "sortAlignment": "Alignment",
+    "sortGender": "Gender",
+    "activeFolder": "Folder: {name}",
+    "shown": "{count} shown",
+    "viewMode": "View mode",
+    "hideDescriptions": "Hide descriptions",
+    "showDescriptions": "Show descriptions",
+    "neutralCards": "Neutral cards (colour accent only)",
+    "colorCards": "Cards with a coloured background",
+    "ungroup": "Ungroup sections",
+    "group": "Group sections",
+    "manage": "Manage",
+    "archetypes": "Archetypes ({count})",
+    "tags": "Tags ({count})",
+    "export": "Export"
+  },
+  "ideasToolbar": {
+    "wall": "Wall",
+    "board": "Board",
+    "allStatuses": "All",
+    "searchPlaceholder": "Search ideas…",
+    "filters": "Filters",
+    "filtersDialog": "Idea filters",
+    "status": "Status",
+    "filterByStory": "Filter by story",
+    "allStories": "All stories",
+    "order": "Order",
+    "sortIdeas": "Sort ideas",
+    "sortNeedsAll": "This order needs every idea loaded",
+    "filterNeedsAll": "Every idea is loaded to show this filter",
+    "loadAllHint": "Load every idea instead of just the first page",
+    "loadAll": "Load all ({count})",
+    "viewMode": "View mode"
+  },
+  "writingToolbar": {
+    "textFormat": "Text formatting",
+    "boldTooltip": "Bold (Ctrl+B)",
+    "bold": "Bold",
+    "smaller": "Smaller text",
+    "decrease": "Decrease font size",
+    "larger": "Larger text",
+    "increase": "Increase font size",
+    "textView": "Text view",
+    "view": "View",
+    "reset": "Reset view",
+    "menus": {
+      "theme": "Theme",
+      "font": "Font",
+      "lineHeight": "Line spacing",
+      "width": "Text width"
+    },
+    "spacing": {
+      "compact": "Compact",
+      "normal": "Normal",
+      "wide": "Wide"
+    },
+    "themes": {
+      "normal": "Normal",
+      "sepia": "Sepia",
+      "night": "Soft night"
+    },
+    "fonts": {
+      "app": "App font",
+      "serif": "Serif",
+      "sans": "Sans serif"
+    },
+    "widths": {
+      "sm": "Narrow",
+      "md": "Medium",
+      "lg": "Wide"
+    }
+  },
+  "sidebar": {
+    "expand": "Expand sidebar",
+    "collapse": "Collapse side panel",
+    "storiesTooltip": "Stories ({title})",
+    "none": "None",
+    "tabs": {
+      "ideas": "Ideas",
+      "characters": "Characters",
+      "plots": "Plots",
+      "chapters": "Chapters",
+      "story": "Overview"
+    },
+    "hints": {
+      "ideas": "Story ideas ({count})",
+      "characters": "Characters and folders ({count})",
+      "plots": "Plots ({count, plural, one {# board} other {# boards}})",
+      "chapters": "Manuscript chapters",
+      "story": "Summary and information"
+    },
+    "createEventActive": "Create event on the active board",
+    "noStory": "No story selected",
+    "unlinkTabs": "Tabs linked: turn off",
+    "linkTabs": "Link sidebar tabs with workspace tabs",
+    "changeCover": "Change cover",
+    "newBoardName": "New board",
+    "principalLocked": "The “Main” folder can’t be deleted.",
+    "boardsTitle": "Story boards",
+    "boardsCount": "{count} in this story",
+    "createRootBoard": "Create a new top-level board",
+    "noBoards": "No boards yet. Press “New” to create your first storyline.",
+    "searchCharacter": "Search character...",
+    "openCharactersPanel": "Open the characters side panel",
+    "createCharacterFolder": "Create character folder",
+    "openCharacterManager": "Open the full character manager",
+    "allCharacters": "All characters",
+    "noFolders": "No character folders yet. Click the folder + icon to create one.",
+    "archetypes": "Archetypes",
+    "tags": "Tags",
+    "characterDrawer": "Character drawer",
+    "newSubBoard": "New sub-board",
+    "newBoard": "New board",
+    "boardNameLabel": "Board name",
+    "boardNamePlaceholder": "Arc 1, Flashback, Alternate line...",
+    "cropTitle": "Crop and optimise cover",
+    "coverTitle": "Story cover",
+    "coverHint": "Customise the wide cover that identifies your current story.",
+    "uploadImage": "Upload image",
+    "urlLink": "URL link",
+    "uploading": "Uploading and optimising...",
+    "pickImage": "Choose an image from your device",
+    "formats": "Formats: JPG, PNG or WebP.",
+    "imageUrl": "Image URL",
+    "preview": "Preview: {title}",
+    "removeCover": "Remove current cover",
+    "saveCover": "Save cover"
+  },
+  "storySheet": {
+    "universe": "Universe: {title}",
+    "universeRoot": "Universe root",
+    "synopsis": "Synopsis",
+    "noSynopsis": "No synopsis yet. Edit it from the story selector.",
+    "manuscript": "Manuscript",
+    "words": "Words",
+    "chapters": "Chapters",
+    "average": "Avg./ch.",
+    "structure": "Structure and world",
+    "scenes": "Scenes",
+    "connections": "{count, plural, one {# connection} other {# connections}}",
+    "boards": "Boards",
+    "characters": "Characters",
+    "localGlobal": "{local} local · {global} global",
+    "relationships": "Relationships",
+    "cast": "Cast by role",
+    "noRole": "No role",
+    "created": "Created: {date}",
+    "updated": "Updated: {date}",
+    "export": "Export story",
+    "changeCover": "Change wide cover"
+  },
+  "boardTree": {
+    "collapse": "Collapse board",
+    "expand": "Expand board",
+    "createSubBoard": "Create sub-folder (sub-board)",
+    "options": "Board options",
+    "createEventHere": "Create event here",
+    "createSubFolder": "Create sub-folder",
+    "deleteFolder": "Delete folder",
+    "eventName": "Event name",
+    "renameEvent": "Rename event",
+    "deleteEvent": "Delete event"
+  },
+  "folderTree": {
+    "collapse": "Collapse folder",
+    "expand": "Expand folder",
+    "createSubfolder": "Create subfolder",
+    "options": "Folder options",
+    "tagCharacters": "Tag characters...",
+    "inThisFolder": "{count} in this folder",
+    "deleteFolder": "Delete folder",
+    "movedToMain": "Characters will move to “Main”",
+    "moveToOther": "Move to another folder",
+    "moveToFolder": "Move to folder...",
+    "editProfile": "Edit profile"
+  },
+  "sidebarIdeas": {
+    "title": "Ideas",
+    "count": "{count} in this story",
+    "seeNotes": "View notes",
+    "openBoard": "Open the main idea board",
+    "placeholder": "Write an idea… (Enter to save, Shift+Enter for a new line)",
+    "save": "Save idea",
+    "byStatus": "Ideas by status",
+    "scope": "Scope",
+    "inStory": "In {title}",
+    "thisStory": "This story",
+    "pinned": "Pinned ({count})"
+  },
+  "sidebarChapters": {
+    "title": "Chapters",
+    "caption": "{chapters, plural, one {# chapter} other {# chapters}} · {words} words",
+    "openEditor": "Open the editor in the workspace",
+    "empty": "You haven't created any chapters for this story yet.",
+    "firstChapterName": "Chapter 1",
+    "createFirst": "Create Chapter 1",
+    "unsaved": "Changes not saved as a version",
+    "words": "{count, plural, one {# word} other {# words}}",
+    "options": "Chapter options",
+    "editOnCanvas": "Edit in the workspace",
+    "deleteTitle": "Delete chapter",
+    "deleteDescription": "\"{title}\" and its version history will be deleted. This can’t be undone."
+  },
+  "detailPanel": {
+    "section": "Panel section",
+    "ideas": "Ideas",
+    "characters": "Characters",
+    "plots": "Plots",
+    "unpin": "Unpin panel",
+    "pin": "Pin panel to the side"
+  },
+  "notesPanel": {
+    "noText": "(No text)",
+    "deleteNote": "Delete note",
+    "global": "Global",
+    "all": "All",
+    "hideSearch": "Hide search",
+    "searchIdeas": "Search ideas",
+    "compactMode": "Compact list mode",
+    "cardsMode": "Card mode",
+    "openBoard": "Open the main board",
+    "searchPlaceholder": "Search by text or keyword...",
+    "ideaColor": "Idea colour",
+    "captureGlobal": "Capture a global idea (Enter)...",
+    "captureFor": "Idea for {title} (Enter)...",
+    "capture": "Write a quick idea...",
+    "addNote": "Add note",
+    "empty": "No ideas match the current filters.",
+    "page": "Page {page} of {total} ({count, plural, one {# idea} other {# ideas}})",
+    "previous": "Previous page",
+    "next": "Next page"
+  },
+  "charactersPanel": {
+    "sheets": "Profiles",
+    "archetypes": "Archetypes",
+    "tags": "Tags",
+    "global": "Global",
+    "links": "Bonds",
+    "newCharacter": "New character",
+    "advanced": "Advanced management",
+    "emptyLocal": "There are no characters in this story yet.",
+    "globalHint": "Characters shared across projects. You can link them or create an independent local copy.",
+    "emptyGlobal": "There are no global characters available.",
+    "newLink": "Create a new bond",
+    "source": "From character",
+    "linkType": "Bond type",
+    "target": "To character",
+    "linkDetail": "Detail / context (optional)",
+    "linkPlaceholder": "E.g. Childhood friends in Ppinedale...",
+    "saveLink": "Save bond",
+    "existingLinks": "Existing bonds ({count})",
+    "emptyLinks": "There are no relationships between this story’s characters yet.",
+    "unknown": "Unknown",
+    "deleteLink": "Delete bond",
+    "selectAll": "Select all",
+    "copy": "Create a copy",
+    "makeGlobal": "Make global",
+    "removeGlobal": "Remove from global",
+    "deleteSelected": "Delete selected"
+  },
+  "plotsPanel": {
+    "characters": "Characters: {names}",
+    "searchEvent": "Search event...",
+    "searchEventLabel": "Search event",
+    "seeCanvas": "See the plot canvas",
+    "noMatch": "No events match your search.",
+    "noBoards": "This story doesn't have any plot boards yet.",
+    "events": "{count, plural, one {# event} other {# events}}",
+    "onCanvas": " · on the canvas",
+    "newEventIn": "New event in {board}",
+    "noEvents": "No events yet.",
+    "newEvent": "New event"
+  },
+  "deletion": {
+    "characterTitle": "Delete character",
+    "charactersTitle": "Delete {count} characters",
+    "characterDescription": "{name} and their relationships will be permanently deleted. This can’t be undone.",
+    "thisCharacter": "This character",
+    "charactersDescription": "They and their relationships will be permanently deleted. This can’t be undone.",
+    "eventTitle": "Delete event",
+    "eventDescription": "“{title}” and its connections will be permanently deleted. This can’t be undone.",
+    "thisEventDescription": "This event and its connections will be permanently deleted. This can’t be undone.",
+    "characterFailed": "Couldn't delete the character.",
+    "sheetClosed": "The character profile was closed because you switched stories."
+  },
+  "colorPicker": {
+    "eventColor": "Event colour",
+    "colors": "Colours",
+    "color": "Colour {color}",
+    "custom": "Pick another colour",
+    "removeDefault": "Stop using as default colour",
+    "setDefault": "Use as default colour",
+    "noColor": "Leave without colour"
+  },
+  "selection": {
+    "actions": "Selection actions",
+    "clear": "Clear selection"
+  },
+  "crop": {
+    "coverTitle": "Crop wide cover",
+    "avatarTitle": "Crop and frame avatar",
+    "hint": "Drag the image to place it in the frame and adjust the zoom.",
+    "zoomOut": "Zoom out",
+    "zoomIn": "Zoom in",
+    "processing": "Optimising and uploading…",
+    "apply": "Apply cover"
+  },
+  "pullToRefresh": {
+    "refreshing": "Refreshing...",
+    "release": "Release to reload",
+    "pull": "Pull to reload"
+  },
+  "ideaCard": {
+    "pinned": "Pinned idea",
+    "changeStatus": "Change status",
+    "linkedStory": "Linked story: {title}",
+    "globalIdea": "Global idea (not linked to a story)",
+    "global": "Global",
+    "options": "Idea options",
+    "editHint": "Ctrl + Enter or click outside to save · Esc to cancel",
+    "tapToWrite": "Tap here to write something…",
+    "seeLess": "Show less",
+    "seeMore": "Show more",
+    "edited": "Edited {date}",
+    "copied": "Copied",
+    "edit": "Edit",
+    "unpin": "Unpin",
+    "pin": "Pin to the top",
+    "copyText": "Copy text",
+    "changeColor": "Change colour",
+    "delete": "Delete idea",
+    "linkHeading": "LINK TO STORY:",
+    "globalOption": "Global (no story)",
+    "globalOptionHint": "Available across the whole workspace"
+  },
+  "ideasView": {
+    "inPile": "{count, plural, one {more idea in the pile} other {more ideas in the pile}}",
+    "inSight": "{loaded} of {total} in view",
+    "loading": "Loading…",
+    "showAll": "Show all",
+    "loadedOnly": "Search and counters only include the loaded ones.",
+    "capturePlaceholder": "Capture an idea and press Enter...",
+    "global": "Global",
+    "ideaColor": "Idea colour",
+    "addIdea": "Add idea",
+    "title": "Central Idea Board",
+    "loadingIdeas": "Loading your ideas...",
+    "noMatch": "No ideas match that search",
+    "noneInFilter": "There are no ideas in this filter"
+  },
+  "characterCard": {
+    "bioPlaceholder": "Write the biography…",
+    "bioKeys": "Tab next character · Ctrl+Enter to save · Esc to cancel",
+    "bioEdit": "Click to edit the biography",
+    "bioAdd": "Add a biography…",
+    "noRole": "No role",
+    "edit": "Edit character",
+    "clone": "Clone character",
+    "localCopy": "Make a local copy",
+    "localCopyHint": "Save in this story",
+    "moveToFolder": "Move to folder…",
+    "manageTags": "Manage tags…",
+    "delete": "Delete",
+    "standard": "Standard",
+    "own": "Yours ({count})",
+    "noOwnArchetypes": "You don't have your own archetypes yet.",
+    "noBio": "No biography",
+    "hint": "Click to open the profile • Double-click to edit • Click the role to change it",
+    "options": "Character options",
+    "globalCharacter": "Global character",
+    "changePhoto": "Change photo of {name}"
+  },
+  "moveToFolder": {
+    "title": "Move to folder",
+    "one": "Move {name} to a new folder",
+    "many": "Move {count} selected characters to a folder",
+    "confirm": "Move to this folder",
+    "pick": "Choose the destination folder:"
+  },
+  "copyGlobal": {
+    "titleMany": "Copy characters to story",
+    "titleOne": "Create local copy",
+    "target": "Destination story:",
+    "thisStory": "this story",
+    "bornHere": "Created in this story",
+    "noRole": "No role",
+    "warning": "Duplicate warning:",
+    "redundantMany": "{count, plural, one {# of the selected characters was} other {# of the selected characters were}} created in this story and already belongs to it. A local copy will create duplicates in the same story, but you can continue if you want.",
+    "redundantOne": "This global character was created in this story and already belongs to it.",
+    "info": "An independent local profile will be created just for this story. The original global character stays untouched in the workspace.",
+    "anyway": "Create the copy anyway",
+    "confirmMany": "Confirm copies"
+  },
+  "characterPicker": {
+    "title": "Characters",
+    "filter": "Filter characters...",
+    "noMatch": "No characters match",
+    "empty": "There are no characters in this story yet"
+  },
+  "characterForm": {
+    "cloneSuffix": " (Alternate Version)",
+    "discardTitle": "Discard changes",
+    "discardText": "Your changes to this profile haven't been saved.",
+    "discard": "Discard",
+    "keepEditing": "Keep editing",
+    "titleClone": "Clone character / alternate version",
+    "titleEdit": "Edit character profile",
+    "titleNew": "Create a new character",
+    "subtitleClone": "Make an exact copy to reuse as a template or variant",
+    "subtitle": "Set up the essentials of your character",
+    "withPhoto": "Has photo",
+    "global": "Global",
+    "cloneInfo": "The whole profile of <strong>{name}</strong> will be cloned, including biography, archetype, tags and colour.",
+    "suffix": "Suffix or new identifier",
+    "suffixHint": "For example: (Future Version), (Multiverse B), (Clone)",
+    "avatarTooltip": "Click to upload or change the avatar photo",
+    "name": "Character name *",
+    "namePlaceholder": "E.g. Elena Voss, Lord Brandon, Kira...",
+    "archetype": "Archetype / role",
+    "noRole": "No role",
+    "standard": "Standard",
+    "own": "Yours ({count})",
+    "noOwnArchetypes": "You don't have your own archetypes yet.",
+    "color": "Character colour",
+    "storyTags": "Story tags:",
+    "manageTags": "Manage tags",
+    "noTags": "There are no tags in this story yet.",
+    "biography": "Short biography",
+    "biographyPlaceholder": "Motivations, origins, secrets and role in the story…",
+    "moreOptions": "More options",
+    "psychology": "Psychology and narrative",
+    "psychologyCount": "{count} of 5",
+    "goal": "Goal / main motivation",
+    "goalPlaceholder": "What do they want to achieve or protect above all?",
+    "conflict": "Conflict / main obstacle",
+    "conflictPlaceholder": "What inner dilemma or outside enemy stands in their way?",
+    "strengths": "Strengths / skills",
+    "strengthsPlaceholder": "Talents, virtues or powers…",
+    "flaws": "Weaknesses / flaws",
+    "flawsPlaceholder": "Fears, old wounds, temptations…",
+    "notes": "Author's private notes / secrets",
+    "notesPlaceholder": "Things the reader doesn't know yet, plot twists or lore notes…",
+    "traits": "Character details",
+    "traitCount": "{count} set",
+    "gender": "Gender",
+    "undefinedValue": "Not set",
+    "lifeStage": "Life stage",
+    "alignment": "Alignment",
+    "vitalStatus": "Vital status",
+    "special": "Special character",
+    "specialHint": "Mark this character as key or one of a kind in the story.",
+    "settings": "Photo and settings",
+    "profilePhoto": "Profile photo",
+    "upload": "Upload",
+    "photoReady": "Photo ready",
+    "uploadImage": "Upload image",
+    "change": "Change",
+    "choose": "Choose",
+    "removeAvatar": "Remove avatar",
+    "photoUrl": "Photo URL",
+    "folder": "Folder",
+    "baseFolder": "(Default)",
+    "globalCharacter": "Global character",
+    "globalHint": "Automatically available in every story in the workspace.",
+    "confirmClone": "Confirm clone",
+    "save": "Save changes",
+    "create": "Create character",
+    "backToList": "Back to the list"
+  },
+  "characterSheet": {
+    "edit": "Edit",
+    "noRole": "No role",
+    "special": "Special",
+    "global": "Global",
+    "template": "Template",
+    "biography": "Biography",
+    "goal": "Goal",
+    "conflict": "Conflict",
+    "strengths": "Strengths",
+    "flaws": "Flaws",
+    "notes": "Notes",
+    "empty": "This character has no biography or notes yet. Use “Edit” to fill in the profile.",
+    "back": "Back",
+    "title": "Character profile",
+    "readMode": "Read mode"
+  },
+  "archetypeManager": {
+    "description": "Create your own narrative archetypes for this story, alongside the standard ones.",
+    "newTitle": "New archetype",
+    "namePlaceholder": "Archetype name (e.g. Spiritual Guide, Main Antagonist, Loyal Companion...)",
+    "descriptionPlaceholder": "Short description of the role or narrative function (optional)...",
+    "color": "Marker colour:",
+    "listTitle": "Archetypes in this story ({count})",
+    "save": "Save changes",
+    "cancelEdit": "Cancel editing",
+    "editDescription": "Description...",
+    "edit": "Edit archetype",
+    "delete": "Delete archetype",
+    "standard": "Standard",
+    "deleteTitle": "Delete archetype",
+    "deleteText": "Delete the archetype <strong>{name}</strong>? Characters that use it will keep the text, but it will no longer appear in the quick catalogue."
+  },
+  "tagManager": {
+    "description": "Create and customise tags to classify the characters in your story.",
+    "newTitle": "New tag",
+    "namePlaceholder": "Tag name (e.g. Nobility, Mage, Guild, Traitor...)",
+    "color": "Colour:",
+    "listTitle": "Existing tags ({count})",
+    "empty": "You haven't created any custom tags for this story yet.",
+    "save": "Save changes",
+    "cancelEdit": "Cancel editing",
+    "edit": "Edit tag",
+    "delete": "Delete tag",
+    "deleteTitle": "Delete tag",
+    "deleteText": "Delete the tag <strong>{name}</strong>? It will be removed from the characters that have it."
+  },
+  "catalog": {
+    "back": "Back to the profile"
+  },
+  "batchTags": {
+    "title": "Assign tags in bulk",
+    "subtitle": "Choose the tags to apply to the {count, plural, one {# selected character} other {# selected characters}}",
+    "apply": "Apply to {count, plural, one {# character} other {# characters}}",
+    "empty": "There are no tags in this story. Create some first in the tag manager."
+  },
+  "characterExport": {
+    "nothing": "No characters are selected for export.",
+    "title": "Export characters",
+    "subtitle": "Literary profiles, summaries and backups",
+    "copied": "Copied!",
+    "copy": "Copy",
+    "download": "Download",
+    "include": "Characters to include:",
+    "all": "All ({count})",
+    "filtered": "Filtered ({count})",
+    "selected": "Selected ({count})",
+    "fields": "Sections and fields:",
+    "biography": "Biography",
+    "psychology": "Psychology",
+    "links": "Bonds",
+    "notes": "Notes / secrets",
+    "preview": "PREVIEW ({count, plural, one {# character} other {# characters}}):",
+    "characters": "{count} characters"
+  },
+  "storyExport": {
+    "title": "Export story",
+    "subtitle": "Summary, characters, events, ideas and manuscript in a single document",
+    "copied": "Copied!",
+    "copy": "Copy",
+    "download": "Download .md",
+    "include": "What to include:",
+    "loadError": "Some data (events or ideas) couldn't be loaded. The document may be incomplete.",
+    "preview": "PREVIEW",
+    "characters": "{count} characters",
+    "nothing": "Choose at least one section to export.",
+    "sections": {
+      "sheet": "Summary and synopsis",
+      "characters": "Characters",
+      "structure": "Story structure (events)",
+      "ideas": "Ideas",
+      "manuscript": "Manuscript (chapters)"
+    }
+  },
+  "charactersView": {
+    "deleteFailed": "Couldn't delete the character. It was restored.",
+    "updateFailed": "One or more characters couldn't be updated.",
+    "sheetClosed": "The character profile was closed because you switched stories.",
+    "saveFailed": "Couldn't save the character. The previous version was restored.",
+    "createFailed": "Couldn't create the character.",
+    "roleFailed": "Couldn't update the character's type.",
+    "bioFailed": "Couldn't save the biography.",
+    "photoFailed": "Couldn't change the character's photo.",
+    "folderFailed": "Couldn't create the folder.",
+    "principalLocked": "The “Main” folder can't be deleted.",
+    "tagsFailed": "Couldn't update the characters' tags.",
+    "groups": {
+      "noRole": "No role",
+      "undefinedValue": "Not set",
+      "withImage": "🖼️ With picture",
+      "withoutImage": "No picture",
+      "special": "⭐ Special",
+      "notSpecial": "Not highlighted"
+    },
+    "groupBy": {
+      "role": "Role / archetype",
+      "image": "Has picture",
+      "special": "Highlighted",
+      "vital": "Vital status",
+      "lifeStage": "Life stage",
+      "alignment": "Alignment",
+      "gender": "Gender"
+    },
+    "loading": "Loading characters...",
+    "folder": "Folder: {name}",
+    "title": "Character management",
+    "shown": "{count, plural, one {# character} other {# characters}} shown",
+    "thisStory": "this story",
+    "newCharacter": "New character",
+    "noMatch": "No characters match these filters",
+    "empty": "There are no characters in this story",
+    "noMatchHint": "Try changing the search, switching folders or clearing the filters.",
+    "emptyHint": "Create your first character to populate this story world.",
+    "create": "Create character",
+    "groupingBy": "Grouped by:",
+    "deleteTitle": "Delete character",
+    "irreversible": "This can't be undone",
+    "deleteQuestion": "Are you sure you want to permanently delete",
+    "thisCharacter": "this character",
+    "deleteWarning": "All their relationships and related history will be lost.",
+    "deleteFolderTitle": "Delete character folder",
+    "deleteFolderSubtitle": "Characters will be moved automatically",
+    "deleteFolder": "Delete folder",
+    "deleteFolderText": "Delete the folder <strong>{name}</strong>? The characters in it will be kept and moved to the <strong>Main</strong> folder.",
+    "actions": {
+      "move": "Move to folder...",
+      "moveHint": "Move the selected characters to another folder",
+      "tag": "Tag as a group...",
+      "tagHint": "Add or remove tags on every selected character",
+      "copy": "Create a copy",
+      "copyHint": "Create a local copy of the selection for this story",
+      "makeGlobal": "Make global",
+      "removeGlobal": "Remove from global",
+      "removeGlobalHint": "Remove global status"
+    }
+  },
+  "eventForm": {
+    "noPrevious": "No previous connections",
+    "goTo": "Go to (#{number}): {title}",
+    "previousMany": "{count} previous events (click to see them)",
+    "previousShort": "{count} previous",
+    "previousHeading": "Previous events ({count})",
+    "noNext": "No following connections",
+    "nextMany": "{count} following events (click to see them)",
+    "nextShort": "{count} next",
+    "nextHeading": "Following connections ({count})",
+    "discardTitle": "Discard changes",
+    "discardText": "The open scene has unsaved changes.",
+    "discard": "Discard",
+    "keepEditing": "Keep editing",
+    "backupNote": "Before editing",
+    "titleEdit": "Edit event",
+    "titleNew": "New event",
+    "sequence": "Number {number} in the timeline",
+    "onBoard": "On the board “{board}”",
+    "subtitle": "Shape the narrative sequence",
+    "save": "Save changes",
+    "create": "Create event",
+    "name": "Event title *",
+    "namePlaceholder": "E.g. The ambush at the docks, The pact revealed...",
+    "importance": "Importance",
+    "summary": "Short summary",
+    "summaryPlaceholder": "What happens at this point in the story…",
+    "characters": "Characters involved",
+    "advanced": "Advanced options",
+    "canRevert": "You'll be able to go back",
+    "noRevert": "No going back",
+    "details": "Extra notes",
+    "detailsPlaceholder": "Consequences, key dialogue, revealed secrets, private notes…",
+    "allowRevert": "Allow going back to the previous version",
+    "revertOn": "When you save, the event as it is now is kept. You can restore it from History. The last {max} versions are stored.",
+    "revertOff": "Your changes will replace the current version and you won't be able to restore it."
+  },
+  "eventCard": {
+    "connector": "Click: create a connected event · Drag: link with a line",
+    "titlePlaceholder": "Event title...",
+    "expand": "Expand this card (full mode)",
+    "noRole": "No role set",
+    "manageCharacters": "Manage this event's characters",
+    "inEvent": "Characters in this event",
+    "collapse": "Collapse this card (summary mode)",
+    "editCharacters": "Add or remove characters in this event",
+    "climax": "Climax",
+    "bulletPlaceholder": "• Write what happens in the event...",
+    "dashPlaceholder": "- Write what happens in the event...",
+    "summaryPlaceholder": "Describe what happens in this event...",
+    "noDetails": "No extra notes. Use the edit button to add them.",
+    "hideDetails": "Hide extra notes",
+    "showDetails": "Show extra notes",
+    "bulletsOff": "Turn off the bulleted list",
+    "bullets": "Bulleted list (•)",
+    "dashesOff": "Turn off the dashed list",
+    "dashes": "Dashed list (-)",
+    "editInPanel": "Edit in the details panel",
+    "moreActions": "More event actions",
+    "duplicate": "Duplicate",
+    "history": "History",
+    "saveVersion": "Save version",
+    "delete": "Delete"
+  },
+  "loading": {
+    "message": "Working on your story..."
+  },
+  "eventPanel": {
+    "discardTitle": "Discard changes",
+    "discardText": "The open scene has unsaved changes.",
+    "discard": "Discard",
+    "keepEditing": "Keep editing",
+    "loadFailed": "Couldn't load the event.",
+    "manualNote": "Saved by hand",
+    "saveFailed": "Couldn't save the version.",
+    "saved": "Version saved. You can restore it from History (the last {max} are kept).",
+    "panelClosed": "The event panel was closed because you switched stories.",
+    "restoreTitle": "Restore version",
+    "restoreQuestion": "Restore this version of the event?",
+    "restoreFailed": "Couldn't restore the version.",
+    "restored": "Version restored.",
+    "duplicated": "Event duplicated.",
+    "deleteTitle": "Delete event",
+    "deleteText": "“{title}” and its connections will be permanently deleted. This can’t be undone.",
+    "confirm": "Confirm"
+  },
+  "eventSheet": {
+    "next": "Next",
+    "previous": "Previous",
+    "nextCount": "{count} next",
+    "previousCount": "{count} previous",
+    "chooseScene": "Choose a scene",
+    "sequence": "Number {number}",
+    "seeInPlots": "View in Plots",
+    "edit": "Edit",
+    "summary": "Summary",
+    "noSummary": "No summary yet.",
+    "characters": "Characters",
+    "noCharacters": "No characters assigned.",
+    "moreOptions": "More options",
+    "details": "Extra notes",
+    "noDetails": "No extra notes.",
+    "actions": "Actions",
+    "history": "History",
+    "saveVersion": "Save version",
+    "duplicate": "Duplicate",
+    "delete": "Delete",
+    "onCanvas": "On the canvas",
+    "follow": "Follow in Plots",
+    "followHint": "While you're in Plots, the canvas centres on the event you open.",
+    "back": "Back"
+  },
+  "eventVersions": {
+    "title": "Version history",
+    "subtitle": "Backups of: \"{title}\"",
+    "intro": "See how the event looked before. The {max} most recent versions are kept.",
+    "helpTitle": "What is the version history?",
+    "helpText": "Here you'll find the saved earlier states of this event.",
+    "irreversible": "Can't be undone:",
+    "irreversibleText": "When you press \"Restore\", the current state of the event is replaced by that version.",
+    "empty": "There are no saved versions for this event.",
+    "noDate": "Date not available",
+    "latest": "Latest version",
+    "older": "Earlier version",
+    "restore": "Restore",
+    "note": "Note: {note}",
+    "versionTitle": "Title: {title}",
+    "untitled": "Untitled"
+  },
+  "canvas": {
+    "connected": "Events connected.",
+    "reconnected": "Connection moved.",
+    "disconnected": "Connection removed.",
+    "copied": "{count, plural, one {# event} other {# events}} copied. Press Ctrl+V to paste.",
+    "pasted": "{count, plural, one {# copy} other {# copies}} created.",
+    "noStoryTitle": "Start by creating your story",
+    "noStoryText": "To add events to the timeline, first create or select a story from the story selector.",
+    "selectStory": "Select a story",
+    "emptyTitle": "Empty timeline",
+    "emptyText": "Add the first event of this story. Connect events by dragging lines between the dots on their sides.",
+    "createFirst": "Create the first event"
+  },
+  "eventsView": {
+    "quickTitle": "Event #{number}",
+    "needBoard": "Create a story board first to save events.",
+    "sequelTitle": "Follow-up to \"{title}\"",
+    "newTitle": "New event #{number}"
+  },
+  "speedDial": {
+    "addEvent": "Add event",
+    "createCharacter": "Create character",
+    "label": "Quick actions"
+  },
+  "skeleton": {
+    "label": "Loading studio",
+    "opening": "Opening “{title}”",
+    "preparing": "Getting your studio ready",
+    "sorting": "Sorting scenes, characters and ideas…",
+    "progress": "Loading progress"
+  },
+  "manuscript": {
+    "noChapter": "There is no active chapter",
+    "stillSaving": "The chapter is still saving, try again in a moment",
+    "draftNotReady": "The draft isn't ready yet",
+    "copyName": "Backup from {date}",
+    "copyCreated": "Backup created.",
+    "chapterName": "Chapter {number}",
+    "createFailed": "Couldn't create the chapter.",
+    "deleteFailed": "Couldn't delete the chapter."
+  },
+  "editor": {
+    "upToDate": "The draft is fully up to date",
+    "noPending": "There are no pending changes compared with the last backup:",
+    "noVersion": "No earlier version",
+    "startTitle": "Start writing your manuscript",
+    "startText": "Write in chapters or continuous scenes. Novelian tracks your changes as you go and lets you create backups to see what changed and go back whenever you want.",
+    "firstChapterName": "Chapter 1",
+    "createFirst": "Create the first chapter",
+    "reviewOn": "Review mode is on:",
+    "reviewHint": "Write in the left pane and compare your changes live with the last saved version on the right.",
+    "close": "Close",
+    "titlePlaceholder": "Chapter title...",
+    "hideSynopsis": "Hide chapter synopsis",
+    "showSynopsis": "Add or view synopsis / plot notes",
+    "synopsisPlaceholder": "Write a short summary of what happens in this chapter...",
+    "textPlaceholder": "Start writing your story here... Your text saves automatically.",
+    "currentDraft": "Current draft (editable)",
+    "words": "{count, plural, one {# word} other {# words}}",
+    "draftPlaceholder": "Start writing your story here...",
+    "comparison": "Compared with the saved version",
+    "added": "+{count} added",
+    "removed": "-{count} removed",
+    "wordsChapter": "{count, plural, one {# word} other {# words}} in this chapter",
+    "wordsTotal": "{count, plural, one {# word} other {# words}} in the whole work",
+    "saveFailed": "Couldn't save",
+    "saving": "Saving…",
+    "savingSoon": "Saving automatically in a few seconds…",
+    "saved": "Saved automatically",
+    "retry": "Retry"
+  },
+  "backups": {
+    "createFailed": "Couldn't create the backup",
+    "createTitle": "Create backup",
+    "createText": "Your text already saves itself. The {max} most recent backups per chapter are kept.",
+    "newNow": "New backup · now",
+    "kept": "Kept",
+    "removed": "{count, plural, one {# old backup will be deleted} other {# old backups will be deleted}}",
+    "range": "From {from} to {to}",
+    "irreversible": " · can't be undone",
+    "dontShow": "Don't show this warning again",
+    "creating": "Creating…",
+    "createShort": "Back up",
+    "changesTitle": "Changes since the last backup",
+    "added": "+{count} added",
+    "deleted": "-{count} removed",
+    "comparing": "Comparing the draft of",
+    "againstLast": "with the last backup:",
+    "version": "Version #{number}",
+    "noCopies": "No backups yet",
+    "upToDate": "The draft is fully up to date",
+    "noLines": "No lines have changed since the last saved backup.",
+    "title": "Backups",
+    "chapter": "Chapter",
+    "closeHistory": "Close history",
+    "keptText": "The {max} most recent backups of each chapter are kept.",
+    "showAgain": "Show the replacement warning again",
+    "empty": "There are no backups of this chapter yet.",
+    "latest": "Latest",
+    "words": "{count, plural, one {# word} other {# words}}",
+    "restore": "Restore",
+    "restoreTitle": "Restore this backup?",
+    "restoreText": "The current text of the chapter will be replaced with the text of backup",
+    "restoreWarning": "Careful: anything you wrote after that backup will be lost. To keep it, create a backup first.",
+    "restoring": "Restoring...",
+    "restoreConfirm": "Yes, restore"
+  },
+  "tour": {
+    "askSkip": "Skip the tour?",
+    "askExit": "Leave the tour?",
+    "askExitText": "You'll miss the walkthrough of the main features. You can see it any time from Preferences.",
+    "skip": "Skip",
+    "leave": "Leave",
+    "keepGoing": "Keep going",
+    "askSkipStep": "Skip this step?",
+    "skipStepConfirm": "Skip",
+    "backToStep": "Back to the step",
+    "needStory": "You need a story first.",
+    "stepOf": "Step {position} of {total}",
+    "exitLabel": "Leave the tour",
+    "ready": "Done.",
+    "yourTurn": "Your turn…",
+    "notNow": "Not now",
+    "start": "Start the tour",
+    "next": "Next",
+    "startCreating": "Start creating",
+    "skipStep": "Skip step",
+    "continue": "Continue",
+    "common": {
+      "alreadyHere": "You're already in this section.",
+      "doneHere": "Great! You're here.",
+      "skipSections": "You won't practise moving between sections.",
+      "takeMe": "Take me there",
+      "openStories": "Open my stories"
+    },
+    "steps": {
+      "welcome": {
+        "title": "Welcome",
+        "body": "In a couple of minutes you'll see the essentials and create your first idea, character and event."
+      },
+      "story": {
+        "title": "Your story",
+        "bodyActive": "Everything lives inside a story. This is the current one: click it to switch or create another.",
+        "bodyEmpty": "Everything lives inside a story. Create your first one to continue.",
+        "done": "Story ready!",
+        "editHint": "You can change its name and details whenever you like.",
+        "skip": "Without a story you can't create characters or events."
+      },
+      "sidebar": {
+        "title": "Structure on the left",
+        "bodyMobile": "This bar holds ideas, characters, plots, chapters and the story overview. Tap it to open it.",
+        "body": "Here is your story's structure: ideas, characters, plots, chapters and its overview."
+      },
+      "open-ideas": {
+        "title": "The idea board",
+        "body": "Click the “Ideas” tab. It's the place to drop anything that comes to mind."
+      },
+      "create-idea": {
+        "title": "Your first idea",
+        "body": "Write anything in the capture field and press Enter.",
+        "done": "Idea saved! It's pinned to the board.",
+        "editHint": "You can edit it again whenever you like.",
+        "skip": "You won't practise capturing ideas."
+      },
+      "open-characters": {
+        "title": "Your cast",
+        "body": "Now click the “Characters” tab."
+      },
+      "create-character": {
+        "title": "A character",
+        "body": "Click “New character”, give them a name in the panel and save.",
+        "done": "They're now part of your story!",
+        "editHint": "You can edit their profile again whenever you like.",
+        "skip": "You won't practise creating a character."
+      },
+      "open-events": {
+        "title": "The plot",
+        "body": "Click the story structure tab. That's where you arrange what happens."
+      },
+      "create-event": {
+        "title": "An event",
+        "body": "Click “New scene” and save, or double-click the canvas.",
+        "done": "Your plot has begun! Link events by dragging their dots.",
+        "editHint": "You can edit the event again whenever you like.",
+        "skip": "You won't practise creating an event."
+      },
+      "detail-panel": {
+        "title": "The details panel",
+        "bodyOpen": "This is the details panel: ideas, characters and plots at hand without leaving where you are. You create and edit them here too.",
+        "bodyMobile": "Ideas, characters and plots at hand without switching sections. Open it from the sidebar or with the button below.",
+        "body": "Click “Open panel”: ideas, characters and plots at hand without leaving where you are.",
+        "already": "It's already open: switch sections from its top.",
+        "done": "That's it! Switch sections from the top of the panel.",
+        "skip": "You won't see the details panel.",
+        "assist": "Open the panel"
+      },
+      "manuscript": {
+        "title": "Where you write",
+        "body": "You write your story in “Chapters”. It saves itself and you can create backups."
+      },
+      "end": {
+        "title": "Ready to create!",
+        "body": "Now you know the essentials. You can replay this tour any time from Preferences."
+      }
+    }
+  },
+  "search": {
+    "saveFailed": "Couldn't save the idea.",
+    "saved": "Idea saved.",
+    "newIdea": {
+      "label": "New idea",
+      "words": "create note capture"
+    },
+    "newCharacter": {
+      "label": "New character",
+      "words": "create profile"
+    },
+    "newEvent": {
+      "label": "New event",
+      "words": "create scene plot"
+    },
+    "newChapter": {
+      "label": "New chapter",
+      "words": "create manuscript write"
+    },
+    "goIdeas": {
+      "label": "Go to Ideas",
+      "words": "board notes"
+    },
+    "goCharacters": {
+      "label": "Go to Characters",
+      "words": "cast profiles"
+    },
+    "goPlots": {
+      "label": "Go to Plots",
+      "words": "story structure events canvas"
+    },
+    "goChapters": {
+      "label": "Go to Chapters",
+      "words": "manuscript write"
+    },
+    "panel": {
+      "label": "Open the details panel",
+      "words": "side"
+    },
+    "dynamics": {
+      "label": "Open Games",
+      "words": "games inspiration"
+    },
+    "stories": {
+      "label": "Switch story",
+      "words": "projects library"
+    },
+    "tour": {
+      "label": "Take the tutorial",
+      "words": "help tour guide"
+    },
+    "groups": {
+      "actions": "Actions",
+      "characters": "Characters",
+      "events": "Events",
+      "chapters": "Chapters",
+      "ideas": "Ideas",
+      "stories": "Stories",
+      "capture": "Capture"
+    },
+    "saveAsIdea": "Save as an idea: “{text}”",
+    "title": "Quick search",
+    "placeholder": "Search or write an idea…",
+    "inputLabel": "Search your story",
+    "keys": "↑ ↓ to choose · Enter to open · Esc to close"
+  },
+  "storyForm": {
+    "deleteTitle": "Delete story",
+    "deleteText": "The story and the content linked to it, such as its events, will be deleted. This can’t be undone.",
+    "mainUniverse": "Main universe",
+    "partOf": "Part of {title}",
+    "standalone": "Standalone story",
+    "stories": "Stories",
+    "search": "Search",
+    "searchStory": "Search story",
+    "howItWorks": "How does it work?",
+    "newStory": "New story",
+    "cropTitle": "Crop and optimise cover",
+    "backToStories": "Back to your stories",
+    "editStory": "Edit story",
+    "removeCover": "Remove cover",
+    "wideCover": "Wide cover",
+    "upload": "Upload",
+    "uploading": "Uploading and optimising...",
+    "chooseImage": "Choose image",
+    "coverUrl": "Cover URL",
+    "name": "Story title *",
+    "namePlaceholder": "E.g. Chronicles of Dawn, The Dunwich Secret…",
+    "genre": "Literary genre",
+    "genrePlaceholder": "E.g. Epic Fantasy, Science Fiction, Thriller…",
+    "synopsis": "Synopsis / summary",
+    "synopsisPlaceholder": "Premise, central conflict and main characters…",
+    "universes": "Sagas and universes",
+    "universesHint": "For trilogies, series or stories set in the same world.",
+    "isUniverse": "This story is a saga / main universe",
+    "isUniverseHint": "Turn this on if the project is the hub for several books or spin-offs.",
+    "linkUniverse": "Link as part of an existing saga",
+    "linkUniverseHint": "Choose which universe this story belongs to (default: standalone story)",
+    "none": "None (standalone story)",
+    "deleteStory": "Delete story",
+    "save": "Save changes",
+    "create": "Create story",
+    "emptyTitle": "You don't have any stories yet",
+    "emptyText": "Create your first project to start organising characters, scenes and timelines.",
+    "createFirst": "Create my first story"
+  },
+  "storyGallery": {
+    "editedToday": "Edited today",
+    "editedYesterday": "Edited yesterday",
+    "saga": "Saga",
+    "sagaCount": "Saga · {count} stories",
+    "inside": "In “{title}”",
+    "open": "Open {title}",
+    "isOpen": "Open",
+    "noSynopsis": "No synopsis yet. Add one when you edit the story.",
+    "continue": "Continue",
+    "openStory": "Open story",
+    "edit": "Edit",
+    "noMatch": "No stories match your search.",
+    "options": "Options for {title}",
+    "editStory": "Edit story"
+  },
+  "storyGuide": {
+    "label": "Story selector guide",
+    "stepOf": "Step {position} of {total}",
+    "skip": "Skip",
+    "back": "Back",
+    "next": "Next",
+    "gotIt": "Got it",
+    "createFirst": "Create my first story",
+    "steps": {
+      "space": {
+        "title": "Each story has its own space",
+        "text": "Its characters, plots, ideas and chapters are organised separately."
+      },
+      "create": {
+        "title": "Create a story",
+        "text": "Click “New story”. A title is enough: cover, genre and synopsis are optional."
+      },
+      "switch": {
+        "title": "Switch stories whenever you like",
+        "text": "Click a cover to work on that story. The one marked “Open” is the one you're viewing."
+      },
+      "universes": {
+        "title": "Group into sagas or universes",
+        "text": "Mark a story as a universe and link others to it. Global characters work in all of them."
+      }
+    }
+  },
+  "dynamics": {
+    "cast": {
+      "noName": "Unnamed",
+      "bond": "Bond",
+      "untitledEvent": "Untitled event"
+    },
+    "origin": {
+      "ideas": "Ideas",
+      "characters": "Characters",
+      "chapters": "Chapters",
+      "plots": "Plots",
+      "help": "Help",
+      "admin": "Admin",
+      "studio": "the studio"
+    },
+    "ui": {
+      "savedToast": "Saved to your ideas.",
+      "saveFailed": "Couldn't save the idea.",
+      "noRole": "No role",
+      "change": "Change",
+      "chooseCharacter": "Choose a character",
+      "saved": "Saved to ideas",
+      "save": "Save as idea"
+    },
+    "hub": {
+      "title": "Games",
+      "playWith": "Play with “{title}”",
+      "intro": "Questions, encounters and discoveries born from your profiles, bonds and events.",
+      "characters": "Characters",
+      "bonds": "Bonds",
+      "events": "Events",
+      "surprise": "Surprise me",
+      "wants": "Wants: {text}",
+      "weakness": "Weak spot: {text}",
+      "burden": "Carries: {text}",
+      "gaps": "Their profile has gaps: an interview can fill them.",
+      "spotlight": "Character of the moment",
+      "eventCount": "{count, plural, one {# event} other {# events}}",
+      "bondCount": "{count, plural, one {# bond} other {# bonds}}",
+      "interview": "Interview",
+      "imagine": "Imagine an encounter",
+      "another": "Another character",
+      "needsCharacters": "Needs at least {count, plural, one {# character} other {# characters}}.",
+      "needsEvents": "Needs at least {count, plural, one {# event} other {# events}} in Plots.",
+      "play": "Play",
+      "backTo": "Back to {place}",
+      "all": "All games",
+      "loading": "Getting the games ready...",
+      "pickStory": "Choose a story to play",
+      "pickStoryHint": "The games are built from its characters, bonds and events.",
+      "selectStory": "Select a story"
+    },
+    "groups": {
+      "inspire": "For inspiration",
+      "know": "Get to know your cast",
+      "discover": "To discover"
+    },
+    "list": {
+      "encuentro": {
+        "title": "Unexpected encounter",
+        "description": "Put characters in a place, add a twist and see what sparks.",
+        "meta": "2 or 3 characters"
+      },
+      "y-si": {
+        "title": "What if…?",
+        "description": "Twist an event in your plot: remove, change or betray.",
+        "meta": "With your events"
+      },
+      "entrevista": {
+        "title": "Interview",
+        "description": "Awkward questions tailored to each profile.",
+        "meta": "One character at a time"
+      },
+      "quien-es": {
+        "title": "Who is it?",
+        "description": "Guess the character with as few clues as possible.",
+        "meta": "Points and streaks"
+      },
+      "hilos": {
+        "title": "Threads that bind",
+        "description": "How many steps apart are two characters? Follow the chain.",
+        "meta": "Bonds and events"
+      },
+      "radar": {
+        "title": "Cast radar",
+        "description": "The forgotten, the inseparable and gaps you hadn't noticed.",
+        "meta": "Your cast at a glance"
+      }
+    },
+    "interview": {
+      "open": {
+        "q01": "What do you keep even though it's useless?",
+        "q02": "Which lie do you repeat the most?",
+        "q03": "What would you do with a day without consequences?",
+        "q04": "Who would you call at three in the morning?",
+        "q05": "Which smell takes you back to childhood?",
+        "q06": "What do you regret without admitting it?",
+        "q07": "What do you think they'll say about you once you're gone?",
+        "q08": "What's the strangest thing you've done out of fear?",
+        "q09": "Which rule of your own have you never broken?",
+        "q10": "What do you wish someone would ask you?"
+      },
+      "bond": {
+        "rival": "What do you admire in {name}, even if you won't admit it?",
+        "family": "What did you get from {name} that you'd rather not have?",
+        "romance": "When did you realise how you felt about {name}?",
+        "mentor": "What did {name} teach you without meaning to?",
+        "other": "What have you never told {name}?"
+      },
+      "own": {
+        "flaws": "They say your weak spot is “{text}”. When did it cost you something important?",
+        "strengths": "People talk about “{text}”. Who taught you that?",
+        "goal": "You want “{text}”. What would you never do to get it?",
+        "conflict": "About “{text}”: whose fault is it, really?",
+        "event": "In “{title}”, what did you see that no one else noticed?"
+      },
+      "changeTitle": "Switch character",
+      "changeText": "The answers from this interview will be lost unless you saved them as an idea.",
+      "change": "Switch",
+      "stay": "Stay here",
+      "noRole": "No role",
+      "otherSide": "Interview from the other side.",
+      "voice": "Answer in their voice, not yours.",
+      "who": "Who you're interviewing",
+      "questionOf": "Question {position} of {total}",
+      "finished": "Interview over",
+      "answers": "{count, plural, one {# answer} other {# answers}}",
+      "youAsk": "You ask",
+      "answersAs": "{name} answers",
+      "pass": "They'd rather not say",
+      "nextQuestion": "Next question",
+      "noMore": "There are no more questions for {name}.",
+      "told": "What they've told you",
+      "save": "Save the interview as an idea",
+      "ideaTitle": "Interview with {name}"
+    },
+    "encounter": {
+      "places": {
+        "p01": "A lift stuck between two floors",
+        "p02": "A tavern about to close",
+        "p03": "A bridge starting to give way",
+        "p04": "The waiting room of someone very powerful",
+        "p05": "A shelter in the middle of a storm",
+        "p06": "The funeral of someone they barely knew",
+        "p07": "A caravan crossing hostile land",
+        "p08": "A forbidden library",
+        "p09": "A shared cell",
+        "p10": "A market before dawn",
+        "p11": "A train that doesn't announce its stops",
+        "p12": "A party nobody invited them to",
+        "p13": "The ruins of a place that used to be home",
+        "p14": "A boat without oars"
+      },
+      "twists": {
+        "t01": "Someone knows another's secret and hasn't said it yet.",
+        "t02": "There's a way out for only one.",
+        "t03": "Someone arrives looking for the person least expected.",
+        "t04": "They have to pretend they don't know each other.",
+        "t05": "Someone has to ask for help, and that hurts more than any wound.",
+        "t06": "What they both want is in the same room.",
+        "t07": "They have one hour left.",
+        "t08": "Everything they say is being overheard.",
+        "t09": "They must agree on a lie.",
+        "t10": "Someone has just made a decision with no way back.",
+        "t11": "They wake with stained hands and no memory of why.",
+        "t12": "What looked like chance was planned."
+      },
+      "wants": "Wants: {text}",
+      "weakness": "Weak spot: {text}",
+      "burden": "Carries: {text}",
+      "nothing": "No goal, conflict or weak spot in their profile.",
+      "noBond": "No bond defined",
+      "shared": "They met in “{title}”",
+      "neverShared": "They've never shared an event",
+      "ideaTitle": "Encounter: {names}",
+      "and": " and ",
+      "ideaPlace": "Place: {place}.",
+      "ideaTwist": "Twist: {twist}",
+      "ideaPair": "{a} and {b}: {bond}. {shared}.",
+      "size": "{count} characters",
+      "reshuffle": "Shuffle again",
+      "who": "Who steps in",
+      "unlock": "Let it change when shuffling",
+      "lock": "Lock: keep it when shuffling",
+      "between": "Between them",
+      "thePlace": "The place",
+      "placeText": "{place}.",
+      "anotherPlace": "Another place",
+      "theTwist": "The twist",
+      "anotherTwist": "Another twist",
+      "yourTurn": "Your turn",
+      "whatHappens": "What happens?",
+      "answerPlaceholder": "Write the first clash, the first line, whatever comes to mind…"
+    },
+    "whatIf": {
+      "without": "What if {name} hadn't been in “{title}”?",
+      "instead": "What if {other} had gone instead of {name}?",
+      "appears": "What if {name} turned up in “{title}” unannounced?",
+      "betrays": "What if {a} betrayed {b} in “{title}”?",
+      "before": "What if “{title}” had happened before “{previous}”?",
+      "backwards": "What if everything went the opposite way in “{title}”?",
+      "forgotten": "What if no one remembered what happened in “{title}”?",
+      "trap": "What if “{title}” had been a trap from the start?",
+      "noCharacters": "This event has no characters yet.",
+      "pickEvent": "Choose an event",
+      "anotherEvent": "Another event",
+      "anotherQuestion": "Another question",
+      "after": "It could change what comes next",
+      "yourTurn": "Your turn",
+      "whatChanges": "What changes?",
+      "answerPlaceholder": "First consequence, who loses out, which secret surfaces…",
+      "ideaTitle": "What if…? {title}"
+    },
+    "guess": {
+      "clue": {
+        "gender": "Gender: {text}",
+        "lifeStage": "Life stage: {text}",
+        "status": "Status: {text}",
+        "role": "Role: {text}",
+        "alignment": "Alignment: {text}",
+        "tags": "Tags: {text}",
+        "strength": "Strength: {text}",
+        "weakness": "Weak spot: {text}",
+        "burden": "Carries: {text}",
+        "wants": "Wants: {text}",
+        "appears": "Appears in “{title}”",
+        "bond": "Has a “{type}” bond with {name}",
+        "story": "Their story says: “{text}…”"
+      },
+      "emptySheet": "Their profile is nearly empty: you'll have to guess.",
+      "points": "Points",
+      "streak": "Streak",
+      "atStake": "At stake",
+      "whoIsIt": "Who is it?",
+      "clues": "Clues",
+      "hiddenClue": "Clue {number} hidden",
+      "anotherClue": "Another clue",
+      "correct": "You got it! It was {name}.",
+      "wrong": "Close. It was {name}.",
+      "next": "Next"
+    },
+    "threads": {
+      "travellers": {
+        "v1": "a secret",
+        "v2": "a debt",
+        "v3": "a false rumour",
+        "v4": "a stolen object",
+        "v5": "a threat",
+        "v6": "a piece of bad news",
+        "v7": "a promise",
+        "v8": "an unsigned letter"
+      },
+      "meetIn": "meet in “{title}”",
+      "anotherPair": "Choose another pair",
+      "travel": "What happens if {traveller} travels from {from} to {to}?",
+      "couldLink": "What could connect {from} and {to}?",
+      "noLink": "No connection yet.",
+      "pickEnds": "Choose both ends",
+      "from": "From",
+      "swap": "Swap",
+      "to": "To",
+      "randomPair": "Random pair",
+      "untouched": "Their worlds haven't touched yet.",
+      "oneStep": "A single step: they know each other first-hand.",
+      "steps": "{count} steps apart.",
+      "yourTurn": "Your turn",
+      "yourIdea": "Your idea",
+      "ideaTitle": "Thread: {from} and {to}"
+    },
+    "radar": {
+      "more": "and {count} more",
+      "missing": {
+        "goal": "goal",
+        "conflict": "conflict",
+        "flaws": "weak spot"
+      },
+      "characters": "Characters",
+      "bonds": "Bonds",
+      "events": "Events",
+      "complete": "Complete profiles",
+      "hogs": "Who hogs the events",
+      "scenesOf": "{count} of {total} events",
+      "unused": "Yet to appear",
+      "unusedHint": "They're not in any event. An interview may give them a reason to step in.",
+      "interview": "Interview",
+      "pending": "Pending encounters",
+      "pendingHint": "They share a bond but never an event.",
+      "pair": "{a} and {b}",
+      "imagineIt": "Imagine it",
+      "inseparable": "Inseparable",
+      "inseparableHint": "They share {count} events.",
+      "shake": "Shake them up",
+      "hub": "The heart of the web",
+      "hubHint": "Whoever has the most bonds: what happens to them splashes onto more people.",
+      "bondCount": "{count, plural, one {# bond} other {# bonds}}",
+      "loners": "No bonds",
+      "findEncounter": "Find an encounter",
+      "incomplete": "Profiles to complete",
+      "incompleteHint": "With these details the games suggest far juicier things.",
+      "lacks": "Missing: {items}",
+      "finish": "Complete",
+      "cast": "The cast"
+    }
+  },
+  "sheetGuard": {
+    "title": "Discard changes",
+    "text": "The open profile has unsaved changes.",
+    "discard": "Discard",
+    "keepEditing": "Keep editing"
+  },
+  "notes": {
+    "deleted": "Idea deleted.",
+    "undo": "Undo",
+    "restoreFailed": "Couldn't restore the idea.",
+    "deleteFailed": "Couldn't delete the idea."
+  },
+  "workspace": {
+    "copyTitle": "{title} (Copy)",
+    "errors": {
+      "createBoard": "Couldn't create the board.",
+      "updateBoard": "Couldn't update the board.",
+      "deleteBoard": "Couldn't delete the board.",
+      "createConnection": "Couldn't create the connection.",
+      "deleteConnection": "Couldn't delete the connection.",
+      "saveEvent": "Couldn't save the event. The previous version was restored.",
+      "createEvent": "Couldn't create the event.",
+      "deleteEvent": "Couldn't delete the event.",
+      "duplicateEvent": "An event couldn't be duplicated.",
+      "saveCharacter": "Couldn't save the character. The previous version was restored.",
+      "createCharacter": "Couldn't create the character.",
+      "moveCharacter": "Couldn't move the character to the folder.",
+      "createRelationship": "Couldn't create the relationship."
+    }
+  },
+  "exportDoc": {
+    "role": "Role / archetype",
+    "noRole": "No role set",
+    "noRoleShort": "No role",
+    "scope": "Scope",
+    "scopeGlobal": "Global (shared across the universe)",
+    "scopeLocal": "Local",
+    "folder": "Folder",
+    "tags": "Tags",
+    "biography": "Biography & background",
+    "psychology": "Psychological profile & motivations",
+    "goal": "Main goal",
+    "conflict": "Conflict / obstacle",
+    "strengths": "Strengths & talents",
+    "flaws": "Weaknesses & flaws",
+    "relationships": "Bonds & relationships",
+    "with": "with",
+    "notes": "Author's notes / secrets",
+    "sheet": "Story overview",
+    "universe": "Universe",
+    "genre": "Genre",
+    "created": "Created",
+    "updated": "Last updated",
+    "contents": "Contents",
+    "counts": "{characters, plural, one {# character} other {# characters}} · {boards, plural, one {# board} other {# boards}} · {events, plural, one {# event} other {# events}} · {ideas, plural, one {# idea} other {# ideas}} · {chapters, plural, one {# chapter} other {# chapters}} · {words} words",
+    "synopsis": "Synopsis",
+    "noSynopsis": "No synopsis.",
+    "characters": "Characters",
+    "noCharacters": "No characters.",
+    "character": "Character",
+    "structure": "Story structure",
+    "noEvents": "No events.",
+    "noBoard": "No board",
+    "board": "Board: {name}",
+    "inside": "(inside {name})",
+    "untitledEvent": "Untitled event",
+    "importance": "Importance",
+    "importanceLevels": {
+      "medium": "Main",
+      "low": "Secondary",
+      "high": "Climax"
+    },
+    "comesFrom": "Comes from",
+    "leadsTo": "Leads to",
+    "ideas": "Ideas",
+    "noIdeas": "No ideas.",
+    "ideaGroups": {
+      "idea": "Ideas",
+      "pending": "To do",
+      "done": "Done",
+      "discarded": "Discarded"
+    },
+    "manuscript": "Manuscript",
+    "noChapters": "No chapters.",
+    "manuscriptTotals": "{chapters, plural, one {# chapter} other {# chapters}} · {words} words",
+    "chapterHeading": "Chapter {number}: {title}",
+    "untitled": "Untitled",
+    "chapterStatuses": {
+      "draft": "Draft",
+      "review": "In review",
+      "done": "Finished"
+    },
+    "words": "{words} words",
+    "emptyChapter": "Empty chapter.",
+    "story": "Story",
+    "exportedWith": "Exported with Novelian",
+    "bibleTitle": "CHARACTER BIBLE: {title}",
+    "generated": "Generated with Novelian · Total: {count, plural, one {# character} other {# characters}}",
+    "fileStory": "story",
+    "fileStoryFallback": "story",
+    "fileCharacters": "characters"
+  },
+  "lists": {
+    "role": {
+      "protagonist": "Protagonist",
+      "secondary": "Supporting",
+      "tertiary": "Minor",
+      "antagonist": "Antagonist",
+      "deuteragonist": "Deuteragonist",
+      "henchman": "Henchman",
+      "mentor": "Mentor",
+      "ambient": "Background"
+    },
+    "gender": {
+      "male": "Male",
+      "female": "Female",
+      "nonBinary": "Non-binary",
+      "androgynous": "Androgynous",
+      "fluid": "Fluid",
+      "unknown": "Unknown / not applicable"
+    },
+    "alignment": {
+      "lawfulGood": "Lawful Good",
+      "neutralGood": "Neutral Good",
+      "chaoticGood": "Chaotic Good",
+      "lawfulNeutral": "Lawful Neutral",
+      "trueNeutral": "True Neutral",
+      "chaoticNeutral": "Chaotic Neutral",
+      "lawfulEvil": "Lawful Evil",
+      "neutralEvil": "Neutral Evil",
+      "chaoticEvil": "Chaotic Evil"
+    },
+    "lifeStage": {
+      "child": "Child",
+      "teenager": "Teenager",
+      "youngAdult": "Young adult",
+      "adult": "Adult",
+      "veteran": "Veteran / mature",
+      "elderly": "Elderly",
+      "immortal": "Immortal / ancestral"
+    },
+    "vitalStatus": {
+      "alive": "Alive",
+      "deceased": "Deceased",
+      "missing": "Missing",
+      "undead": "Undead / resurrected",
+      "sealed": "Sealed / in stasis"
+    },
+    "relationship": {
+      "ally": "Ally",
+      "rival": "Rival",
+      "family": "Family",
+      "romance": "Romance",
+      "mentor": "Mentor / apprentice",
+      "enemy": "Enemy",
+      "pact": "Pact / oath",
+      "subordinate": "Subordinate",
+      "unknown": "Unknown"
+    },
+    "folder": {
+      "main": "Main"
+    },
+    "board": {
+      "mainLine": "Main line",
+      "newBoard": "New board"
+    },
+    "versionNote": {
+      "initial": "Initial version",
+      "beforeEdit": "Before editing",
+      "manual": "Saved by hand",
+      "firstDraft": "Initial draft"
+    }
+  },
+  "catalogErrors": {
+    "roleFailed": "Couldn't change the role of one or more characters."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "text": "The address you're looking for doesn't exist or has moved.",
+    "backToWorkspace": "Back to the workspace",
+    "goToSignIn": "Go to sign in"
+  },
+  "help": {
+    "back": "Back",
+    "tagline": "The board for writers and screenwriters. Organise your stories, characters and plots in one place.",
+    "chips": {
+      "writers": "Writers",
+      "screenwriters": "Screenwriters",
+      "worldbuilding": "Worldbuilding",
+      "series": "Series and sagas"
+    },
+    "aboutEyebrow": "What is this?",
+    "aboutTitle": "Your creative studio, always in order",
+    "aboutText": "Novelian is a visual workspace that helps you keep the thread of your story. It brings together your projects, your character profiles and their bonds, your scenes on boards, your ideas and the chapters you write, all in a single tab.",
+    "aboutAudience": "Made for the novelist building an epic fantasy universe as much as for the screenwriter who needs to know exactly who appears in each scene and why.",
+    "toolsEyebrow": "Tools",
+    "toolsTitle": "What you can do",
+    "features": {
+      "scenes": {
+        "title": "Plots",
+        "description": "The canvas of your story. Create scenes, drag them around, link them by their dots and spread them across several boards. Each scene keeps a summary, importance, characters and notes."
+      },
+      "characters": {
+        "title": "Characters",
+        "description": "Profiles with role, biography, photo, colour and traits. Organise them with folders, tags and your own archetypes, and choose how to view them."
+      },
+      "bonds": {
+        "title": "Bonds",
+        "description": "Record who is an ally, a rival, family or a romance to whom. Create them in the details panel, under Characters, in “Bonds”."
+      },
+      "ideas": {
+        "title": "Ideas",
+        "description": "Jot them down on the idea board, in the sidebar or in the details panel. Sort them by status, pin them, give them a colour and decide whether they belong to a story or are global."
+      },
+      "chapters": {
+        "title": "Chapters",
+        "description": "Write chapter by chapter with autosave, bold and the view set the way you like it. Create backups, check what changed and go back."
+      },
+      "games": {
+        "title": "Games",
+        "description": "Creative games built from your characters, bonds and events: encounters, “What if…?”, interviews and more. Several let you save the result as an idea."
+      },
+      "stories": {
+        "title": "Stories and universes",
+        "description": "Keep several stories, each with its own cover. Group them into sagas or universes and switch between them from the title in the top bar."
+      },
+      "search": {
+        "title": "Quick search",
+        "description": "Press Ctrl + K (⌘ + K on a Mac) to find characters, events, chapters, ideas and stories, create something new or save an idea on the fly."
+      }
+    },
+    "quickEyebrow": "Quick guide",
+    "quickTitle": "Start in 3 steps",
+    "steps": {
+      "story": {
+        "title": "Create your first story",
+        "text": "Click the title in the top bar and choose “New story”. A title is enough: cover, genre and synopsis are optional."
+      },
+      "characters": {
+        "title": "Add characters",
+        "text": "On the “Characters” tab, click “New character”, fill in the profile in the details panel and save it."
+      },
+      "scenes": {
+        "title": "Arrange your scenes",
+        "text": "On the “Story Structure” tab, create scenes with “New scene” or by double-clicking the canvas, and link them by dragging from one dot to another."
+      }
+    },
+    "faqEyebrow": "Frequently asked questions",
+    "faqTitle": "Got questions?",
+    "faq": {
+      "panel": {
+        "q": "What is the details panel?",
+        "a": "A panel next to the sidebar with your ideas, characters and plots, so you can look at, create and edit them without leaving where you are. Open it with “Open panel”."
+      },
+      "global": {
+        "q": "What is a global character?",
+        "a": "A character you can share between stories: you will find it under “Global”. Turn it on in the profile, under “More options” and then “Photo and settings”. If one story needs changes that shouldn’t affect the others, make a local copy."
+      },
+      "clone": {
+        "q": "What's the difference between cloning and making a local copy?",
+        "a": "“Clone character” creates a duplicate in the current story with the suffix you choose, handy for alternate versions. “Make a local copy” appears on global characters and creates an independent profile in the current story, leaving the original untouched."
+      },
+      "multiple": {
+        "q": "Can I have several stories at once?",
+        "a": "Yes, as many as you need. Click the title in the top bar to switch stories, create another one or edit its details."
+      },
+      "saga": {
+        "q": "What is a saga or universe?",
+        "a": "A story that groups related ones, such as the books of a trilogy. When you create or edit it, mark it as a universe and then link the others to it. It is optional."
+      },
+      "autosave": {
+        "q": "Are my changes saved automatically?",
+        "a": "Chapter text and your preferences save themselves. Ideas are saved when you send them or leave the field. In character and event forms, use the save or create button; the app warns you before discarding unsaved changes."
+      },
+      "backups": {
+        "q": "Can I get an earlier version back?",
+        "a": "Yes. Each chapter keeps the {chapters} most recent backups you create. “View changes” compares your text with the latest one, and from the backup history you can restore earlier ones. Each event keeps its last {events} versions, available under “History”."
+      },
+      "deleting": {
+        "q": "What happens if I delete something?",
+        "a": "You are asked to confirm before characters, events, chapters or stories are deleted, and it can’t be undone. A deleted idea can be brought back with “Undo” right afterwards."
+      },
+      "export": {
+        "q": "Can I take my work out of the app?",
+        "a": "Yes. In the sidebar, on the “Overview” tab, “Export story” produces a Markdown document. In Characters, “Manage” and then “Export” creates Markdown profiles, a roster or a JSON file."
+      },
+      "preferences": {
+        "q": "How do I change the language or the look?",
+        "a": "Open Preferences with the gear icon in the top bar (on a phone, from the menu). There you can choose the language, colours, font and starting section, and replay the tutorial. The chapter editor also has its own “View” menu."
+      },
+      "images": {
+        "q": "Can I add covers and avatars?",
+        "a": "Yes, for both stories and characters, by uploading an image from your device or pasting a link. Uploaded images are cropped and made smaller before they are saved."
+      }
+    },
+    "madeBy": "Created by <strong>Director Dorian</strong> · A tool for those who build worlds"
+  },
+  "admin": {
+    "loadFailed": "Some admin data couldn't be loaded. Try again.",
+    "demoteTitle": "Remove your SuperAdmin access",
+    "demoteText": "You'll lose access to this panel and only another SuperAdmin will be able to give it back.",
+    "demoteConfirm": "Remove access",
+    "roleUpdated": "Role of {email} updated to: {role}",
+    "roleFailed": "Couldn't update the user's role. You may not have permission to change it.",
+    "columns": {
+      "user": "User",
+      "role": "Platform role",
+      "registered": "Registration date",
+      "actions": "Actions",
+      "lastAccess": "Last access",
+      "activity": "Activity"
+    },
+    "noName": "No name",
+    "writer": "Writer",
+    "makeWriter": "Change to Writer",
+    "makeAdmin": "Make SuperAdmin",
+    "title": "Admin panel",
+    "checking": "Checking SuperAdmin access and loading metrics...",
+    "stats": {
+      "users": "Total users",
+      "stories": "Stories / universes",
+      "characters": "Characters created",
+      "events": "Story events"
+    },
+    "search": "Search by name or email...",
+    "empty": "No users were found on the platform",
+    "nav": {
+      "label": "Admin sections",
+      "summary": "Overview",
+      "users": "Users",
+      "feedback": "Inbox"
+    },
+    "about": {
+      "summary": "How the platform and its testing stage are going.",
+      "users": "Registered accounts, their activity and access.",
+      "feedback": "Suggestions and complaints from the people using the platform."
+    },
+    "activity": {
+      "stories": "{count, plural, one {# story} other {# stories}}",
+      "characters": "{count, plural, one {# character} other {# characters}}",
+      "events": "{count, plural, one {# event} other {# events}}",
+      "chapters": "{count, plural, one {# chapter} other {# chapters}}",
+      "words": "{count, plural, one {# word} other {# words}}",
+      "notes": "{count, plural, one {# idea} other {# ideas}}"
+    },
+    "suspension": {
+      "badge": "Suspended",
+      "title": "Suspend account",
+      "text": "{email} won't be able to see or change their stories until you reactivate the account. Nothing is deleted.",
+      "suspend": "Suspend",
+      "reactivate": "Reactivate",
+      "done": "The account of {email} is suspended.",
+      "undone": "The account of {email} is active again.",
+      "failed": "The account status couldn't be changed."
+    },
+    "inbox": {
+      "filter": "Filter by status",
+      "filters": {
+        "all": "All",
+        "new": "New",
+        "reviewing": "Under review",
+        "resolved": "Resolved"
+      },
+      "statusLabel": "Status",
+      "status": {
+        "new": "New",
+        "reviewing": "Under review",
+        "resolved": "Resolved"
+      },
+      "reply": "Your reply",
+      "replyPlaceholder": "They will see it in their inbox…",
+      "save": "Save reply",
+      "saved": "Reply saved.",
+      "saveFailed": "The change couldn't be saved.",
+      "loadFailed": "The messages couldn't be loaded.",
+      "empty": "There are no messages yet.",
+      "emptyFilter": "There are no messages with this status.",
+      "unknownUser": "Unknown account"
+    },
+    "metrics": {
+      "loadFailed": "The metrics couldn't be loaded.",
+      "newWeek": "Sign-ups in 7 days",
+      "activeWeek": "Active in 7 days",
+      "activeMonth": "{count} in 30 days",
+      "activation": "Activation",
+      "activationHint": "{count} of {total} created a story and a character or event on their first day",
+      "retention": "Back after a week",
+      "retentionHint": "{count} of {total} accounts",
+      "retentionPending": "No account has a week of recorded use yet",
+      "pendingMessages": "Messages waiting",
+      "funnelTitle": "How far they get",
+      "funnelHint": "Out of {total} writer accounts",
+      "funnel": {
+        "story": "Created a story",
+        "character": "Created a character",
+        "event": "Created an event",
+        "writing": "Wrote in a chapter"
+      },
+      "shareOf": "{count} · {percent}%",
+      "signupsTitle": "Sign-ups per week",
+      "signupsHint": "Last 8 weeks",
+      "signupsWeek": "Week of {date}: {count, plural, one {# sign-up} other {# sign-ups}}",
+      "sectionsTitle": "Use by section in 30 days",
+      "sectionsHint": "Recorded since {date}",
+      "sections": {
+        "ideas": "Ideas",
+        "characters": "Characters",
+        "plots": "Plots",
+        "chapters": "Chapters",
+        "dynamics": "Games",
+        "help": "Help"
+      },
+      "sectionUse": "{users, plural, one {# person} other {# people}} · {visits, plural, one {# visit} other {# visits}}",
+      "noData": "There is no data yet."
+    }
+  },
+  "table": {
+    "search": "Search records...",
+    "empty": "No records found",
+    "rowsPerPage": "Rows per page:",
+    "displayedRows": "{from}–{to} of {count}"
+  },
+  "feedbackBox": {
+    "button": "Suggestions and complaints",
+    "title": "Suggestions and complaints",
+    "intro": "Tell us what you would improve or what is going wrong.",
+    "close": "Close",
+    "kindLabel": "Message type",
+    "kind": {
+      "suggestion": "Suggestion",
+      "complaint": "Complaint"
+    },
+    "message": "Your message",
+    "placeholder": {
+      "suggestion": "I would like…",
+      "complaint": "The problem I am having is…"
+    },
+    "send": "Send",
+    "sent": "Message sent. Thanks for telling us.",
+    "sendFailed": "It couldn't be sent. Please try again later.",
+    "mine": "Your messages",
+    "empty": "You haven't sent any yet.",
+    "loadFailed": "Your messages couldn't be loaded.",
+    "reply": "Reply",
+    "status": {
+      "new": "Sent",
+      "reviewing": "Under review",
+      "resolved": "Resolved"
+    }
+  },
+  "suspended": {
+    "title": "Your account is suspended",
+    "text": "You can't open your stories for now. Your content is kept. If you think this is a mistake, write to us.",
+    "write": "Write to the team",
+    "signOut": "Sign out"
+  }
+}

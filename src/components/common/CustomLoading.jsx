@@ -1,18 +1,21 @@
 import React from 'react';
 import { Box, Typography, Fade } from '@mui/material';
 import { useLoreTheme } from '../../context/ThemeContext';
+import { useTranslations } from 'next-intl';
 
 /**
  * CustomLoading Component (Requirement 2)
  * Centralized, aesthetic animated loading screen with smooth matte transitions.
  */
 export default function CustomLoading({
-  message = 'Procesando narrativa...',
-  subtitle = 'Sincronizando datos con el estudio...',
+  message: givenMessage,
+  subtitle,
   fullscreen = false,
   overlay = false,
   size = 64,
 }) {
+  const t = useTranslations('loading');
+  const message = givenMessage === undefined ? t('message') : givenMessage;
   const { currentThemeConfig } = useLoreTheme();
   const primaryColor = currentThemeConfig.palette.primary.main;
   const secondaryColor = currentThemeConfig.palette.secondary.main;

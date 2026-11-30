@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
+import { useTranslations } from 'next-intl';
+import LanguageSelector from '../components/common/LanguageSelector';
 import {
   Box,
   Typography,
@@ -34,6 +36,7 @@ const fieldIcon = (Icon) => (
 
 // Marca y descripción, tanto sobre el corcho como en el teléfono
 function BrandHeader({ onClick }) {
+  const t = useTranslations('login');
   return (
     <Box onClick={onClick} sx={{ display: 'flex', alignItems: 'center', gap: 1.4, cursor: 'pointer', userSelect: 'none' }}>
       <BrandMark size={40} />
@@ -42,7 +45,7 @@ function BrandHeader({ onClick }) {
           <BrandName />
         </Typography>
         <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary', lineHeight: 1.35 }}>
-          Plataforma de Worldbuilding y Líneas de Tiempo Secuenciales
+          {t('tagline')}
         </Typography>
       </Box>
     </Box>
@@ -51,6 +54,8 @@ function BrandHeader({ onClick }) {
 
 // Lado derecho en escritorio: un tablero con piezas como las del estudio
 function BoardShowcase({ onHome }) {
+  const t = useTranslations('login');
+  const tMock = useTranslations('landing.mock');
   return (
     <Box sx={{ display: { xs: 'none', md: 'flex' }, flexDirection: 'column', gap: 4, p: { md: 4, lg: 5 }, borderLeft: 1, borderColor: 'divider', ...corkBoardSx }}>
       <Box sx={{ ...boardLabelSx, mx: 0, px: 2, py: 1.4 }}>
@@ -60,23 +65,23 @@ function BoardShowcase({ onHome }) {
       <Box aria-hidden sx={{ flexGrow: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 3.5, alignItems: 'start', width: '100%', maxWidth: 470, animation: 'rise-in 520ms cubic-bezier(0.22, 1, 0.36, 1)' }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3.5 }}>
-            <SceneCard number={1} title="El primer día" color="#a06c9c" />
-            <NoteSheet tilt={-1.2}>Mara guarda una carta que nadie más ha leído.</NoteSheet>
-            <SceneCard number={2} title="Juramento de venganza" color="#8d5c58" sx={{ '@media (max-height: 720px)': { display: 'none' } }} />
+            <SceneCard number={1} title={tMock('scenes.firstDay')} color="#a06c9c" />
+            <NoteSheet tag={tMock('tagIdea')} tilt={-1.2}>{t('notes.letter')}</NoteSheet>
+            <SceneCard number={2} title={tMock('scenes.oath')} color="#8d5c58" sx={{ '@media (max-height: 720px)': { display: 'none' } }} />
           </Box>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3.5, pt: 4 }}>
             <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.5 }}>
               <PortraitCard name="Mara" color="#b4533c" />
               <PortraitCard name="Kael" color="#7356a8" />
             </Box>
-            <NoteSheet tag="Pendiente" dot="#ed6c02" color="#fde8d8" tilt={1}>¿Y si Kael ya conoce el final?</NoteSheet>
+            <NoteSheet tag={tMock('tagPending')} dot="#ed6c02" color="#fde8d8" tilt={1}>{t('notes.ending')}</NoteSheet>
           </Box>
         </Box>
       </Box>
 
       <Box sx={{ ...boardLabelSx, mx: 0, px: 2.2, py: 1.6, maxWidth: 440 }}>
         <Typography sx={{ fontWeight: 800, fontSize: '1.25rem', lineHeight: 1.3, letterSpacing: '-0.01em' }}>
-          Planifica, construye y escribe tus historias en un solo lugar
+          {t('showcaseTitle')}
         </Typography>
       </Box>
     </Box>
@@ -86,6 +91,8 @@ function BoardShowcase({ onHome }) {
 export default function LoginPage() {
   const router = useRouter();
   const { user, signInWithPassword, signUp, loading: authLoading } = useAuth();
+  const t = useTranslations('login');
+  const tAuth = useTranslations('auth.errors');
 
   const [tabIndex, setTabIndex] = useState(0); // 0: Login, 1: Register
   const [email, setEmail] = useState('');
@@ -104,6 +111,11 @@ export default function LoginPage() {
     }
   }, [user, authLoading, router]);
 
+  const describeError = (error, fallback) => {
+    const code = error?.code || (/invalid login credentials/i.test(error?.message || '') ? 'invalid_credentials' : null);
+    return code && tAuth.has(code) ? tAuth(code) : error?.message || t(fallback);
+  };
+
   const changeTab = (index) => {
     setTabIndex(index);
     setErrorMsg('');
@@ -120,12 +132,12 @@ export default function LoginPage() {
     try {
       const { data, error } = await signInWithPassword(email.trim(), password);
       if (error) {
-        setErrorMsg(error.message || 'Error al iniciar sesión. Verifica tus credenciales.');
+        setErrorMsg(describeError(error, 'signInFailed'));
       } else {
         router.push('/dashboard');
       }
     } catch (err) {
-      setErrorMsg(err.message || 'Ocurrió un error inesperado');
+      setErrorMsg(describeError(err, 'unexpected'));
     } finally {
       setSubmitting(false);
     }
@@ -147,13 +159,13 @@ export default function LoginPage() {
       );
 
       if (error) {
-        setErrorMsg(error.message || 'Error al registrar la cuenta');
+        setErrorMsg(describeError(error, 'signUpFailed'));
       } else {
-        setSuccessMsg('¡Cuenta creada e iniciada exitosamente!');
+        setSuccessMsg(t('created'));
         router.push('/dashboard');
       }
     } catch (err) {
-      setErrorMsg(err.message || 'Ocurrió un error inesperado');
+      setErrorMsg(describeError(err, 'unexpected'));
     } finally {
       setSubmitting(false);
     }
@@ -167,7 +179,7 @@ export default function LoginPage() {
         <IconButton
           size="small"
           edge="end"
-          aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+          aria-label={showPassword ? t('hidePassword') : t('showPassword')}
           aria-pressed={showPassword}
           onClick={() => setShowPassword((value) => !value)}
         >
@@ -190,7 +202,8 @@ export default function LoginPage() {
         color: 'text.primary',
       }}
     >
-      <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', px: { xs: 2.5, sm: 4 }, py: 3 }}>
+      <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', px: { xs: 2.5, sm: 4 }, pt: 3, pb: 9 }}>
+        <LanguageSelector compact corner />
         {/* Margen automático: centra el formulario sin recortarlo cuando no cabe */}
         <Box sx={{ width: '100%', maxWidth: 390, my: 'auto' }}>
           <Box sx={{ display: { xs: 'block', md: 'none' }, mb: 4 }}>
@@ -198,10 +211,10 @@ export default function LoginPage() {
           </Box>
 
           <Typography component="h1" sx={{ fontWeight: 800, fontSize: '1.75rem', lineHeight: 1.2, letterSpacing: '-0.02em' }}>
-            {isLogin ? 'Qué bueno verte de nuevo' : 'Crea tu cuenta'}
+            {isLogin ? t('welcomeBack') : t('createTitle')}
           </Typography>
           <Typography sx={{ mt: 0.8, mb: 3, color: 'text.secondary' }}>
-            {isLogin ? 'Entra para seguir construyendo tu historia.' : 'Empieza a dar forma a tu mundo.'}
+            {isLogin ? t('welcomeBackHint') : t('createHint')}
           </Typography>
 
           {/* Selector segmentado entre entrar y registrarse */}
@@ -212,11 +225,11 @@ export default function LoginPage() {
             sx={{ mb: 3, minHeight: 44, p: '4px', borderRadius: 2.5, bgcolor: 'custom.sidebar', '& .MuiTabs-indicator': { display: 'none' } }}
           >
             {[
-              { label: 'Iniciar Sesión', Icon: LoginIcon },
-              { label: 'Registrarse', Icon: PersonAddIcon },
-            ].map(({ label, Icon }) => (
+              { id: 'signIn', label: t('tabSignIn'), Icon: LoginIcon },
+              { id: 'signUp', label: t('tabSignUp'), Icon: PersonAddIcon },
+            ].map(({ id, label, Icon }) => (
               <Tab
-                key={label}
+                key={id}
                 icon={<Icon fontSize="small" />}
                 iconPosition="start"
                 label={label}
@@ -250,7 +263,7 @@ export default function LoginPage() {
             <Box key="login" component="form" onSubmit={handleLogin} sx={{ display: 'flex', flexDirection: 'column', gap: 2, animation: 'detail-fade-in 260ms ease-out' }}>
               <TextField
                 size="medium"
-                label="Correo Electrónico"
+                label={t('email')}
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -262,7 +275,7 @@ export default function LoginPage() {
               />
               <TextField
                 size="medium"
-                label="Contraseña"
+                label={t('password')}
                 type={showPassword ? 'text' : 'password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -279,7 +292,7 @@ export default function LoginPage() {
                 startIcon={<LoginIcon fontSize="small" />}
                 sx={{ mt: 1, py: 1.3, fontWeight: 700 }}
               >
-                Entrar al Estudio
+                {t('enter')}
               </CustomButton>
             </Box>
           ) : (
@@ -287,7 +300,7 @@ export default function LoginPage() {
             <Box key="register" component="form" onSubmit={handleRegister} sx={{ display: 'flex', flexDirection: 'column', gap: 2, animation: 'detail-fade-in 260ms ease-out' }}>
               <TextField
                 size="medium"
-                label="Nombre Completo o Seudónimo"
+                label={t('fullName')}
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 required
@@ -296,7 +309,7 @@ export default function LoginPage() {
               />
               <TextField
                 size="medium"
-                label="Correo Electrónico"
+                label={t('email')}
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -307,7 +320,7 @@ export default function LoginPage() {
               />
               <TextField
                 size="medium"
-                label="Contraseña"
+                label={t('password')}
                 type={showPassword ? 'text' : 'password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -336,19 +349,19 @@ export default function LoginPage() {
                 startIcon={<PersonAddIcon fontSize="small" />}
                 sx={{ mt: 1, py: 1.3, fontWeight: 700 }}
               >
-                Crear Cuenta
+                {t('create')}
               </CustomButton>
             </Box>
           )}
 
           <Typography variant="body2" sx={{ mt: 2.5, textAlign: 'center', color: 'text.secondary' }}>
-            {isLogin ? '¿Aún no tienes cuenta? ' : '¿Ya tienes cuenta? '}
+            {isLogin ? t('noAccount') : t('haveAccount')}{' '}
             <Button
               type="button"
               onClick={() => changeTab(isLogin ? 1 : 0)}
               sx={{ p: 0, minWidth: 0, verticalAlign: 'baseline', fontWeight: 700, fontSize: 'inherit', textTransform: 'none', '&:hover': { bgcolor: 'transparent', textDecoration: 'underline' } }}
             >
-              {isLogin ? 'Regístrate' : 'Inicia sesión'}
+              {isLogin ? t('register') : t('signIn')}
             </Button>
           </Typography>
 
@@ -360,7 +373,7 @@ export default function LoginPage() {
               onClick={() => router.push('/')}
               sx={{ textTransform: 'none', fontWeight: 600, color: 'text.secondary' }}
             >
-              Volver al inicio
+              {t('back')}
             </Button>
           </Box>
         </Box>

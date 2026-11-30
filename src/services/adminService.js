@@ -27,6 +27,24 @@ export const adminService = {
     };
   },
 
+  getUserActivity: async () => {
+    const { data, error } = await profileRepository.getActivity();
+    if (error) throw error;
+    return data || [];
+  },
+
+  getMetrics: async () => {
+    const { data, error } = await profileRepository.getMetrics();
+    if (error) throw error;
+    return data;
+  },
+
+  setUserSuspended: async (profileId, suspended) => {
+    const { error } = await profileRepository.setSuspended(profileId, suspended);
+    if (error) throw error;
+    return true;
+  },
+
   updateProfileRole: async (profileId, role) => {
     if (!ALLOWED_ROLES.includes(role)) {
       throw new Error(`Rol no permitido: ${role}`);

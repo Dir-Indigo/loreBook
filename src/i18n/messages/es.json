@@ -1,0 +1,2284 @@
+{
+  "meta": {
+    "description": "Novelian - Plataforma de narrativa, gestión de universos y líneas de tiempo secuenciales"
+  },
+  "language": {
+    "label": "Idioma / Language"
+  },
+  "landing": {
+    "headTitle": "Novelian — Planifica, construye y escribe tus historias",
+    "headDescription": "Novelian reúne estructura narrativa, personajes, ideas y manuscrito con copias de seguridad en un solo lugar para escritores y creadores de mundos.",
+    "ogDescription": "Planifica, construye y escribe tus historias en un solo lugar.",
+    "nav": {
+      "features": "Funciones",
+      "signIn": "Iniciar sesión",
+      "mySpace": "Mi espacio",
+      "start": "Comenzar"
+    },
+    "hero": {
+      "eyebrow": "Para escritores y creadores de mundos",
+      "title": "Planifica, construye y escribe tus historias",
+      "titleAccent": "en un solo lugar",
+      "text": "Novelian une el lienzo de tu trama, tus personajes, tus ideas y tu manuscrito. Menos pestañas y notas sueltas; más tiempo para contar tu historia.",
+      "goWorkspace": "Ir a mi espacio de trabajo",
+      "startNow": "Comenzar ahora",
+      "seeFeatures": "Ver qué incluye"
+    },
+    "topics": {
+      "plots": "Tramas",
+      "characters": "Personajes",
+      "ideas": "Ideas",
+      "chapters": "Capítulos",
+      "universes": "Universos",
+      "relationships": "Relaciones",
+      "backups": "Copias de seguridad",
+      "sepia": "Modo sepia",
+      "night": "Modo noche"
+    },
+    "mock": {
+      "storyTitle": "Valle Sombrío",
+      "boards": "Tableros",
+      "mainBoard": "Principal",
+      "scenes": {
+        "firstDay": "El primer día",
+        "oath": "Juramento de venganza",
+        "oathShort": "Juramento",
+        "consolidation": "La consolidación",
+        "sequel": "Secuela"
+      },
+      "cast": "Tu reparto · {count}",
+      "shadow": "Sombra",
+      "notes": {
+        "fog": "La niebla solo aparece cuando alguien miente.",
+        "letter": "¿Quién escribió la primera carta?",
+        "bridge": "El puente se derrumba en el capítulo 3.",
+        "song": "Iris reconoce la canción antes que nadie.",
+        "map": "Un mapa dibujado al revés."
+      },
+      "tagIdea": "Idea",
+      "tagPending": "Pendiente",
+      "tagDone": "Hecha",
+      "moreIdeas": "ideas más en la pila",
+      "view": "Vista ▾",
+      "chapter": "Capítulo 1",
+      "paragraph": "La niebla cubría el valle cuando Mara cruzó el puente. <strong>Nadie</strong> debía saber lo que llevaba consigo, ni siquiera Kael, que la esperaba al otro lado con las manos vacías y la mirada de quien ya conoce el final.",
+      "words": "163 palabras",
+      "saved": "Guardado automáticamente"
+    },
+    "showcase": {
+      "plot": {
+        "eyebrow": "Estructura narrativa",
+        "title": "Ve el hilo de tu historia de un vistazo",
+        "text": "Cada escena es una carta en un lienzo infinito. Arrástralas, conéctalas y organiza tramas paralelas en distintos tableros.",
+        "bullet1": "Doble clic para crear una escena al instante",
+        "bullet2": "Conexiones entre eventos y personajes presentes",
+        "bullet3": "Varios tableros para tramas paralelas"
+      },
+      "characters": {
+        "eyebrow": "Personajes",
+        "title": "Tu reparto, siempre a mano",
+        "text": "Fichas completas con rol, biografía, psicología y vínculos. Organízalos en carpetas y etiquetas, y reutilízalos entre historias.",
+        "bullet1": "Carpetas, etiquetas y arquetipos propios",
+        "bullet2": "Relaciones entre personajes",
+        "bullet3": "Exporta las fichas cuando las necesites"
+      },
+      "ideas": {
+        "eyebrow": "Ideas",
+        "title": "Ninguna idea se queda sin sitio",
+        "text": "Captura una idea en segundos y clasifícala: idea, pendiente, hecha o descartada. Nada se pierde entre la inspiración y el manuscrito.",
+        "bullet1": "Vista de muro o tablero por estado",
+        "bullet2": "Cada idea puede vincularse a una historia",
+        "bullet3": "Búsqueda y filtros para encontrarla",
+        "frame": "Pizarra de ideas"
+      },
+      "manuscript": {
+        "eyebrow": "Manuscrito",
+        "title": "Escribe cómodo, sin miedo a perder nada",
+        "text": "Un editor pensado para la prosa, con negrita, modo sepia y noche suave para cuidar tu vista, y autoguardado constante.",
+        "bullet1": "Autoguardado: tu texto nunca queda a medias",
+        "bullet2": "Copias de seguridad con comparación de cambios",
+        "bullet3": "Tema, fuente y espaciado a tu gusto"
+      }
+    },
+    "features": {
+      "title": "Todo lo que necesita tu historia",
+      "subtitle": "Herramientas pensadas para el proceso real de escribir: desde la primera chispa hasta el último capítulo.",
+      "plot": {
+        "title": "Estructura narrativa visual",
+        "text": "Un lienzo infinito donde cada escena es una carta. Conéctalas, ordénalas y ve el hilo de tu historia de un vistazo, con varios tableros para tramas paralelas."
+      },
+      "characters": {
+        "title": "Personajes con memoria",
+        "text": "Fichas completas con roles, etiquetas, carpetas y relaciones. Marca quién aparece en cada escena y reutiliza personajes entre historias."
+      },
+      "ideas": {
+        "title": "Pizarra de ideas",
+        "text": "Captura una idea en segundos y clasifícala: idea, pendiente, hecha o descartada. Nada se pierde entre la inspiración y el manuscrito."
+      },
+      "manuscript": {
+        "title": "Manuscrito con copias de seguridad",
+        "text": "Escribe por capítulos con guardado automático y negrita. Crea copias de seguridad, compara cambios y vuelve atrás cuando quieras."
+      },
+      "universes": {
+        "title": "Universos y varias historias",
+        "text": "Agrupa tus historias en un mismo universo y comparte personajes globales entre ellas, sin duplicar trabajo."
+      },
+      "speed": {
+        "title": "Rápido y sin interrupciones",
+        "text": "Escribe y organiza sin esperas."
+      }
+    },
+    "steps": {
+      "title": "Empieza en tres pasos",
+      "one": {
+        "title": "Crea tu historia",
+        "text": "Dale título, género y una portada. Empiezas con un tablero listo para usar."
+      },
+      "two": {
+        "title": "Construye tu mundo",
+        "text": "Suma personajes, escenas e ideas. Conecta todo en el lienzo."
+      },
+      "three": {
+        "title": "Escribe sin miedo",
+        "text": "Redacta tus capítulos con autoguardado y crea copias de seguridad cuando quieras."
+      }
+    },
+    "cta": {
+      "title": "Tu próxima historia empieza aquí",
+      "text": "Ordena tus ideas, da forma a tu mundo y escribe con la tranquilidad de que nada se pierde."
+    },
+    "footer": {
+      "madeBy": "Hecho por Tu amigo Director Dorian"
+    }
+  },
+  "login": {
+    "tagline": "Plataforma de Worldbuilding y Líneas de Tiempo Secuenciales",
+    "showcaseTitle": "Planifica, construye y escribe tus historias en un solo lugar",
+    "notes": {
+      "letter": "Mara guarda una carta que nadie más ha leído.",
+      "ending": "¿Y si Kael ya conoce el final?"
+    },
+    "welcomeBack": "Qué bueno verte de nuevo",
+    "createTitle": "Crea tu cuenta",
+    "welcomeBackHint": "Entra para seguir construyendo tu historia.",
+    "createHint": "Empieza a dar forma a tu mundo.",
+    "tabSignIn": "Iniciar Sesión",
+    "tabSignUp": "Registrarse",
+    "email": "Correo Electrónico",
+    "password": "Contraseña",
+    "fullName": "Nombre Completo o Seudónimo",
+    "showPassword": "Mostrar contraseña",
+    "hidePassword": "Ocultar contraseña",
+    "enter": "Entrar al Estudio",
+    "create": "Crear Cuenta",
+    "noAccount": "¿Aún no tienes cuenta?",
+    "haveAccount": "¿Ya tienes cuenta?",
+    "register": "Regístrate",
+    "signIn": "Inicia sesión",
+    "back": "Volver al inicio",
+    "created": "¡Cuenta creada e iniciada exitosamente!",
+    "signInFailed": "Error al iniciar sesión. Verifica tus credenciales.",
+    "signUpFailed": "Error al registrar la cuenta",
+    "unexpected": "Ocurrió un error inesperado"
+  },
+  "auth": {
+    "sessionExpired": "Tu sesión expiró. Vuelve a iniciar sesión para continuar.",
+    "errors": {
+      "invalid_credentials": "Correo o contraseña incorrectos.",
+      "email_in_use": "Ese correo ya está en uso. Inicia sesión con él o regístrate con otro.",
+      "email_not_confirmed": "Confirma tu cuenta desde el correo que te enviamos y después inicia sesión.",
+      "session_not_started": "La cuenta se registró, pero no se pudo iniciar la sesión. Prueba a entrar desde «Iniciar Sesión».",
+      "weak_password": "La contraseña no es suficientemente segura. Usa una más larga o difícil de adivinar.",
+      "over_request_rate_limit": "Demasiados intentos. Espera un momento y vuelve a probar.",
+      "over_email_send_rate_limit": "Se enviaron demasiados correos. Espera unos minutos y vuelve a probar."
+    }
+  },
+  "common": {
+    "cancel": "Cancelar",
+    "create": "Crear",
+    "new": "Nuevo",
+    "close": "Cerrar",
+    "delete": "Eliminar",
+    "rename": "Renombrar",
+    "options": "Opciones",
+    "clearSearch": "Limpiar búsqueda",
+    "openPanel": "Abrir panel",
+    "closePanel": "Cerrar panel",
+    "folderColor": "Color de la carpeta",
+    "folderNamePlaceholder": "Nombre de la carpeta...",
+    "global": "Globales",
+    "story": "Historia",
+    "loadingView": "Cargando vista...",
+    "moreInfo": "Más información"
+  },
+  "feedback": {
+    "title": "¿Confirmar acción?",
+    "confirm": "Confirmar",
+    "typeToConfirm": "Escribe \"{text}\" para confirmar"
+  },
+  "views": {
+    "ideas": {
+      "label": "Pizarra de Ideas",
+      "shortLabel": "Ideas",
+      "navLabel": "Ideas",
+      "navShortLabel": "Ideas",
+      "description": "Pizarra centralizada de ideas, notas rápidas y brainstorming"
+    },
+    "characters": {
+      "label": "Personajes",
+      "shortLabel": "Personajes",
+      "navLabel": "Personajes",
+      "navShortLabel": "Personajes",
+      "description": "Fichas completas, relaciones, carpetas y etiquetas"
+    },
+    "events": {
+      "label": "Eventos & Tramas",
+      "shortLabel": "Tramas",
+      "navLabel": "Estructura Narrativa",
+      "navShortLabel": "Estructura",
+      "description": "Lienzo visual de líneas narrativas, tableros y eventos"
+    },
+    "manuscript": {
+      "label": "Capítulos & Manuscrito",
+      "shortLabel": "Manuscrito",
+      "navLabel": "Capítulos",
+      "navShortLabel": "Capítulos",
+      "description": "Redacción continua por capítulos con historial de versiones y diffs estilo Git"
+    }
+  },
+  "noteStatus": {
+    "all": "Todos los estados",
+    "idea": "Idea",
+    "pending": "Pendiente",
+    "done": "Hecha",
+    "discarded": "Descartada"
+  },
+  "noteSort": {
+    "created_desc": "Creación: más recientes",
+    "created_asc": "Creación: más antiguas",
+    "updated_desc": "Edición: más recientes",
+    "updated_asc": "Edición: más antiguas",
+    "alpha_asc": "Texto: A → Z",
+    "alpha_desc": "Texto: Z → A",
+    "status": "Por estado",
+    "story": "Por historia"
+  },
+  "importance": {
+    "medium": "Principal",
+    "low": "Secundario",
+    "high": "Clímax"
+  },
+  "chapterStatus": {
+    "draft": "Borrador",
+    "review": "En Revisión",
+    "reviewShort": "Revisión",
+    "done": "Finalizado"
+  },
+  "navbar": {
+    "changeStory": "Cambiar de historia",
+    "activeStory": "Historia activa: {title}. Cambiar de historia",
+    "selectStory": "Seleccionar historia",
+    "universe": "Universo: {title}",
+    "searchTooltip": "Buscar y crear rápido (Ctrl + K)",
+    "search": "Buscar",
+    "quickSearch": "Buscar y crear rápido",
+    "dynamics": "Dinámicas",
+    "dynamicsTooltip": "Dinámicas creativas con tu historia",
+    "goToCanvas": "Ir al Lienzo",
+    "adminTooltip": "Panel de Administración (SuperAdmin)",
+    "canvas": "Lienzo",
+    "admin": "Admin",
+    "helpTooltip": "Ayuda y guía de uso",
+    "preferences": "Preferencias",
+    "writer": "Escritor",
+    "openMenu": "Abrir menú de navegación",
+    "user": "Usuario",
+    "eventsCanvas": "Lienzo de Eventos",
+    "ideaBoard": "Pizarra de Ideas",
+    "characters": "Personajes",
+    "help": "Ayuda y Guía",
+    "adminPanel": "Panel de Administración",
+    "signOut": "Cerrar Sesión"
+  },
+  "preferences": {
+    "title": "Preferencias",
+    "close": "Cerrar preferencias",
+    "theme": "Tema de color",
+    "font": "Fuente",
+    "fontGroup": "Fuente de la aplicación",
+    "startView": "Sección al abrir una historia",
+    "startViewChosen": "Empezarás ahí al abrir el estudio o cambiar de historia.",
+    "startViewAuto": "Automático: entras en Tramas y, al cambiar de historia, sigues en la sección donde estabas.",
+    "automatic": "Automático",
+    "startOptions": {
+      "ideas": "Ideas",
+      "characters": "Personajes",
+      "events": "Tramas",
+      "manuscript": "Capítulos"
+    },
+    "tour": "Tutorial",
+    "tourHint": "Recorre las funciones principales y practica creando una idea, un personaje y un evento.",
+    "tourButton": "Ver el tutorial",
+    "storyGuide": "Guía de historias",
+    "storyGuideHint": "Vuelve a ver el recorrido por el selector de historias.",
+    "storyGuideButton": "Ver la guía",
+    "themes": {
+      "warm_sand": "Sepia Escritor",
+      "muted_dark": "Noche Atenuada",
+      "slate_executive": "Gris Ejecutivo"
+    },
+    "fonts": {
+      "outfit": "Moderna",
+      "inter": "Clara",
+      "nunito": "Redondeada",
+      "lora": "Literaria",
+      "handwriting": "Manuscrita"
+    }
+  },
+  "workspaceBar": {
+    "newScene": "Nueva Escena",
+    "newCharacter": "Nuevo Personaje",
+    "newNote": "Nueva Nota",
+    "newChapter": "Nuevo Capítulo",
+    "captureIdea": "Capturar Idea Rápida",
+    "ideasCount": "Ideas · {count}",
+    "soon": "Pronto",
+    "moreCreate": "Más opciones para crear",
+    "createCharacter": "Crear personaje",
+    "hideToolbar": "Ocultar barra de herramientas",
+    "showToolbar": "Mostrar barra de herramientas",
+    "board": "Tablero",
+    "boardsHeading": "TABLEROS DE TRAMA ({count})",
+    "sceneStats": "<strong>{scenes}</strong> escenas · <strong>{connections}</strong> conexiones",
+    "doubleClickTooltip": "Haz doble click en cualquier lugar vacío del canvas para crear un evento nuevo al instante",
+    "doubleClickHint": "Doble clic en el lienzo para crear una escena",
+    "zoomSummary": "El zoom está muy alejado: el resumen se activa solo. Acércalo para ver el detalle.",
+    "eventsView": "Vista de los eventos",
+    "detailed": "Detallada",
+    "summary": "Resumen",
+    "summaryAuto": "Resumen (Auto)",
+    "selectChapter": "Seleccionar Capítulo",
+    "chaptersHeading": "CAPÍTULOS ({count})",
+    "chapterStatusLabel": "Estado del capítulo",
+    "seeChangesTooltip": "Ver los cambios hechos desde la última copia de seguridad",
+    "noChanges": "No hay cambios nuevos desde la última copia de seguridad.",
+    "seeChanges": "Ver cambios",
+    "upToDate": "Copia al día",
+    "upToDateSeeChanges": "Copia al día. Ver cambios",
+    "words": "{count} palabras",
+    "closeReview": "Cerrar vista de revisión comparativa",
+    "openReview": "Activar Modo Revisión comparativa en vivo",
+    "reviewOn": "Revisión Activa",
+    "reviewMode": "Modo Revisión",
+    "backupTooltip": "Tu texto ya se guarda solo. Esto crea una copia de seguridad a la que podrás volver (se conservan {max}).",
+    "backupTooltipReplace": "Tu texto ya se guarda solo. Esto crea una copia de seguridad a la que podrás volver (se conservan {max}; reemplaza la más antigua).",
+    "createBackup": "Crear copia de seguridad",
+    "createBackupShort": "Crear copia",
+    "history": "Copias de seguridad guardadas (máx. {max})",
+    "moreOptionsDirty": "Más opciones: hay cambios sin copia",
+    "moreOptions": "Más opciones",
+    "wordsInChapter": "{count} palabras en este capítulo",
+    "changesSince": "+{added} −{removed} desde la última copia",
+    "backupCurrent": "La copia está al día",
+    "reviewActiveHint": "Activo: toca para cerrarlo",
+    "reviewHint": "Compara en vivo con la última copia",
+    "savedBackups": "Copias guardadas",
+    "keptMax": "Se conservan {max} como máximo"
+  },
+  "charactersToolbar": {
+    "local": "Locales",
+    "global": "Globales",
+    "all": "Todos",
+    "gallery": "Mosaico (galería de retratos)",
+    "compact": "Vista compacta",
+    "medium": "Vista media",
+    "detailed": "Vista detallada",
+    "searchPlaceholder": "Buscar personaje o etiqueta…",
+    "filters": "Filtros",
+    "filtersDialog": "Filtros de personajes",
+    "tag": "Etiqueta",
+    "filterByTag": "Filtrar por etiqueta",
+    "allTags": "Todas las etiquetas",
+    "role": "Rol",
+    "filterByRole": "Filtrar por rol",
+    "allRoles": "Todos los roles",
+    "noRole": "Sin rol",
+    "order": "Orden",
+    "sortCharacters": "Ordenar personajes",
+    "sortNameAsc": "Nombre A-Z",
+    "sortNameDesc": "Nombre Z-A",
+    "sortRecent": "Más recientes",
+    "sortImage": "Con imagen primero",
+    "sortSpecial": "Especiales primero",
+    "sortVital": "Estado Vital",
+    "sortLifeStage": "Etapa de Vida",
+    "sortAlignment": "Alineamiento",
+    "sortGender": "Género",
+    "activeFolder": "Carpeta: {name}",
+    "shown": "{count} mostrados",
+    "viewMode": "Modo de vista",
+    "hideDescriptions": "Ocultar descripciones",
+    "showDescriptions": "Mostrar descripciones",
+    "neutralCards": "Tarjetas neutras (solo acento de color)",
+    "colorCards": "Tarjetas con color de fondo",
+    "ungroup": "Desagrupar secciones",
+    "group": "Agrupar secciones",
+    "manage": "Gestionar",
+    "archetypes": "Arquetipos ({count})",
+    "tags": "Etiquetas ({count})",
+    "export": "Exportar"
+  },
+  "ideasToolbar": {
+    "wall": "Muro",
+    "board": "Tablero",
+    "allStatuses": "Todas",
+    "searchPlaceholder": "Buscar en ideas…",
+    "filters": "Filtros",
+    "filtersDialog": "Filtros de ideas",
+    "status": "Estado",
+    "filterByStory": "Filtrar por historia",
+    "allStories": "Todas las historias",
+    "order": "Orden",
+    "sortIdeas": "Ordenar ideas",
+    "sortNeedsAll": "Este orden necesita todas las ideas cargadas",
+    "filterNeedsAll": "Para ver este filtro se cargan todas las ideas",
+    "loadAllHint": "Cargar todas las ideas en lugar de solo la primera página",
+    "loadAll": "Cargar todas ({count})",
+    "viewMode": "Modo de vista"
+  },
+  "writingToolbar": {
+    "textFormat": "Formato del texto",
+    "boldTooltip": "Negrita (Ctrl+B)",
+    "bold": "Negrita",
+    "smaller": "Letra más pequeña",
+    "decrease": "Reducir tamaño de letra",
+    "larger": "Letra más grande",
+    "increase": "Aumentar tamaño de letra",
+    "textView": "Vista del texto",
+    "view": "Vista",
+    "reset": "Restablecer vista",
+    "menus": {
+      "theme": "Tema",
+      "font": "Fuente",
+      "lineHeight": "Interlineado",
+      "width": "Ancho del texto"
+    },
+    "spacing": {
+      "compact": "Compacto",
+      "normal": "Normal",
+      "wide": "Amplio"
+    },
+    "themes": {
+      "normal": "Normal",
+      "sepia": "Sepia",
+      "night": "Noche suave"
+    },
+    "fonts": {
+      "app": "La de la app",
+      "serif": "Con serifa",
+      "sans": "Sin serifa"
+    },
+    "widths": {
+      "sm": "Estrecho",
+      "md": "Medio",
+      "lg": "Ancho"
+    }
+  },
+  "sidebar": {
+    "expand": "Expandir barra lateral",
+    "collapse": "Colapsar panel lateral",
+    "storiesTooltip": "Historias ({title})",
+    "none": "Ninguna",
+    "tabs": {
+      "ideas": "Ideas",
+      "characters": "Personajes",
+      "plots": "Tramas",
+      "chapters": "Capítulos",
+      "story": "Ficha"
+    },
+    "hints": {
+      "ideas": "Ideas de la historia ({count})",
+      "characters": "Personajes y Carpetas ({count})",
+      "plots": "Tramas ({count} tableros)",
+      "chapters": "Capítulos del Manuscrito",
+      "story": "Resumen e información"
+    },
+    "createEventActive": "Crear Evento en Tablero Activo",
+    "noStory": "Sin historia seleccionada",
+    "unlinkTabs": "Pestañas vinculadas: desactivar",
+    "linkTabs": "Vincular pestañas del sidebar con las de trabajo",
+    "changeCover": "Cambiar portada",
+    "newBoardName": "Nuevo tablero",
+    "principalLocked": "La carpeta Principal no se puede eliminar.",
+    "boardsTitle": "Tableros narrativos",
+    "boardsCount": "{count} en esta historia",
+    "createRootBoard": "Crear nuevo tablero raíz",
+    "noBoards": "No hay tableros creados. Pulsa «Nuevo» para crear tu primera línea narrativa.",
+    "searchCharacter": "Buscar personaje...",
+    "openCharactersPanel": "Abrir panel lateral de personajes",
+    "createCharacterFolder": "Crear carpeta de personajes",
+    "openCharacterManager": "Abrir gestor completo de personajes",
+    "allCharacters": "Todos los Personajes",
+    "noFolders": "No hay carpetas de personajes. Haz clic en el icono de carpeta + para crear una.",
+    "archetypes": "Arquetipos",
+    "tags": "Etiquetas",
+    "characterDrawer": "Cajón de Personajes",
+    "newSubBoard": "Nuevo Sub-Tablero",
+    "newBoard": "Nuevo Tablero",
+    "boardNameLabel": "Nombre del tablero",
+    "boardNamePlaceholder": "Arco 1, Flashback, Línea alternativa...",
+    "cropTitle": "Recortar y Optimizar Portada",
+    "coverTitle": "Portada de la Historia",
+    "coverHint": "Personaliza la portada panorámica que identifica a tu historia activa.",
+    "uploadImage": "Subir Imagen",
+    "urlLink": "Enlace URL",
+    "uploading": "Subiendo y optimizando...",
+    "pickImage": "Seleccionar imagen desde tu dispositivo",
+    "formats": "Formatos: JPG, PNG o WebP.",
+    "imageUrl": "URL de la imagen",
+    "preview": "Vista previa: {title}",
+    "removeCover": "Eliminar portada actual",
+    "saveCover": "Guardar Portada"
+  },
+  "storySheet": {
+    "universe": "Universo: {title}",
+    "universeRoot": "Raíz del universo",
+    "synopsis": "Sinopsis",
+    "noSynopsis": "Sin sinopsis. Edítala desde el selector de historias.",
+    "manuscript": "Manuscrito",
+    "words": "Palabras",
+    "chapters": "Capítulos",
+    "average": "Prom./cap.",
+    "structure": "Estructura y mundo",
+    "scenes": "Escenas",
+    "connections": "{count} conexiones",
+    "boards": "Tableros",
+    "characters": "Personajes",
+    "localGlobal": "{local} locales · {global} globales",
+    "relationships": "Relaciones",
+    "cast": "Reparto por rol",
+    "noRole": "Sin rol",
+    "created": "Creada: {date}",
+    "updated": "Actualizada: {date}",
+    "export": "Exportar historia",
+    "changeCover": "Cambiar Portada Panorámica"
+  },
+  "boardTree": {
+    "collapse": "Contraer tablero",
+    "expand": "Expandir tablero",
+    "createSubBoard": "Crear sub-carpeta (sub-tablero)",
+    "options": "Opciones del tablero",
+    "createEventHere": "Crear evento aquí",
+    "createSubFolder": "Crear sub-carpeta",
+    "deleteFolder": "Eliminar carpeta",
+    "eventName": "Nombre del evento",
+    "renameEvent": "Renombrar evento",
+    "deleteEvent": "Eliminar evento"
+  },
+  "folderTree": {
+    "collapse": "Contraer carpeta",
+    "expand": "Expandir carpeta",
+    "createSubfolder": "Crear subcarpeta",
+    "options": "Opciones de la carpeta",
+    "tagCharacters": "Etiquetar personajes...",
+    "inThisFolder": "{count} en esta carpeta",
+    "deleteFolder": "Eliminar carpeta",
+    "movedToMain": "Los personajes pasarán a Principal",
+    "moveToOther": "Mover a otra carpeta",
+    "moveToFolder": "Mover a carpeta...",
+    "editProfile": "Editar ficha"
+  },
+  "sidebarIdeas": {
+    "title": "Ideas",
+    "count": "{count} en esta historia",
+    "seeNotes": "Ver notas",
+    "openBoard": "Abrir pizarra central de ideas",
+    "placeholder": "Escribe una idea… (Enter para guardar, Shift+Enter para salto de línea)",
+    "save": "Guardar idea",
+    "byStatus": "Ideas por estado",
+    "scope": "Ámbito",
+    "inStory": "En {title}",
+    "thisStory": "Esta Historia",
+    "pinned": "Destacadas ({count})"
+  },
+  "sidebarChapters": {
+    "title": "Capítulos",
+    "caption": "{chapters, plural, one {# capítulo} other {# capítulos}} · {words} palabras",
+    "openEditor": "Abrir editor en la pizarra",
+    "empty": "Aún no has creado capítulos para esta historia.",
+    "firstChapterName": "Capítulo 1",
+    "createFirst": "Crear Capítulo 1",
+    "unsaved": "Cambios sin guardar versión",
+    "words": "{count} palabras",
+    "options": "Opciones del capítulo",
+    "editOnCanvas": "Editar en Lienzo",
+    "deleteTitle": "Eliminar capítulo",
+    "deleteDescription": "Se eliminará \"{title}\" junto con su historial de versiones. Esta acción no se puede deshacer."
+  },
+  "detailPanel": {
+    "section": "Sección del panel",
+    "ideas": "Ideas",
+    "characters": "Personajes",
+    "plots": "Tramas",
+    "unpin": "Desacoplar panel",
+    "pin": "Fijar panel al lateral"
+  },
+  "notesPanel": {
+    "noText": "(Sin texto)",
+    "deleteNote": "Eliminar nota",
+    "global": "Globales",
+    "all": "Todas",
+    "hideSearch": "Ocultar buscador",
+    "searchIdeas": "Buscar ideas",
+    "compactMode": "Modo Lista Compacta",
+    "cardsMode": "Modo Tarjetas",
+    "openBoard": "Abrir Pizarra Central",
+    "searchPlaceholder": "Buscar por texto o palabra clave...",
+    "ideaColor": "Color de la idea",
+    "captureGlobal": "Capturar idea global (Enter)...",
+    "captureFor": "Idea para {title} (Enter)...",
+    "capture": "Escribir una idea rápida...",
+    "addNote": "Agregar nota",
+    "empty": "No se encontraron ideas con los filtros actuales.",
+    "page": "Pág. {page} de {total} ({count} ideas)",
+    "previous": "Página anterior",
+    "next": "Página siguiente"
+  },
+  "charactersPanel": {
+    "sheets": "Fichas",
+    "archetypes": "Arquetipos",
+    "tags": "Etiquetas",
+    "global": "Globales",
+    "links": "Vínculos",
+    "newCharacter": "Nuevo Personaje",
+    "advanced": "Gestión Avanzada",
+    "emptyLocal": "No hay personajes registrados en esta historia.",
+    "globalHint": "Personajes compartidos entre proyectos. Puedes vincularlos o crear una copia local independiente.",
+    "emptyGlobal": "No hay personajes globales disponibles.",
+    "newLink": "Crear Nuevo Vínculo",
+    "source": "Personaje Origen",
+    "linkType": "Tipo de Vínculo",
+    "target": "Personaje Destino",
+    "linkDetail": "Detalle / Contexto (opcional)",
+    "linkPlaceholder": "Ej: Amigos desde la infancia en Ppinedale...",
+    "saveLink": "Guardar Vínculo",
+    "existingLinks": "Vínculos Existentes ({count})",
+    "emptyLinks": "No hay relaciones registradas entre los personajes de esta historia.",
+    "unknown": "Desconocido",
+    "deleteLink": "Eliminar vínculo",
+    "selectAll": "Seleccionar todos",
+    "copy": "Crear una copia",
+    "makeGlobal": "Hacer globales",
+    "removeGlobal": "Quitar global",
+    "deleteSelected": "Eliminar seleccionados"
+  },
+  "plotsPanel": {
+    "characters": "Personajes: {names}",
+    "searchEvent": "Buscar evento...",
+    "searchEventLabel": "Buscar evento",
+    "seeCanvas": "Ver el lienzo de tramas",
+    "noMatch": "Ningún evento coincide con la búsqueda.",
+    "noBoards": "Esta historia aún no tiene tableros de tramas.",
+    "events": "{count, plural, one {# evento} other {# eventos}}",
+    "onCanvas": " · en el lienzo",
+    "newEventIn": "Nuevo evento en {board}",
+    "noEvents": "Sin eventos todavía.",
+    "newEvent": "Nuevo evento"
+  },
+  "deletion": {
+    "characterTitle": "Eliminar personaje",
+    "charactersTitle": "Eliminar {count} personajes",
+    "characterDescription": "Se eliminará de forma permanente a {name} junto con sus relaciones. Esta acción no se puede deshacer.",
+    "thisCharacter": "este personaje",
+    "charactersDescription": "Se eliminarán de forma permanente junto con sus relaciones. Esta acción no se puede deshacer.",
+    "eventTitle": "Eliminar evento",
+    "eventDescription": "Se eliminará de forma permanente «{title}» junto con sus conexiones. Esta acción no se puede deshacer.",
+    "thisEventDescription": "Se eliminará de forma permanente este evento junto con sus conexiones. Esta acción no se puede deshacer.",
+    "characterFailed": "No se pudo eliminar el personaje.",
+    "sheetClosed": "Se cerró la ficha del personaje porque cambiaste de historia."
+  },
+  "colorPicker": {
+    "eventColor": "Color del evento",
+    "colors": "Colores",
+    "color": "Color {color}",
+    "custom": "Elegir otro color",
+    "removeDefault": "Quitar como color por defecto",
+    "setDefault": "Usar como color por defecto",
+    "noColor": "Dejar sin color"
+  },
+  "selection": {
+    "actions": "Acciones de selección",
+    "clear": "Limpiar selección"
+  },
+  "crop": {
+    "coverTitle": "Recortar Portada Panorámica",
+    "avatarTitle": "Recortar y Encuadrar Avatar",
+    "hint": "Arrastra la imagen para posicionarla en el encuadre y ajusta el zoom.",
+    "zoomOut": "Alejar",
+    "zoomIn": "Acercar",
+    "processing": "Optimizando y Subiendo…",
+    "apply": "Aplicar Portada"
+  },
+  "pullToRefresh": {
+    "refreshing": "Actualizando...",
+    "release": "Suelta para recargar",
+    "pull": "Desliza para recargar"
+  },
+  "ideaCard": {
+    "pinned": "Idea anclada",
+    "changeStatus": "Cambiar estado",
+    "linkedStory": "Historia vinculada: {title}",
+    "globalIdea": "Idea global (sin historia vinculada)",
+    "global": "Global",
+    "options": "Opciones de la idea",
+    "editHint": "Ctrl + Enter o clic fuera para guardar · Esc para cancelar",
+    "tapToWrite": "Toca aquí para escribir el contenido…",
+    "seeLess": "Ver menos",
+    "seeMore": "Ver más",
+    "edited": "Editada {date}",
+    "copied": "Copiado",
+    "edit": "Editar",
+    "unpin": "Desanclar",
+    "pin": "Anclar al inicio",
+    "copyText": "Copiar texto",
+    "changeColor": "Cambiar color",
+    "delete": "Eliminar idea",
+    "linkHeading": "VINCULAR A HISTORIA:",
+    "globalOption": "Global (Sin historia)",
+    "globalOptionHint": "Disponible en todo el workspace"
+  },
+  "ideasView": {
+    "inPile": "{count, plural, one {idea más en la pila} other {ideas más en la pila}}",
+    "inSight": "{loaded} de {total} a la vista",
+    "loading": "Cargando…",
+    "showAll": "Mostrar todas",
+    "loadedOnly": "La búsqueda y los contadores solo incluyen las cargadas.",
+    "capturePlaceholder": "Capturar idea instantánea y presiona Enter...",
+    "global": "Global",
+    "ideaColor": "Color de la idea",
+    "addIdea": "Agregar idea",
+    "title": "Pizarra Central de Ideas",
+    "loadingIdeas": "Cargando ideas centralizadas...",
+    "noMatch": "No se encontraron ideas con esa búsqueda",
+    "noneInFilter": "No hay ideas en este filtro"
+  },
+  "characterCard": {
+    "bioPlaceholder": "Escribe la biografía…",
+    "bioKeys": "Tab siguiente personaje · Ctrl+Enter guardar · Esc cancelar",
+    "bioEdit": "Clic para editar la biografía",
+    "bioAdd": "Añadir biografía…",
+    "noRole": "Sin rol",
+    "edit": "Editar personaje",
+    "clone": "Clonar personaje",
+    "localCopy": "Hacer copia local",
+    "localCopyHint": "Guardar en esta historia",
+    "moveToFolder": "Mover a carpeta…",
+    "manageTags": "Gestionar etiquetas…",
+    "delete": "Eliminar",
+    "standard": "Estándar",
+    "own": "Propios ({count})",
+    "noOwnArchetypes": "No hay arquetipos propios aún.",
+    "noBio": "Sin biografía",
+    "hint": "Clic para abrir la ficha • Doble clic para editar • Clic en el rol para cambiarlo",
+    "options": "Opciones de personaje",
+    "globalCharacter": "Personaje Global",
+    "changePhoto": "Cambiar foto de {name}"
+  },
+  "moveToFolder": {
+    "title": "Mover a Carpeta",
+    "one": "Mover a {name} a una nueva carpeta",
+    "many": "Mover {count} personajes seleccionados a una carpeta",
+    "confirm": "Mover a esta Carpeta",
+    "pick": "Selecciona la Carpeta de Destino:"
+  },
+  "copyGlobal": {
+    "titleMany": "Copiar Personajes a Historia",
+    "titleOne": "Crear Copia Local",
+    "target": "Historia destino:",
+    "thisStory": "esta historia",
+    "bornHere": "Creado en esta historia",
+    "noRole": "Sin rol",
+    "warning": "Aviso de redundancia:",
+    "redundantMany": "{count} de los personajes seleccionados ya nacieron y pertenecen a esta historia. Crear una copia local generará duplicados en la misma historia, pero puedes continuar si así lo deseas.",
+    "redundantOne": "Este personaje global ya nació y pertenece originalmente a esta historia.",
+    "info": "Se creará una ficha local independiente exclusiva para esta historia. El personaje global original seguirá existiendo intacto en el workspace.",
+    "anyway": "Crear Copia de Todas Formas",
+    "confirmMany": "Confirmar Copias"
+  },
+  "characterPicker": {
+    "title": "Personajes",
+    "filter": "Filtrar personaje...",
+    "noMatch": "No coincide ningún personaje",
+    "empty": "No hay personajes registrados en esta historia"
+  },
+  "characterForm": {
+    "cloneSuffix": " (Versión Alterna)",
+    "discardTitle": "Descartar cambios",
+    "discardText": "Lo que cambiaste en esta ficha no se ha guardado.",
+    "discard": "Descartar",
+    "keepEditing": "Seguir editando",
+    "titleClone": "Clonar Personaje / Versión Alterna",
+    "titleEdit": "Editar Ficha de Personaje",
+    "titleNew": "Crear Nuevo Personaje",
+    "subtitleClone": "Genera una copia exacta para reutilizar como plantilla o variante",
+    "subtitle": "Define los datos esenciales de tu personaje",
+    "withPhoto": "Con foto",
+    "global": "Global",
+    "cloneInfo": "Se clonará la ficha completa de <strong>{name}</strong> incluyendo biografía, arquetipo, etiquetas y color distintivo.",
+    "suffix": "Sufijo o nuevo identificador",
+    "suffixHint": "Ejemplo: (Versión Futura), (Multiverso B), (Clon)",
+    "avatarTooltip": "Haz clic para subir o cambiar foto de avatar",
+    "name": "Nombre del Personaje *",
+    "namePlaceholder": "Ej: Elena Voss, Lord Brandon, Kira...",
+    "archetype": "Arquetipo / Rol",
+    "noRole": "Sin rol",
+    "standard": "Estándar",
+    "own": "Propios ({count})",
+    "noOwnArchetypes": "No hay arquetipos propios aún.",
+    "color": "Color del personaje",
+    "storyTags": "Etiquetas de la Historia:",
+    "manageTags": "Gestionar Etiquetas",
+    "noTags": "Aún no hay etiquetas creadas en esta historia.",
+    "biography": "Biografía Breve",
+    "biographyPlaceholder": "Motivaciones, origen, secretos y papel en la historia…",
+    "moreOptions": "Más opciones",
+    "psychology": "Psicología y narrativa",
+    "psychologyCount": "{count} de 5",
+    "goal": "Objetivo / Motivación Principal",
+    "goalPlaceholder": "¿Qué desea alcanzar o proteger por encima de todo?",
+    "conflict": "Conflicto / Obstáculo Principal",
+    "conflictPlaceholder": "¿Qué dilema interno o enemigo externo se opone a su meta?",
+    "strengths": "Fortalezas / Habilidades",
+    "strengthsPlaceholder": "Talentos, virtudes o poderes…",
+    "flaws": "Debilidades / Defectos",
+    "flawsPlaceholder": "Miedos, heridas del pasado, tentaciones…",
+    "notes": "Notas Privadas del Autor / Secretos",
+    "notesPlaceholder": "Detalles que el lector aún no sabe, giros de guion o notas de lore…",
+    "traits": "Datos del personaje",
+    "traitCount": "{count} definidos",
+    "gender": "Género",
+    "undefinedValue": "Sin definir",
+    "lifeStage": "Etapa de Vida",
+    "alignment": "Alineamiento",
+    "vitalStatus": "Estado Vital",
+    "special": "Personaje Especial",
+    "specialHint": "Marca este personaje como clave o único dentro de la narrativa.",
+    "settings": "Foto y ajustes",
+    "profilePhoto": "Foto de perfil",
+    "upload": "Subir",
+    "photoReady": "Foto lista",
+    "uploadImage": "Subir imagen",
+    "change": "Cambiar",
+    "choose": "Elegir",
+    "removeAvatar": "Quitar avatar",
+    "photoUrl": "URL de Foto",
+    "folder": "Carpeta",
+    "baseFolder": "(Base)",
+    "globalCharacter": "Personaje Global",
+    "globalHint": "Disponible automáticamente en todas las historias del workspace.",
+    "confirmClone": "Confirmar Clonación",
+    "save": "Guardar Cambios",
+    "create": "Crear Personaje",
+    "backToList": "Volver a la lista"
+  },
+  "characterSheet": {
+    "edit": "Editar",
+    "noRole": "Sin rol",
+    "special": "Especial",
+    "global": "Global",
+    "template": "Plantilla",
+    "biography": "Biografía",
+    "goal": "Objetivo",
+    "conflict": "Conflicto",
+    "strengths": "Fortalezas",
+    "flaws": "Defectos",
+    "notes": "Notas",
+    "empty": "Este personaje aún no tiene biografía ni notas. Usa «Editar» para completar su ficha.",
+    "back": "Volver",
+    "title": "Ficha de Personaje",
+    "readMode": "Modo lectura"
+  },
+  "archetypeManager": {
+    "description": "Crea arquetipos narrativos propios para esta historia además de los arquetipos estándar.",
+    "newTitle": "Nuevo Arquetipo Propio",
+    "namePlaceholder": "Nombre del arquetipo (ej: Guía Espiritual, Antagonista Principal, Compañero Fiel...)",
+    "descriptionPlaceholder": "Descripción breve del rol o función narrativa (opcional)...",
+    "color": "Color identificador:",
+    "listTitle": "Arquetipos de esta Historia ({count})",
+    "save": "Guardar cambios",
+    "cancelEdit": "Cancelar edición",
+    "editDescription": "Descripción...",
+    "edit": "Editar arquetipo",
+    "delete": "Eliminar arquetipo",
+    "standard": "Estándar",
+    "deleteTitle": "Eliminar Arquetipo",
+    "deleteText": "¿Estás seguro de que deseas eliminar el arquetipo <strong>{name}</strong>? Los personajes que lo tengan conservarán el texto pero el arquetipo ya no aparecerá en el catálogo rápido."
+  },
+  "tagManager": {
+    "description": "Crea y personaliza etiquetas temáticas para clasificar a los personajes de tu historia.",
+    "newTitle": "Nueva Etiqueta",
+    "namePlaceholder": "Nombre de la etiqueta (ej: Nobleza, Mago, Gremio, Traidor...)",
+    "color": "Color:",
+    "listTitle": "Etiquetas Existentes ({count})",
+    "empty": "Aún no has creado etiquetas personalizadas para esta historia.",
+    "save": "Guardar cambios",
+    "cancelEdit": "Cancelar edición",
+    "edit": "Editar etiqueta",
+    "delete": "Eliminar etiqueta",
+    "deleteTitle": "Eliminar Etiqueta",
+    "deleteText": "¿Estás seguro de que deseas eliminar la etiqueta <strong>{name}</strong>? Se desvinculará de los personajes que la tengan asignada."
+  },
+  "catalog": {
+    "back": "Volver a la ficha"
+  },
+  "batchTags": {
+    "title": "Asignar Etiquetas en Lote",
+    "subtitle": "Selecciona las etiquetas que deseas aplicar a los {count} personajes seleccionados",
+    "apply": "Aplicar a {count} Personajes",
+    "empty": "No tienes etiquetas creadas en esta historia. Primero crea etiquetas desde el Gestor de Etiquetas."
+  },
+  "characterExport": {
+    "nothing": "No hay personajes seleccionados para exportar.",
+    "title": "Exportar Personajes",
+    "subtitle": "Fichas literarias, resúmenes y respaldos",
+    "copied": "¡Copiado!",
+    "copy": "Copiar",
+    "download": "Descargar",
+    "include": "Personajes a incluir:",
+    "all": "Todos ({count})",
+    "filtered": "Filtrados ({count})",
+    "selected": "Seleccionados ({count})",
+    "fields": "Secciones & Campos:",
+    "biography": "Biografía",
+    "psychology": "Psicología",
+    "links": "Vínculos",
+    "notes": "Notas/Secretos",
+    "preview": "VISTA PREVIA ({count} personajes):",
+    "characters": "{count} caracteres"
+  },
+  "storyExport": {
+    "title": "Exportar Historia",
+    "subtitle": "Ficha, personajes, eventos, ideas y manuscrito en un solo documento",
+    "copied": "¡Copiado!",
+    "copy": "Copiar",
+    "download": "Descargar .md",
+    "include": "Qué incluir:",
+    "loadError": "No se pudieron cargar todos los datos (eventos o ideas). El documento puede estar incompleto.",
+    "preview": "VISTA PREVIA",
+    "characters": "{count} caracteres",
+    "nothing": "Selecciona al menos una sección para exportar.",
+    "sections": {
+      "sheet": "Ficha y sinopsis",
+      "characters": "Personajes",
+      "structure": "Estructura narrativa (eventos)",
+      "ideas": "Ideas",
+      "manuscript": "Manuscrito (capítulos)"
+    }
+  },
+  "charactersView": {
+    "deleteFailed": "No se pudo eliminar el personaje. Se restauró.",
+    "updateFailed": "No se pudo actualizar uno o más personajes.",
+    "sheetClosed": "Se cerró la ficha del personaje porque cambiaste de historia.",
+    "saveFailed": "No se pudo guardar el personaje. Se restauró el estado anterior.",
+    "createFailed": "No se pudo crear el personaje.",
+    "roleFailed": "No se pudo actualizar el tipo del personaje.",
+    "bioFailed": "No se pudo guardar la biografía.",
+    "photoFailed": "No se pudo cambiar la foto del personaje.",
+    "folderFailed": "No se pudo crear la carpeta.",
+    "principalLocked": "La carpeta Principal no se puede eliminar.",
+    "tagsFailed": "No se pudieron actualizar las etiquetas de los personajes.",
+    "groups": {
+      "noRole": "Sin Rol",
+      "undefinedValue": "Sin definir",
+      "withImage": "🖼️ Con Imagen",
+      "withoutImage": "Sin Imagen",
+      "special": "⭐ Especial",
+      "notSpecial": "Sin destacar"
+    },
+    "groupBy": {
+      "role": "Rol / Arquetipo",
+      "image": "Tiene Imagen",
+      "special": "Destacado",
+      "vital": "Estado Vital",
+      "lifeStage": "Etapa de Vida",
+      "alignment": "Alineamiento",
+      "gender": "Género"
+    },
+    "loading": "Cargando personajes...",
+    "folder": "Carpeta: {name}",
+    "title": "Gestión de Personajes",
+    "shown": "{count} personaje(s) mostrados",
+    "thisStory": "esta historia",
+    "newCharacter": "Nuevo Personaje",
+    "noMatch": "No se encontraron personajes con estos filtros",
+    "empty": "No hay personajes en esta historia",
+    "noMatchHint": "Intenta modificar el término de búsqueda, cambiar de carpeta o quitar los filtros.",
+    "emptyHint": "Crea tu primer personaje para poblar este universo narrativo.",
+    "create": "Crear Personaje",
+    "groupingBy": "Agrupando por:",
+    "deleteTitle": "Eliminar personaje",
+    "irreversible": "Esta acción no se puede deshacer",
+    "deleteQuestion": "¿Estás seguro de que deseas eliminar permanentemente a",
+    "thisCharacter": "este personaje",
+    "deleteWarning": "Se perderán todas sus relaciones e historial asociado.",
+    "deleteFolderTitle": "Eliminar Carpeta de Personajes",
+    "deleteFolderSubtitle": "Los personajes se reubicarán automáticamente",
+    "deleteFolder": "Eliminar Carpeta",
+    "deleteFolderText": "¿Deseas eliminar la carpeta <strong>{name}</strong>? Los personajes que pertenecen a esta carpeta se conservarán y pasarán a la carpeta <strong>Principal</strong>.",
+    "actions": {
+      "move": "Mover a carpeta...",
+      "moveHint": "Mover personajes seleccionados a otra carpeta",
+      "tag": "Etiquetar en grupo...",
+      "tagHint": "Asignar o remover etiquetas a todos los seleccionados",
+      "copy": "Crear una copia",
+      "copyHint": "Crear copia local de los seleccionados para esta historia",
+      "makeGlobal": "Hacer globales",
+      "removeGlobal": "Quitar global",
+      "removeGlobalHint": "Quitar estado global"
+    }
+  },
+  "eventForm": {
+    "noPrevious": "Sin conexiones anteriores",
+    "goTo": "Ir a (#{number}): {title}",
+    "previousMany": "{count} eventos anteriores (clic para desplegar opciones)",
+    "previousShort": "{count} anteriores",
+    "previousHeading": "Eventos Anteriores ({count})",
+    "noNext": "Sin conexiones siguientes",
+    "nextMany": "{count} eventos siguientes (clic para desplegar opciones)",
+    "nextShort": "{count} siguientes",
+    "nextHeading": "Conexiones Siguientes ({count})",
+    "discardTitle": "Descartar cambios",
+    "discardText": "La escena abierta tiene cambios sin guardar.",
+    "discard": "Descartar",
+    "keepEditing": "Seguir editando",
+    "backupNote": "Antes de editar",
+    "titleEdit": "Editar Evento",
+    "titleNew": "Nuevo Evento",
+    "sequence": "Secuencia #{number} en la línea temporal",
+    "onBoard": "En el tablero «{board}»",
+    "subtitle": "Estructura la secuencia narrativa",
+    "save": "Guardar Cambios",
+    "create": "Crear Evento",
+    "name": "Título del Evento *",
+    "namePlaceholder": "Ej: La emboscada en el muelle, La revelación del pacto...",
+    "importance": "Nivel de Relevancia",
+    "summary": "Resumen Breve del Suceso",
+    "summaryPlaceholder": "Síntesis de lo que ocurre en este hito de la historia…",
+    "characters": "Personajes Involucrados",
+    "advanced": "Opciones avanzadas",
+    "canRevert": "Podrás volver atrás",
+    "noRevert": "Sin volver atrás",
+    "details": "Notas extras",
+    "detailsPlaceholder": "Consecuencias, diálogos clave, secretos revelados, notas privadas…",
+    "allowRevert": "Permitir volver a la versión anterior",
+    "revertOn": "Al guardar, se conserva cómo está el evento ahora. Lo recuperas desde Historial. Se guardan las {max} últimas versiones.",
+    "revertOff": "Tus cambios reemplazarán la versión actual y no podrás recuperarla."
+  },
+  "eventCard": {
+    "connector": "Clic: crear evento conectado · Arrastrar: unir con un cable",
+    "titlePlaceholder": "Título del evento...",
+    "expand": "Expandir esta carta (modo completo)",
+    "noRole": "Rol no definido",
+    "manageCharacters": "Gestionar personajes de este evento",
+    "inEvent": "Personajes en Evento",
+    "collapse": "Colapsar esta carta (modo resumen)",
+    "editCharacters": "Añadir o quitar personajes de este evento",
+    "climax": "Clímax",
+    "bulletPlaceholder": "• Escribe el suceso del evento...",
+    "dashPlaceholder": "- Escribe el suceso del evento...",
+    "summaryPlaceholder": "Describe el suceso de este evento...",
+    "noDetails": "Sin notas extras. Usa el botón de editar para agregarlas.",
+    "hideDetails": "Ocultar notas extras",
+    "showDetails": "Mostrar notas extras",
+    "bulletsOff": "Desactivar lista de puntitos",
+    "bullets": "Lista con puntitos (•)",
+    "dashesOff": "Desactivar lista de guiones",
+    "dashes": "Lista con guiones (-)",
+    "editInPanel": "Editar en el panel de detalles",
+    "moreActions": "Más acciones del evento",
+    "duplicate": "Duplicar",
+    "history": "Historial",
+    "saveVersion": "Guardar versión",
+    "delete": "Eliminar"
+  },
+  "loading": {
+    "message": "Procesando narrativa..."
+  },
+  "eventPanel": {
+    "discardTitle": "Descartar cambios",
+    "discardText": "La escena abierta tiene cambios sin guardar.",
+    "discard": "Descartar",
+    "keepEditing": "Seguir editando",
+    "loadFailed": "No se pudo cargar el evento.",
+    "manualNote": "Guardada a mano",
+    "saveFailed": "No se pudo guardar la versión.",
+    "saved": "Versión guardada. Puedes restaurarla desde Historial (se guardan las {max} últimas).",
+    "panelClosed": "Se cerró el panel del evento porque cambiaste de historia.",
+    "restoreTitle": "Restaurar versión",
+    "restoreQuestion": "¿Restaurar esta versión del evento?",
+    "restoreFailed": "No se pudo restaurar la versión.",
+    "restored": "Versión restaurada.",
+    "duplicated": "Evento duplicado.",
+    "deleteTitle": "Eliminar evento",
+    "deleteText": "Se eliminará de forma permanente «{title}» junto con sus conexiones. Esta acción no se puede deshacer.",
+    "confirm": "Confirmar"
+  },
+  "eventSheet": {
+    "next": "Siguiente",
+    "previous": "Anterior",
+    "nextCount": "{count} siguientes",
+    "previousCount": "{count} anteriores",
+    "chooseScene": "Elegir escena",
+    "sequence": "Secuencia #{number}",
+    "seeInPlots": "Ver en Tramas",
+    "edit": "Editar",
+    "summary": "Resumen",
+    "noSummary": "Sin resumen todavía.",
+    "characters": "Personajes",
+    "noCharacters": "Sin personajes asignados.",
+    "moreOptions": "Más opciones",
+    "details": "Notas extras",
+    "noDetails": "Sin notas extras.",
+    "actions": "Acciones",
+    "history": "Historial",
+    "saveVersion": "Guardar versión",
+    "duplicate": "Duplicar",
+    "delete": "Eliminar",
+    "onCanvas": "En el lienzo",
+    "follow": "Seguir en Tramas",
+    "followHint": "Si estás en Tramas, el lienzo se centra en el evento que abras.",
+    "back": "Volver"
+  },
+  "eventVersions": {
+    "title": "Historial de Versiones",
+    "subtitle": "Copias de seguridad de: \"{title}\"",
+    "intro": "Revisa cómo estaba el evento antes. Se guardan las {max} versiones más recientes.",
+    "helpTitle": "¿Qué es el historial de versiones?",
+    "helpText": "Aquí encontrarás los estados previos guardados de este evento.",
+    "irreversible": "Acción irreversible:",
+    "irreversibleText": "Al presionar \"Restaurar\", el estado actual del evento se reemplazará por esta versión.",
+    "empty": "No hay versiones históricas registradas para este evento.",
+    "noDate": "Fecha no disponible",
+    "latest": "Versión más reciente",
+    "older": "Versión anterior",
+    "restore": "Restaurar",
+    "note": "Nota: {note}",
+    "versionTitle": "Título: {title}",
+    "untitled": "Sin título"
+  },
+  "canvas": {
+    "connected": "Cable de evento conectado exitosamente.",
+    "reconnected": "Cable reconectado exitosamente.",
+    "disconnected": "Cable desconectado.",
+    "copied": "{count} evento(s) copiado(s). Presiona Ctrl+V para pegar.",
+    "pasted": "{count} copia(s) generada(s).",
+    "noStoryTitle": "Comienza creando tu Historia",
+    "noStoryText": "Para agregar eventos a la línea de tiempo primero necesitas crear o seleccionar una historia desde el selector de historias.",
+    "selectStory": "Seleccionar Historia",
+    "emptyTitle": "Línea de Tiempo Vacía",
+    "emptyText": "Comienza agregando el primer evento narrativo de esta historia. Conecta eventos arrastrando cables entre sus conectores laterales.",
+    "createFirst": "Crear Primer Evento"
+  },
+  "eventsView": {
+    "quickTitle": "Evento #{number}",
+    "needBoard": "Primero crea un tablero narrativo para guardar eventos.",
+    "sequelTitle": "Secuela de \"{title}\"",
+    "newTitle": "Nuevo Evento #{number}"
+  },
+  "speedDial": {
+    "addEvent": "Añadir evento",
+    "createCharacter": "Crear personaje",
+    "label": "Acciones rápidas"
+  },
+  "skeleton": {
+    "label": "Cargando estudio",
+    "opening": "Abriendo «{title}»",
+    "preparing": "Preparando tu estudio",
+    "sorting": "Ordenando escenas, personajes e ideas…",
+    "progress": "Progreso de carga"
+  },
+  "manuscript": {
+    "noChapter": "No hay capítulo activo",
+    "stillSaving": "El capítulo aún se está guardando, inténtalo en un momento",
+    "draftNotReady": "El borrador aún no está listo",
+    "copyName": "Copia del {date}",
+    "copyCreated": "Copia de seguridad creada.",
+    "chapterName": "Capítulo {number}",
+    "createFailed": "No se pudo crear el capítulo.",
+    "deleteFailed": "No se pudo eliminar el capítulo."
+  },
+  "editor": {
+    "upToDate": "El borrador está completamente al día",
+    "noPending": "No hay cambios pendientes respecto a la última copia:",
+    "noVersion": "Sin versión previa",
+    "startTitle": "Comienza a escribir tu Manuscrito",
+    "startText": "Escribe por capítulos o escenas continuas. Novelian registrará tus cambios en tiempo real y te permitirá crear copias de seguridad para ver qué has cambiado y volver atrás cuando quieras.",
+    "firstChapterName": "Capítulo 1",
+    "createFirst": "Crear Primer Capítulo",
+    "reviewOn": "Modo Revisión Activo:",
+    "reviewHint": "Escribe en el panel izquierdo y compara los cambios en tiempo real frente a la última versión guardada a la derecha.",
+    "close": "Cerrar",
+    "titlePlaceholder": "Título del Capítulo...",
+    "hideSynopsis": "Ocultar sinopsis de capítulo",
+    "showSynopsis": "Añadir o ver sinopsis / notas de trama",
+    "synopsisPlaceholder": "Escribe un breve resumen de lo que ocurre en este capítulo...",
+    "textPlaceholder": "Comienza a escribir aquí tu historia en prosa continua... Tu texto se guarda automáticamente.",
+    "currentDraft": "Borrador actual (editable)",
+    "words": "{count} palabras",
+    "draftPlaceholder": "Comienza a escribir aquí tu historia...",
+    "comparison": "Comparación vs versión guardada",
+    "added": "+{count} agregadas",
+    "removed": "-{count} eliminadas",
+    "wordsChapter": "{count} palabras en este capítulo",
+    "wordsTotal": "{count} palabras en la obra total",
+    "saveFailed": "No se pudo guardar",
+    "saving": "Guardando…",
+    "savingSoon": "Guardando automáticamente en unos segundos…",
+    "saved": "Guardado automáticamente",
+    "retry": "Reintentar"
+  },
+  "backups": {
+    "createFailed": "No se pudo crear la copia de seguridad",
+    "createTitle": "Crear copia de seguridad",
+    "createText": "Tu texto ya se guarda solo. Se conservan las {max} copias más recientes por capítulo.",
+    "newNow": "Nueva copia · ahora",
+    "kept": "Se conservan",
+    "removed": "{count, plural, one {Se elimina # copia antigua} other {Se eliminan # copias antiguas}}",
+    "range": "Desde {from} hasta {to}",
+    "irreversible": " · no se puede deshacer",
+    "dontShow": "No volver a mostrar este aviso",
+    "creating": "Creando…",
+    "createShort": "Crear copia",
+    "changesTitle": "Cambios desde la última copia",
+    "added": "+{count} agregadas",
+    "deleted": "-{count} eliminadas",
+    "comparing": "Comparando borrador de",
+    "againstLast": "contra la última copia de seguridad:",
+    "version": "Versión #{number}",
+    "noCopies": "Aún no hay copias",
+    "upToDate": "El borrador está completamente al día",
+    "noLines": "No hay líneas modificadas respecto a la última copia guardada.",
+    "title": "Copias de seguridad",
+    "chapter": "Capítulo",
+    "closeHistory": "Cerrar historial",
+    "keptText": "Se conservan las {max} copias más recientes de cada capítulo.",
+    "showAgain": "Volver a mostrar el aviso al reemplazar",
+    "empty": "Aún no hay copias de seguridad de este capítulo.",
+    "latest": "Más reciente",
+    "words": "{count} palabras",
+    "restore": "Restaurar",
+    "restoreTitle": "¿Restaurar esta copia?",
+    "restoreText": "Se reemplazará el texto actual del capítulo por el de la copia",
+    "restoreWarning": "Atención: lo que hayas escrito después de esa copia se perderá. Si quieres conservarlo, crea primero una copia de seguridad.",
+    "restoring": "Restaurando...",
+    "restoreConfirm": "Sí, Restaurar"
+  },
+  "tour": {
+    "askSkip": "¿Omitir el recorrido?",
+    "askExit": "¿Salir del recorrido?",
+    "askExitText": "Te perderás la presentación de las funciones principales. Podrás verlo cuando quieras desde Preferencias.",
+    "skip": "Omitir",
+    "leave": "Salir",
+    "keepGoing": "Continuar el recorrido",
+    "askSkipStep": "¿Saltar este paso?",
+    "skipStepConfirm": "Saltar",
+    "backToStep": "Volver al paso",
+    "needStory": "Primero necesitas una historia.",
+    "stepOf": "Paso {position} de {total}",
+    "exitLabel": "Salir del recorrido",
+    "ready": "Listo.",
+    "yourTurn": "Es tu turno…",
+    "notNow": "Ahora no",
+    "start": "Empezar el recorrido",
+    "next": "Siguiente",
+    "startCreating": "Empezar a crear",
+    "skipStep": "Saltar paso",
+    "continue": "Continuar",
+    "common": {
+      "alreadyHere": "Ya estás en esta sección.",
+      "doneHere": "¡Bien! Ya estás aquí.",
+      "skipSections": "No practicarás cómo moverte entre secciones.",
+      "takeMe": "Llévame",
+      "openStories": "Abrir mis historias"
+    },
+    "steps": {
+      "welcome": {
+        "title": "Te damos la bienvenida",
+        "body": "En un par de minutos recorrerás lo esencial y crearás tu primera idea, un personaje y un evento."
+      },
+      "story": {
+        "title": "Tu historia",
+        "bodyActive": "Todo vive dentro de una historia. Esta es la activa: púlsala para cambiar o crear otra.",
+        "bodyEmpty": "Todo vive dentro de una historia. Crea la primera para continuar.",
+        "done": "¡Historia lista!",
+        "editHint": "Podrás cambiar su nombre y sus datos cuando quieras.",
+        "skip": "Sin una historia no podrás crear personajes ni eventos."
+      },
+      "sidebar": {
+        "title": "La estructura, a la izquierda",
+        "bodyMobile": "Esta barra reúne ideas, personajes, tramas, capítulos y la ficha de la historia. Tócala para desplegarla.",
+        "body": "Aquí está la estructura de tu historia: ideas, personajes, tramas, capítulos y su ficha."
+      },
+      "open-ideas": {
+        "title": "La pizarra de ideas",
+        "body": "Pulsa la pestaña «Ideas». Es el lugar para soltar lo que se te ocurra."
+      },
+      "create-idea": {
+        "title": "Tu primera idea",
+        "body": "Escribe cualquier cosa en el campo de captura y pulsa Enter.",
+        "done": "¡Idea guardada! Quedó clavada en la pizarra.",
+        "editHint": "Podrás volver a editarla cuando quieras.",
+        "skip": "No practicarás cómo capturar ideas."
+      },
+      "open-characters": {
+        "title": "Tu elenco",
+        "body": "Ahora pulsa la pestaña «Personajes»."
+      },
+      "create-character": {
+        "title": "Un personaje",
+        "body": "Pulsa «Nuevo Personaje», ponle nombre en el panel y guarda.",
+        "done": "¡Ya forma parte de tu historia!",
+        "editHint": "Podrás volver a editar su ficha cuando quieras.",
+        "skip": "No practicarás cómo crear un personaje."
+      },
+      "open-events": {
+        "title": "La trama",
+        "body": "Pulsa la pestaña de estructura narrativa. Allí se ordena lo que pasa."
+      },
+      "create-event": {
+        "title": "Un evento",
+        "body": "Pulsa «Nueva Escena» y guarda, o haz doble clic en el lienzo.",
+        "done": "¡Tu trama ha empezado! Une eventos arrastrando sus círculos.",
+        "editHint": "Podrás volver a editar el evento cuando quieras.",
+        "skip": "No practicarás cómo crear un evento."
+      },
+      "detail-panel": {
+        "title": "El panel de detalles",
+        "bodyOpen": "Este es el panel de detalles: ideas, personajes y tramas a mano sin salir de donde estás. Aquí también se crean y editan.",
+        "bodyMobile": "Ideas, personajes y tramas a mano sin cambiar de sección. Ábrelo desde la barra lateral o con el botón de abajo.",
+        "body": "Pulsa «Abrir panel»: ideas, personajes y tramas a mano sin salir de donde estás.",
+        "already": "Ya está abierto: cambia de sección desde su parte superior.",
+        "done": "¡Eso es! Cambia de sección desde la parte superior del panel.",
+        "skip": "No verás el panel de detalles.",
+        "assist": "Abrir el panel"
+      },
+      "manuscript": {
+        "title": "Donde se escribe",
+        "body": "En «Capítulos» redactas tu historia. Se guarda sola y puedes crear copias de seguridad."
+      },
+      "end": {
+        "title": "¡Listo para crear!",
+        "body": "Ya conoces lo esencial. Puedes repetir este recorrido cuando quieras desde Preferencias."
+      }
+    }
+  },
+  "search": {
+    "saveFailed": "No se pudo guardar la idea.",
+    "saved": "Idea guardada.",
+    "newIdea": {
+      "label": "Nueva idea",
+      "words": "crear nota capturar"
+    },
+    "newCharacter": {
+      "label": "Nuevo personaje",
+      "words": "crear ficha"
+    },
+    "newEvent": {
+      "label": "Nuevo evento",
+      "words": "crear escena trama"
+    },
+    "newChapter": {
+      "label": "Nuevo capítulo",
+      "words": "crear manuscrito escribir"
+    },
+    "goIdeas": {
+      "label": "Ir a Ideas",
+      "words": "pizarra notas"
+    },
+    "goCharacters": {
+      "label": "Ir a Personajes",
+      "words": "elenco fichas"
+    },
+    "goPlots": {
+      "label": "Ir a Tramas",
+      "words": "estructura narrativa eventos lienzo"
+    },
+    "goChapters": {
+      "label": "Ir a Capítulos",
+      "words": "manuscrito escribir"
+    },
+    "panel": {
+      "label": "Abrir panel de detalles",
+      "words": "lateral"
+    },
+    "dynamics": {
+      "label": "Abrir Dinámicas",
+      "words": "juegos inspiracion"
+    },
+    "stories": {
+      "label": "Cambiar de historia",
+      "words": "proyectos biblioteca"
+    },
+    "tour": {
+      "label": "Ver el tutorial",
+      "words": "ayuda recorrido guia"
+    },
+    "groups": {
+      "actions": "Acciones",
+      "characters": "Personajes",
+      "events": "Eventos",
+      "chapters": "Capítulos",
+      "ideas": "Ideas",
+      "stories": "Historias",
+      "capture": "Capturar"
+    },
+    "saveAsIdea": "Guardar como idea: «{text}»",
+    "title": "Buscador rápido",
+    "placeholder": "Busca o escribe una idea…",
+    "inputLabel": "Buscar en tu historia",
+    "keys": "↑ ↓ para elegir · Enter para abrir · Esc para cerrar"
+  },
+  "storyForm": {
+    "deleteTitle": "Eliminar historia",
+    "deleteText": "Se eliminarán la historia y el contenido vinculado a ella, como sus eventos. Esta acción no se puede deshacer.",
+    "mainUniverse": "Universo principal",
+    "partOf": "Parte de {title}",
+    "standalone": "Historia independiente",
+    "stories": "Historias",
+    "search": "Buscar",
+    "searchStory": "Buscar historia",
+    "howItWorks": "¿Cómo funciona?",
+    "newStory": "Nueva historia",
+    "cropTitle": "Recortar y Optimizar Portada",
+    "backToStories": "Volver a tus historias",
+    "editStory": "Editar historia",
+    "removeCover": "Quitar portada",
+    "wideCover": "Portada panorámica",
+    "upload": "Subir",
+    "uploading": "Subiendo y optimizando...",
+    "chooseImage": "Elegir imagen",
+    "coverUrl": "URL de la portada",
+    "name": "Título de la Historia *",
+    "namePlaceholder": "Ej: Crónicas del Alba, El Secreto de Dunwich…",
+    "genre": "Género Literario",
+    "genrePlaceholder": "Ej: Fantasía Épica, Ciencia Ficción, Thriller…",
+    "synopsis": "Sinopsis / Resumen General",
+    "synopsisPlaceholder": "Premisa, conflicto central y protagonistas…",
+    "universes": "Sagas y universos",
+    "universesHint": "Para trilogías, series o historias que ocurren en el mismo mundo.",
+    "isUniverse": "Esta historia es una Saga / Universo Principal",
+    "isUniverseHint": "Actívalo si este proyecto es el contenedor central de varios libros o spin-offs.",
+    "linkUniverse": "Vincular como parte de una Saga existente",
+    "linkUniverseHint": "Selecciona a qué universo pertenece esta historia (por defecto: Historia independiente)",
+    "none": "Ninguna (Historia Independiente)",
+    "deleteStory": "Eliminar Historia",
+    "save": "Guardar Cambios",
+    "create": "Crear Historia",
+    "emptyTitle": "Aún no tienes historias",
+    "emptyText": "Crea tu primer proyecto para empezar a organizar personajes, escenas y líneas de tiempo.",
+    "createFirst": "Crear mi primera historia"
+  },
+  "storyGallery": {
+    "editedToday": "Editada hoy",
+    "editedYesterday": "Editada ayer",
+    "saga": "Saga",
+    "sagaCount": "Saga · {count} historias",
+    "inside": "En «{title}»",
+    "open": "Abrir {title}",
+    "isOpen": "Abierta",
+    "noSynopsis": "Sin sinopsis todavía. Añádela al editar la historia.",
+    "continue": "Continuar",
+    "openStory": "Abrir historia",
+    "edit": "Editar",
+    "noMatch": "Ninguna historia coincide con la búsqueda.",
+    "options": "Opciones de {title}",
+    "editStory": "Editar historia"
+  },
+  "storyGuide": {
+    "label": "Guía del selector de historias",
+    "stepOf": "Paso {position} de {total}",
+    "skip": "Omitir",
+    "back": "Atrás",
+    "next": "Siguiente",
+    "gotIt": "Entendido",
+    "createFirst": "Crear mi primera historia",
+    "steps": {
+      "space": {
+        "title": "Cada historia es un espacio propio",
+        "text": "Sus personajes, tramas, ideas y capítulos se organizan por separado."
+      },
+      "create": {
+        "title": "Crea una historia",
+        "text": "Pulsa «Nueva historia». Basta con el título: la portada, el género y la sinopsis son opcionales."
+      },
+      "switch": {
+        "title": "Cambia de historia cuando quieras",
+        "text": "Haz clic en una portada para trabajar en esa historia. La marcada como «Abierta» es la que estás viendo."
+      },
+      "universes": {
+        "title": "Agrupa en sagas o universos",
+        "text": "Marca una historia como universo y vincula otras a ella. Los personajes globales sirven para todas."
+      }
+    }
+  },
+  "dynamics": {
+    "cast": {
+      "noName": "Sin nombre",
+      "bond": "Vínculo",
+      "untitledEvent": "Evento sin título"
+    },
+    "origin": {
+      "ideas": "Ideas",
+      "characters": "Personajes",
+      "chapters": "Capítulos",
+      "plots": "Tramas",
+      "help": "Ayuda",
+      "admin": "Admin",
+      "studio": "el estudio"
+    },
+    "ui": {
+      "savedToast": "Guardado en tus ideas.",
+      "saveFailed": "No se pudo guardar la idea.",
+      "noRole": "Sin rol",
+      "change": "Cambiar",
+      "chooseCharacter": "Elegir personaje",
+      "saved": "Guardada en ideas",
+      "save": "Guardar como idea"
+    },
+    "hub": {
+      "title": "Dinámicas",
+      "playWith": "Juega con «{title}»",
+      "intro": "Preguntas, cruces y hallazgos que nacen de tus fichas, vínculos y eventos.",
+      "characters": "Personajes",
+      "bonds": "Vínculos",
+      "events": "Eventos",
+      "surprise": "Sorpréndeme",
+      "wants": "Busca: {text}",
+      "weakness": "Punto débil: {text}",
+      "burden": "Carga con: {text}",
+      "gaps": "Su ficha tiene huecos: una entrevista puede llenarlos.",
+      "spotlight": "Personaje del momento",
+      "eventCount": "{count, plural, one {# evento} other {# eventos}}",
+      "bondCount": "{count, plural, one {# vínculo} other {# vínculos}}",
+      "interview": "Entrevistar",
+      "imagine": "Imaginar encuentro",
+      "another": "Otro personaje",
+      "needsCharacters": "Necesita al menos {count, plural, one {# personaje} other {# personajes}}.",
+      "needsEvents": "Necesita al menos {count, plural, one {# evento} other {# eventos}} en Tramas.",
+      "play": "Jugar",
+      "backTo": "Volver a {place}",
+      "all": "Todas las dinámicas",
+      "loading": "Preparando las dinámicas...",
+      "pickStory": "Elige una historia para jugar",
+      "pickStoryHint": "Las dinámicas se construyen con sus personajes, vínculos y eventos.",
+      "selectStory": "Seleccionar historia"
+    },
+    "groups": {
+      "inspire": "Para inspirarte",
+      "know": "Para conocer a tu elenco",
+      "discover": "Para descubrir"
+    },
+    "list": {
+      "encuentro": {
+        "title": "Encuentro inesperado",
+        "description": "Junta personajes en un lugar, añade un giro y mira qué salta.",
+        "meta": "2 o 3 personajes"
+      },
+      "y-si": {
+        "title": "¿Y si…?",
+        "description": "Tuerce un evento de tu trama: quita, cambia o traiciona.",
+        "meta": "Con tus eventos"
+      },
+      "entrevista": {
+        "title": "Entrevista",
+        "description": "Preguntas incómodas hechas a medida de cada ficha.",
+        "meta": "Un personaje a la vez"
+      },
+      "quien-es": {
+        "title": "¿Quién es?",
+        "description": "Adivina el personaje con las menos pistas posibles.",
+        "meta": "Puntos y rachas"
+      },
+      "hilos": {
+        "title": "Hilos que unen",
+        "description": "¿A cuántos pasos están dos personajes? Sigue la cadena.",
+        "meta": "Vínculos y eventos"
+      },
+      "radar": {
+        "title": "Radar del elenco",
+        "description": "Olvidos, inseparables y huecos que no habías visto.",
+        "meta": "Tu reparto de un vistazo"
+      }
+    },
+    "interview": {
+      "open": {
+        "q01": "¿Qué guardas aunque no sirva para nada?",
+        "q02": "¿Cuál es la mentira que más repites?",
+        "q03": "¿Qué harías con un día sin consecuencias?",
+        "q04": "¿A quién llamarías a las tres de la mañana?",
+        "q05": "¿Qué olor te devuelve a la infancia?",
+        "q06": "¿De qué te arrepientes sin reconocerlo?",
+        "q07": "¿Qué crees que dirán de ti cuando ya no estés?",
+        "q08": "¿Qué es lo más extraño que has hecho por miedo?",
+        "q09": "¿Qué regla propia nunca has roto?",
+        "q10": "¿Qué te gustaría que alguien te preguntara?"
+      },
+      "bond": {
+        "rival": "¿Qué admiras de {name}, aunque no lo reconozcas?",
+        "family": "¿Qué heredaste de {name} que preferirías no tener?",
+        "romance": "¿Cuándo supiste lo que sentías por {name}?",
+        "mentor": "¿Qué te enseñó {name} sin querer?",
+        "other": "¿Qué es lo que nunca le has dicho a {name}?"
+      },
+      "own": {
+        "flaws": "Dicen que tu punto débil es «{text}». ¿Cuándo te costó algo importante?",
+        "strengths": "Hablan de «{text}». ¿Quién te lo enseñó?",
+        "goal": "Buscas «{text}». ¿Qué no harías jamás para conseguirlo?",
+        "conflict": "Sobre «{text}»: ¿de quién es la culpa, de verdad?",
+        "event": "En «{title}», ¿qué viste que nadie más notó?"
+      },
+      "changeTitle": "Cambiar de personaje",
+      "changeText": "Las respuestas de esta entrevista se perderán si no las guardaste como idea.",
+      "change": "Cambiar",
+      "stay": "Seguir aquí",
+      "noRole": "Sin rol",
+      "otherSide": "Entrevista desde el otro lado.",
+      "voice": "Responde con su voz, no con la tuya.",
+      "who": "A quién entrevistas",
+      "questionOf": "Pregunta {position} de {total}",
+      "finished": "Entrevista terminada",
+      "answers": "{count, plural, one {# respuesta} other {# respuestas}}",
+      "youAsk": "Tú preguntas",
+      "answersAs": "Responde {name}",
+      "pass": "Prefiere no contestar",
+      "nextQuestion": "Siguiente pregunta",
+      "noMore": "No quedan preguntas para {name}.",
+      "told": "Lo que ha contado",
+      "save": "Guardar entrevista como idea",
+      "ideaTitle": "Entrevista a {name}"
+    },
+    "encounter": {
+      "places": {
+        "p01": "un ascensor detenido entre dos pisos",
+        "p02": "una taberna a punto de cerrar",
+        "p03": "un puente que empieza a ceder",
+        "p04": "la sala de espera de alguien muy poderoso",
+        "p05": "un refugio en plena tormenta",
+        "p06": "el funeral de alguien a quien apenas conocían",
+        "p07": "una caravana que cruza territorio hostil",
+        "p08": "una biblioteca prohibida",
+        "p09": "una celda compartida",
+        "p10": "un mercado antes del amanecer",
+        "p11": "un tren que no anuncia sus paradas",
+        "p12": "una fiesta a la que nadie les invitó",
+        "p13": "las ruinas de un lugar que antes era hogar",
+        "p14": "una barca sin remos"
+      },
+      "twists": {
+        "t01": "Alguien sabe un secreto de otro y todavía no lo ha dicho.",
+        "t02": "Solo hay salida para una persona.",
+        "t03": "Llega alguien buscando justo a quien menos se espera.",
+        "t04": "Tienen que fingir que no se conocen.",
+        "t05": "Hay que pedir ayuda, y hacerlo cuesta más que cualquier herida.",
+        "t06": "Lo que ambos quieren está en la misma habitación.",
+        "t07": "Les queda una hora.",
+        "t08": "Todo lo que digan está siendo escuchado.",
+        "t09": "Deben ponerse de acuerdo en una mentira.",
+        "t10": "Alguien acaba de tomar una decisión sin vuelta atrás.",
+        "t11": "Despiertan con las manos manchadas y sin recordar por qué.",
+        "t12": "Lo que parecía una casualidad estaba planeado."
+      },
+      "wants": "Busca: {text}",
+      "weakness": "Punto débil: {text}",
+      "burden": "Carga con: {text}",
+      "nothing": "Sin objetivo, conflicto ni punto débil en su ficha.",
+      "noBond": "Sin vínculo definido",
+      "shared": "Coincidieron en «{title}»",
+      "neverShared": "Nunca han compartido un evento",
+      "ideaTitle": "Encuentro: {names}",
+      "and": " y ",
+      "ideaPlace": "Lugar: {place}.",
+      "ideaTwist": "Giro: {twist}",
+      "ideaPair": "{a} y {b}: {bond}. {shared}.",
+      "size": "{count} personajes",
+      "reshuffle": "Barajar de nuevo",
+      "who": "Quién entra en escena",
+      "unlock": "Dejar que cambie al barajar",
+      "lock": "Fijar: no cambia al barajar",
+      "between": "Entre ellos",
+      "thePlace": "El lugar",
+      "placeText": "En {place}.",
+      "anotherPlace": "Otro lugar",
+      "theTwist": "El giro",
+      "anotherTwist": "Otro giro",
+      "yourTurn": "Tu turno",
+      "whatHappens": "¿Qué pasa?",
+      "answerPlaceholder": "Escribe el primer choque, la primera frase, lo que se te ocurra…"
+    },
+    "whatIf": {
+      "without": "¿Y si {name} no hubiera estado en «{title}»?",
+      "instead": "¿Y si en lugar de {name} hubiera ido {other}?",
+      "appears": "¿Y si {name} apareciera en «{title}» sin avisar?",
+      "betrays": "¿Y si {a} traicionara a {b} en «{title}»?",
+      "before": "¿Y si «{title}» hubiera ocurrido antes que «{previous}»?",
+      "backwards": "¿Y si todo saliera al revés en «{title}»?",
+      "forgotten": "¿Y si nadie recordara lo ocurrido en «{title}»?",
+      "trap": "¿Y si «{title}» fuera una trampa desde el principio?",
+      "noCharacters": "Este evento aún no tiene personajes.",
+      "pickEvent": "Elegir evento",
+      "anotherEvent": "Otro evento",
+      "anotherQuestion": "Otra pregunta",
+      "after": "Podría cambiar lo que viene después",
+      "yourTurn": "Tu turno",
+      "whatChanges": "¿Qué cambia?",
+      "answerPlaceholder": "Primera consecuencia, quién sale perdiendo, qué secreto aparece…",
+      "ideaTitle": "¿Y si…? {title}"
+    },
+    "guess": {
+      "clue": {
+        "gender": "Género: {text}",
+        "lifeStage": "Etapa de vida: {text}",
+        "status": "Estado: {text}",
+        "role": "Su papel: {text}",
+        "alignment": "Alineamiento: {text}",
+        "tags": "Etiquetas: {text}",
+        "strength": "Fortaleza: {text}",
+        "weakness": "Punto débil: {text}",
+        "burden": "Carga con: {text}",
+        "wants": "Busca: {text}",
+        "appears": "Aparece en «{title}»",
+        "bond": "Tiene un vínculo «{type}» con {name}",
+        "story": "Su historia dice: «{text}…»"
+      },
+      "emptySheet": "Su ficha está casi vacía: toca adivinar.",
+      "points": "Puntos",
+      "streak": "Racha",
+      "atStake": "En juego",
+      "whoIsIt": "¿Quién es?",
+      "clues": "Pistas",
+      "hiddenClue": "Pista {number} oculta",
+      "anotherClue": "Otra pista",
+      "correct": "¡Acertaste! Era {name}.",
+      "wrong": "Casi. Era {name}.",
+      "next": "Siguiente"
+    },
+    "threads": {
+      "travellers": {
+        "v1": "un secreto",
+        "v2": "una deuda",
+        "v3": "un rumor falso",
+        "v4": "un objeto robado",
+        "v5": "una amenaza",
+        "v6": "una mala noticia",
+        "v7": "una promesa",
+        "v8": "una carta sin firma"
+      },
+      "meetIn": "coinciden en «{title}»",
+      "anotherPair": "Elegir otro par",
+      "travel": "¿Qué pasa si {traveller} viaja de {from} hasta {to}?",
+      "couldLink": "¿Qué podría unir a {from} con {to}?",
+      "noLink": "Sin conexión todavía.",
+      "pickEnds": "Elige los dos extremos",
+      "from": "Desde",
+      "swap": "Intercambiar",
+      "to": "Hasta",
+      "randomPair": "Par al azar",
+      "untouched": "Sus mundos aún no se tocan.",
+      "oneStep": "Un solo paso: se conocen de primera mano.",
+      "steps": "Los separan {count} pasos.",
+      "yourTurn": "Tu turno",
+      "yourIdea": "Tu idea",
+      "ideaTitle": "Hilo: {from} y {to}"
+    },
+    "radar": {
+      "more": "y {count} más",
+      "missing": {
+        "goal": "objetivo",
+        "conflict": "conflicto",
+        "flaws": "punto débil"
+      },
+      "characters": "Personajes",
+      "bonds": "Vínculos",
+      "events": "Eventos",
+      "complete": "Fichas completas",
+      "hogs": "Quién acapara los eventos",
+      "scenesOf": "{count} de {total} eventos",
+      "unused": "Aún sin aparecer",
+      "unusedHint": "No figuran en ningún evento. Una entrevista puede darles motivos para entrar.",
+      "interview": "Entrevistar",
+      "pending": "Encuentros pendientes",
+      "pendingHint": "Tienen un vínculo, pero nunca coinciden en un evento.",
+      "pair": "{a} y {b}",
+      "imagineIt": "Imaginarlo",
+      "inseparable": "Inseparables",
+      "inseparableHint": "Coinciden en {count} eventos.",
+      "shake": "Sacudirlos",
+      "hub": "El centro de la red",
+      "hubHint": "Quien más vínculos acumula: lo que le pase salpica a más gente.",
+      "bondCount": "{count, plural, one {# vínculo} other {# vínculos}}",
+      "loners": "Sin vínculos",
+      "findEncounter": "Buscar encuentro",
+      "incomplete": "Fichas por completar",
+      "incompleteHint": "Con estos datos las dinámicas proponen cosas mucho más jugosas.",
+      "lacks": "Falta: {items}",
+      "finish": "Completar",
+      "cast": "El reparto"
+    }
+  },
+  "sheetGuard": {
+    "title": "Descartar cambios",
+    "text": "La ficha abierta tiene cambios sin guardar.",
+    "discard": "Descartar",
+    "keepEditing": "Seguir editando"
+  },
+  "notes": {
+    "deleted": "Idea eliminada.",
+    "undo": "Deshacer",
+    "restoreFailed": "No se pudo recuperar la idea.",
+    "deleteFailed": "No se pudo eliminar la idea."
+  },
+  "workspace": {
+    "copyTitle": "{title} (Copia)",
+    "errors": {
+      "createBoard": "No se pudo crear el tablero.",
+      "updateBoard": "No se pudo actualizar el tablero.",
+      "deleteBoard": "No se pudo eliminar el tablero.",
+      "createConnection": "No se pudo crear la conexión.",
+      "deleteConnection": "No se pudo eliminar la conexión.",
+      "saveEvent": "No se pudo guardar el evento. Se restauró el estado anterior.",
+      "createEvent": "No se pudo crear el evento.",
+      "deleteEvent": "No se pudo eliminar el evento.",
+      "duplicateEvent": "No se pudo duplicar un evento.",
+      "saveCharacter": "No se pudo guardar el personaje. Se restauró el estado anterior.",
+      "createCharacter": "No se pudo crear el personaje.",
+      "moveCharacter": "No se pudo mover el personaje a la carpeta.",
+      "createRelationship": "No se pudo crear la relación."
+    }
+  },
+  "exportDoc": {
+    "role": "Rol / Arquetipo",
+    "noRole": "Sin rol definido",
+    "noRoleShort": "Sin rol",
+    "scope": "Ámbito",
+    "scopeGlobal": "Global (Compartido en todo el universo)",
+    "scopeLocal": "Local",
+    "folder": "Carpeta",
+    "tags": "Etiquetas",
+    "biography": "Biografía & Trasfondo",
+    "psychology": "Perfil Psicológico & Motivaciones",
+    "goal": "Objetivo Principal",
+    "conflict": "Conflicto / Obstáculo",
+    "strengths": "Fortalezas & Talentos",
+    "flaws": "Debilidades & Defectos",
+    "relationships": "Vínculos & Relaciones",
+    "with": "con",
+    "notes": "Notas del Autor / Secretos",
+    "sheet": "Ficha de la historia",
+    "universe": "Universo",
+    "genre": "Género",
+    "created": "Creada",
+    "updated": "Última actualización",
+    "contents": "Contenido",
+    "counts": "{characters} personajes · {boards} tableros · {events} eventos · {ideas} ideas · {chapters} capítulos · {words} palabras",
+    "synopsis": "Sinopsis",
+    "noSynopsis": "Sin sinopsis.",
+    "characters": "Personajes",
+    "noCharacters": "Sin personajes.",
+    "character": "Personaje",
+    "structure": "Estructura narrativa",
+    "noEvents": "Sin eventos.",
+    "noBoard": "Sin tablero",
+    "board": "Tablero: {name}",
+    "inside": "(dentro de {name})",
+    "untitledEvent": "Evento sin título",
+    "importance": "Importancia",
+    "importanceLevels": {
+      "medium": "Principal",
+      "low": "Secundario",
+      "high": "Clímax"
+    },
+    "comesFrom": "Viene de",
+    "leadsTo": "Lleva a",
+    "ideas": "Ideas",
+    "noIdeas": "Sin ideas.",
+    "ideaGroups": {
+      "idea": "Ideas",
+      "pending": "Pendientes",
+      "done": "Hechas",
+      "discarded": "Descartadas"
+    },
+    "manuscript": "Manuscrito",
+    "noChapters": "Sin capítulos.",
+    "manuscriptTotals": "{chapters} capítulos · {words} palabras",
+    "chapterHeading": "Capítulo {number}: {title}",
+    "untitled": "Sin título",
+    "chapterStatuses": {
+      "draft": "Borrador",
+      "review": "En revisión",
+      "done": "Finalizado"
+    },
+    "words": "{words} palabras",
+    "emptyChapter": "Capítulo vacío.",
+    "story": "Historia",
+    "exportedWith": "Exportado con Novelian",
+    "bibleTitle": "BIBLIA DE PERSONAJES: {title}",
+    "generated": "Generado con Novelian · Total: {count} personajes",
+    "fileStory": "historia",
+    "fileStoryFallback": "historia",
+    "fileCharacters": "personajes"
+  },
+  "lists": {
+    "role": {
+      "protagonist": "Protagonista",
+      "secondary": "Secundario",
+      "tertiary": "Terciario",
+      "antagonist": "Antagonista",
+      "deuteragonist": "Deuteragonista",
+      "henchman": "Esbirro",
+      "mentor": "Mentor",
+      "ambient": "Ambiental"
+    },
+    "gender": {
+      "male": "Masculino",
+      "female": "Femenino",
+      "nonBinary": "No binario",
+      "androgynous": "Andrógino",
+      "fluid": "Fluido",
+      "unknown": "Desconocido / No aplica"
+    },
+    "alignment": {
+      "lawfulGood": "Legal Bueno",
+      "neutralGood": "Neutral Bueno",
+      "chaoticGood": "Caótico Bueno",
+      "lawfulNeutral": "Legal Neutral",
+      "trueNeutral": "Neutral Verdadero",
+      "chaoticNeutral": "Caótico Neutral",
+      "lawfulEvil": "Legal Malvado",
+      "neutralEvil": "Neutral Malvado",
+      "chaoticEvil": "Caótico Malvado"
+    },
+    "lifeStage": {
+      "child": "Infante / Niño",
+      "teenager": "Adolescente",
+      "youngAdult": "Joven Adulto",
+      "adult": "Adulto",
+      "veteran": "Veterano / Maduro",
+      "elderly": "Anciano",
+      "immortal": "Inmortal / Ancestral"
+    },
+    "vitalStatus": {
+      "alive": "Vivo",
+      "deceased": "Fallecido",
+      "missing": "Desaparecido",
+      "undead": "No-muerto / Resucitado",
+      "sealed": "Sellado / En éxtasis"
+    },
+    "relationship": {
+      "ally": "Aliado",
+      "rival": "Rival",
+      "family": "Familia",
+      "romance": "Romance",
+      "mentor": "Mentor / Aprendiz",
+      "enemy": "Enemigo",
+      "pact": "Pacto / Juramento",
+      "subordinate": "Subordinado",
+      "unknown": "Desconocido"
+    },
+    "folder": {
+      "main": "Principal"
+    },
+    "board": {
+      "mainLine": "Línea principal",
+      "newBoard": "Nuevo tablero"
+    },
+    "versionNote": {
+      "initial": "Versión inicial",
+      "beforeEdit": "Antes de editar",
+      "manual": "Guardada a mano",
+      "firstDraft": "Borrador inicial"
+    }
+  },
+  "catalogErrors": {
+    "roleFailed": "No se pudo cambiar el rol de uno o más personajes."
+  },
+  "notFound": {
+    "title": "Página no encontrada",
+    "text": "La dirección que buscas no existe o fue movida.",
+    "backToWorkspace": "Volver al espacio de trabajo",
+    "goToSignIn": "Ir a iniciar sesión"
+  },
+  "help": {
+    "back": "Volver",
+    "tagline": "La pizarra para escritores y guionistas. Organiza tus historias, personajes y tramas en un solo lugar.",
+    "chips": {
+      "writers": "Escritores",
+      "screenwriters": "Guionistas",
+      "worldbuilding": "Worldbuilding",
+      "series": "Series y Sagas"
+    },
+    "aboutEyebrow": "¿Qué es esto?",
+    "aboutTitle": "Tu estudio creativo, siempre ordenado",
+    "aboutText": "Novelian es un espacio de trabajo visual para que no pierdas el hilo de tu historia. Reúne tus proyectos, las fichas de tus personajes y sus vínculos, las escenas en tableros, tus ideas y los capítulos que escribes, todo en una sola pestaña.",
+    "aboutAudience": "Pensado tanto para el novelista que construye un universo de fantasía épica como para el guionista que necesita tener claro quién aparece en cada escena y por qué.",
+    "toolsEyebrow": "Herramientas",
+    "toolsTitle": "Lo que puedes hacer",
+    "features": {
+      "scenes": {
+        "title": "Tramas",
+        "description": "El lienzo de tu historia. Crea escenas, arrástralas, únelas por sus círculos y repártelas en varios tableros. Cada escena guarda resumen, relevancia, personajes y notas."
+      },
+      "characters": {
+        "title": "Personajes",
+        "description": "Fichas con rol, biografía, foto, color y rasgos. Organízalas con carpetas, etiquetas y arquetipos propios, y elige cómo verlas."
+      },
+      "bonds": {
+        "title": "Vínculos",
+        "description": "Anota quién es aliado, rival, familia o romance de quién. Se crean en el panel de detalles, dentro de Personajes, en «Vínculos»."
+      },
+      "ideas": {
+        "title": "Ideas",
+        "description": "Apúntalas en la pizarra de ideas, la barra lateral o el panel de detalles. Clasifícalas por estado, ánclalas, dales color y decide si son de una historia o globales."
+      },
+      "chapters": {
+        "title": "Capítulos",
+        "description": "Escribe por capítulos con guardado automático, negrita y la vista a tu gusto. Crea copias de seguridad, revisa qué cambió y vuelve atrás."
+      },
+      "games": {
+        "title": "Dinámicas",
+        "description": "Juegos creativos hechos con tus personajes, vínculos y eventos: encuentros, «¿Y si…?», entrevistas y más. En varios puedes guardar el resultado como idea."
+      },
+      "stories": {
+        "title": "Historias y Universos",
+        "description": "Lleva varias historias, cada una con su portada. Agrúpalas en sagas o universos y cambia de una a otra desde el título de la barra superior."
+      },
+      "search": {
+        "title": "Buscador rápido",
+        "description": "Pulsa Ctrl + K (⌘ + K en Mac) para encontrar personajes, eventos, capítulos, ideas e historias, crear algo nuevo o guardar una idea al vuelo."
+      }
+    },
+    "quickEyebrow": "Guía rápida",
+    "quickTitle": "Empieza en 3 pasos",
+    "steps": {
+      "story": {
+        "title": "Crea tu primera historia",
+        "text": "Pulsa el título de la barra superior y elige «Nueva historia». Basta con el título: la portada, el género y la sinopsis son opcionales."
+      },
+      "characters": {
+        "title": "Añade personajes",
+        "text": "En la pestaña «Personajes», pulsa «Nuevo Personaje», completa la ficha en el panel de detalles y guárdala."
+      },
+      "scenes": {
+        "title": "Organiza tus escenas",
+        "text": "En la pestaña «Estructura Narrativa», crea escenas con «Nueva Escena» o con doble clic en el lienzo, y únelas arrastrando de un círculo a otro."
+      }
+    },
+    "faqEyebrow": "Preguntas frecuentes",
+    "faqTitle": "¿Tienes dudas?",
+    "faq": {
+      "panel": {
+        "q": "¿Qué es el panel de detalles?",
+        "a": "Un panel junto a la barra lateral con tus ideas, personajes y tramas, para consultarlos, crearlos y editarlos sin salir de donde estás. Ábrelo con «Abrir panel»."
+      },
+      "global": {
+        "q": "¿Qué es un personaje global?",
+        "a": "Es un personaje que puedes compartir entre historias: lo encontrarás en «Globales». Actívalo en su ficha, en «Más opciones» y luego «Foto y ajustes». Si en una historia necesitas cambiarlo sin afectar a las demás, haz una copia local."
+      },
+      "clone": {
+        "q": "¿Qué diferencia hay entre clonar y hacer una copia local?",
+        "a": "«Clonar personaje» crea en la historia actual un duplicado con el sufijo que elijas, útil para versiones alternativas. «Hacer copia local» aparece en los personajes globales y crea en la historia actual una ficha independiente, sin cambiar el original."
+      },
+      "multiple": {
+        "q": "¿Puedo tener varias historias a la vez?",
+        "a": "Sí, todas las que necesites. Pulsa el título de la barra superior para cambiar de historia, crear otra o editar sus datos."
+      },
+      "saga": {
+        "q": "¿Qué es una Saga o Universo?",
+        "a": "Una historia que agrupa otras relacionadas, por ejemplo los libros de una trilogía. Al crearla o editarla, márcala como universo y después vincula las demás a ella. Es opcional."
+      },
+      "autosave": {
+        "q": "¿Mis cambios se guardan solos?",
+        "a": "El texto de los capítulos y tus preferencias se guardan solos. Las ideas se guardan al enviarlas o al salir del campo. En las fichas de personaje y de evento usa el botón de guardar o crear; si vas a descartar cambios sin guardar, la aplicación te avisa."
+      },
+      "backups": {
+        "q": "¿Puedo recuperar una versión anterior?",
+        "a": "Sí. En cada capítulo se conservan las {chapters} copias de seguridad más recientes que crees. Con «Ver cambios» comparas tu texto con la última y, desde el historial de copias, puedes restaurar las anteriores. En cada evento se conservan las {events} últimas versiones, disponibles en «Historial»."
+      },
+      "deleting": {
+        "q": "¿Qué pasa si elimino algo?",
+        "a": "Antes de eliminar personajes, eventos, capítulos o historias se pide confirmación, y no se puede deshacer. Una idea eliminada se puede recuperar con «Deshacer» justo después."
+      },
+      "export": {
+        "q": "¿Puedo llevarme mi trabajo fuera de la aplicación?",
+        "a": "Sí. En la barra lateral, pestaña «Ficha», «Exportar historia» genera un documento Markdown. En Personajes, «Gestionar» y luego «Exportar» crea fichas en Markdown, un listado o un archivo JSON."
+      },
+      "preferences": {
+        "q": "¿Cómo cambio el idioma o la apariencia?",
+        "a": "Abre Preferencias con el icono de engranaje de la barra superior (en el teléfono, desde el menú). Allí eliges idioma, color, fuente y la sección inicial, y puedes repetir el tutorial. El editor de capítulos tiene además su propio menú «Vista»."
+      },
+      "images": {
+        "q": "¿Puedo poner portadas y avatares?",
+        "a": "Sí, tanto en las historias como en los personajes, subiendo una imagen desde tu dispositivo o pegando un enlace. Las imágenes que subes se recortan y se reducen antes de guardarse."
+      }
+    },
+    "madeBy": "Creado por <strong>Director Dorian</strong> · Una herramienta para quienes construyen mundos"
+  },
+  "admin": {
+    "loadFailed": "No se pudieron cargar todos los datos de administración. Inténtalo de nuevo.",
+    "demoteTitle": "Quitarte permisos de SuperAdmin",
+    "demoteText": "Perderás el acceso a este panel y solo otro SuperAdmin podrá devolvértelo.",
+    "demoteConfirm": "Quitar permisos",
+    "roleUpdated": "Rol de {email} actualizado a: {role}",
+    "roleFailed": "No se pudo actualizar el rol del usuario. Es posible que no tengas permiso para modificarlo.",
+    "columns": {
+      "user": "Usuario",
+      "role": "Rol en Plataforma",
+      "registered": "Fecha de Registro",
+      "actions": "Acciones",
+      "lastAccess": "Último acceso",
+      "activity": "Actividad"
+    },
+    "noName": "Sin nombre",
+    "writer": "Escritor",
+    "makeWriter": "Cambiar a Escritor",
+    "makeAdmin": "Hacer SuperAdmin",
+    "title": "Panel de Administración",
+    "checking": "Verificando permisos de SuperAdmin y cargando métricas...",
+    "stats": {
+      "users": "Usuarios Totales",
+      "stories": "Historias / Universos",
+      "characters": "Personajes Creados",
+      "events": "Eventos Narrativos"
+    },
+    "search": "Buscar por nombre o correo electrónico...",
+    "empty": "No se encontraron usuarios en la plataforma",
+    "nav": {
+      "label": "Secciones de administración",
+      "summary": "Resumen",
+      "users": "Usuarios",
+      "feedback": "Buzón"
+    },
+    "about": {
+      "summary": "Cómo va la plataforma y su etapa de pruebas.",
+      "users": "Cuentas registradas, su actividad y su acceso.",
+      "feedback": "Sugerencias y quejas de quienes usan la plataforma."
+    },
+    "activity": {
+      "stories": "{count, plural, one {# historia} other {# historias}}",
+      "characters": "{count, plural, one {# personaje} other {# personajes}}",
+      "events": "{count, plural, one {# evento} other {# eventos}}",
+      "chapters": "{count, plural, one {# capítulo} other {# capítulos}}",
+      "words": "{count, plural, one {# palabra} other {# palabras}}",
+      "notes": "{count, plural, one {# idea} other {# ideas}}"
+    },
+    "suspension": {
+      "badge": "Suspendida",
+      "title": "Suspender cuenta",
+      "text": "{email} no podrá ver ni cambiar sus historias hasta que reactives la cuenta. No se borra nada.",
+      "suspend": "Suspender",
+      "reactivate": "Reactivar",
+      "done": "Cuenta de {email} suspendida.",
+      "undone": "Cuenta de {email} reactivada.",
+      "failed": "No se pudo cambiar el estado de la cuenta."
+    },
+    "inbox": {
+      "filter": "Filtrar por estado",
+      "filters": {
+        "all": "Todos",
+        "new": "Nuevos",
+        "reviewing": "En revisión",
+        "resolved": "Resueltos"
+      },
+      "statusLabel": "Estado",
+      "status": {
+        "new": "Nuevo",
+        "reviewing": "En revisión",
+        "resolved": "Resuelto"
+      },
+      "reply": "Tu respuesta",
+      "replyPlaceholder": "La persona la verá en su buzón…",
+      "save": "Guardar respuesta",
+      "saved": "Respuesta guardada.",
+      "saveFailed": "No se pudo guardar el cambio.",
+      "loadFailed": "No se pudieron cargar los mensajes.",
+      "empty": "Aún no hay mensajes.",
+      "emptyFilter": "No hay mensajes con este estado.",
+      "unknownUser": "Cuenta desconocida"
+    },
+    "metrics": {
+      "loadFailed": "No se pudieron cargar las métricas.",
+      "newWeek": "Registros en 7 días",
+      "activeWeek": "Activos en 7 días",
+      "activeMonth": "{count} en 30 días",
+      "activation": "Activación",
+      "activationHint": "{count} de {total} crearon una historia y un personaje o evento el primer día",
+      "retention": "Vuelven tras una semana",
+      "retentionHint": "{count} de {total} cuentas",
+      "retentionPending": "Aún no hay cuentas con una semana de registro de uso",
+      "pendingMessages": "Mensajes sin atender",
+      "funnelTitle": "Hasta dónde llegan",
+      "funnelHint": "Sobre {total} cuentas de escritor",
+      "funnel": {
+        "story": "Crearon una historia",
+        "character": "Crearon un personaje",
+        "event": "Crearon un evento",
+        "writing": "Escribieron en un capítulo"
+      },
+      "shareOf": "{count} · {percent} %",
+      "signupsTitle": "Registros por semana",
+      "signupsHint": "Últimas 8 semanas",
+      "signupsWeek": "Semana del {date}: {count, plural, one {# registro} other {# registros}}",
+      "sectionsTitle": "Uso por sección en 30 días",
+      "sectionsHint": "Registrado desde el {date}",
+      "sections": {
+        "ideas": "Ideas",
+        "characters": "Personajes",
+        "plots": "Tramas",
+        "chapters": "Capítulos",
+        "dynamics": "Dinámicas",
+        "help": "Ayuda"
+      },
+      "sectionUse": "{users, plural, one {# persona} other {# personas}} · {visits, plural, one {# visita} other {# visitas}}",
+      "noData": "Aún no hay datos."
+    }
+  },
+  "table": {
+    "search": "Buscar registros...",
+    "empty": "No se encontraron datos registrados",
+    "rowsPerPage": "Filas por página:",
+    "displayedRows": "{from}–{to} de {count}"
+  },
+  "feedbackBox": {
+    "button": "Sugerencias y quejas",
+    "title": "Sugerencias y quejas",
+    "intro": "Cuéntanos qué mejorarías o qué te está fallando.",
+    "close": "Cerrar",
+    "kindLabel": "Tipo de mensaje",
+    "kind": {
+      "suggestion": "Sugerencia",
+      "complaint": "Queja"
+    },
+    "message": "Tu mensaje",
+    "placeholder": {
+      "suggestion": "Me gustaría que…",
+      "complaint": "Me está pasando que…"
+    },
+    "send": "Enviar",
+    "sent": "Mensaje enviado. Gracias por contarlo.",
+    "sendFailed": "No se pudo enviar. Inténtalo de nuevo más tarde.",
+    "mine": "Tus mensajes",
+    "empty": "Todavía no has enviado ninguno.",
+    "loadFailed": "No se pudieron cargar tus mensajes.",
+    "reply": "Respuesta",
+    "status": {
+      "new": "Enviado",
+      "reviewing": "En revisión",
+      "resolved": "Resuelto"
+    }
+  },
+  "suspended": {
+    "title": "Tu cuenta está suspendida",
+    "text": "Por ahora no puedes entrar a tus historias. Tu contenido se conserva. Si crees que es un error, escríbenos.",
+    "write": "Escribir al equipo",
+    "signOut": "Cerrar sesión"
+  }
+}

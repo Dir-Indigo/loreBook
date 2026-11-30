@@ -19,14 +19,18 @@ import Illustration from '../../common/Illustration';
 import CustomButton from '../../common/CustomButton';
 import { corkBoardSx, boardLabelSx } from '../../../constants/corkStyles';
 import { DEFAULT_ENTITY_COLOR, EVENT_IMPORTANCE, normalizeImportance } from '../../../constants/constants';
+import { useTranslations } from 'next-intl';
+import { useListLabel } from '../../../i18n/lists';
 
 const RIBBON_SHAPE = 'polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%)';
 
 // Fila de un evento: el mismo marcador numerado de su carta en el lienzo
 function EventRow({ event, number, onOpen }) {
+  const t = useTranslations('plotsPanel');
+  const tImportance = useTranslations('importance');
   const accent = event.color_tag || DEFAULT_ENTITY_COLOR;
   const importance = normalizeImportance(event.importance_level);
-  const relevance = EVENT_IMPORTANCE.find((item) => item.value === importance)?.label;
+  const relevance = EVENT_IMPORTANCE.some((item) => item.value === importance) ? tImportance(importance) : undefined;
   const characters = (event.event_characters || []).map((link) => link.character).filter(Boolean);
 
   return (
@@ -78,7 +82,7 @@ function EventRow({ event, number, onOpen }) {
           {characters.length > 0 && (
             <Box
               role="img"
-              aria-label={`Personajes: ${characters.map((character) => character.name).join(', ')}`}
+              aria-label={t('characters', { names: characters.map((character) => character.name).join(', ') })}
               sx={{ display: 'flex', alignItems: 'center', gap: 0.3 }}
             >
               {characters.slice(0, 5).map((character) => (
@@ -104,6 +108,9 @@ function EventRow({ event, number, onOpen }) {
  */
 export default function PlotsDetailView() {
   const router = useRouter();
+  const t = useTranslations('plotsPanel');
+  const tCommon = useTranslations('common');
+  const listText = useListLabel();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const { activeStoryId } = useStory();
@@ -159,10 +166,10 @@ export default function PlotsDetailView() {
         <TextField
           size="small"
           fullWidth
-          placeholder="Buscar evento..."
+          placeholder={t('searchEvent')}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          inputProps={{ 'aria-label': 'Buscar evento' }}
+          inputProps={{ 'aria-label': t('searchEventLabel') }}
           InputProps={{
             startAdornment: (
               <InputAdornment position="start">
@@ -171,7 +178,7 @@ export default function PlotsDetailView() {
             ),
             endAdornment: query ? (
               <InputAdornment position="end">
-                <IconAction label="Limpiar búsqueda" size="small" onClick={() => setQuery('')} sx={{ p: 0.2 }}>
+                <IconAction label={tCommon('clearSearch')} size="small" onClick={() => setQuery('')} sx={{ p: 0.2 }}>
                   <ClearIcon sx={{ fontSize: 14 }} />
                 </IconAction>
               </InputAdornment>
@@ -179,7 +186,7 @@ export default function PlotsDetailView() {
             sx: { height: 32, fontSize: '0.78rem', borderRadius: 2 },
           }}
         />
-        <IconAction label="Ver el lienzo de tramas" size="small" onClick={openCanvas} sx={{ p: 0.6 }}>
+        <IconAction label={t('seeCanvas')} size="small" onClick={openCanvas} sx={{ p: 0.6 }}>
           <OpenInNewIcon sx={{ fontSize: 17 }} />
         </IconAction>
       </Box>
@@ -189,7 +196,7 @@ export default function PlotsDetailView() {
           <Box sx={{ ...boardLabelSx, textAlign: 'center', py: 3, mt: 2, color: 'text.secondary' }}>
             <Illustration name={search ? 'search' : 'timeline'} width={180} sx={{ mb: 1 }} />
             <Typography variant="body2" sx={{ fontSize: '0.8rem' }}>
-              {search ? 'Ningún evento coincide con la búsqueda.' : 'Esta historia aún no tiene tableros de tramas.'}
+              {search ? t('noMatch') : t('noBoards')}
             </Typography>
           </Box>
         ) : (
@@ -219,15 +226,15 @@ export default function PlotsDetailView() {
                       <Box sx={{ width: 10, height: 10, borderRadius: '3px', flexShrink: 0, bgcolor: board.color || DEFAULT_ENTITY_COLOR }} />
                       <Box sx={{ minWidth: 0 }}>
                         <Typography variant="subtitle2" noWrap sx={{ fontWeight: 800, fontSize: '0.82rem', lineHeight: 1.3 }}>
-                          {board.name}
+                          {listText('board', board.name)}
                         </Typography>
                         <Typography variant="caption" noWrap sx={{ display: 'block', fontSize: '0.66rem', color: 'text.secondary' }}>
-                          {events.length} {events.length === 1 ? 'evento' : 'eventos'}
-                          {board.id === activeBoardId ? ' · en el lienzo' : ''}
+                          {t('events', { count: events.length })}
+                          {board.id === activeBoardId ? t('onCanvas') : ''}
                         </Typography>
                       </Box>
                     </ButtonBase>
-                    <IconAction label={`Nuevo evento en ${board.name}`} size="small" color="primary" onClick={() => openCreateEvent(board.id)} sx={{ p: 0.5 }}>
+                    <IconAction label={t('newEventIn', { board: listText('board', board.name) })} size="small" color="primary" onClick={() => openCreateEvent(board.id)} sx={{ p: 0.5 }}>
                       <AddIcon sx={{ fontSize: 18 }} />
                     </IconAction>
                   </Box>
@@ -238,7 +245,7 @@ export default function PlotsDetailView() {
                     ))}
                     {events.length === 0 && (
                       <Typography variant="body2" sx={{ borderTop: 1, borderColor: 'divider', px: 1.5, py: 1.2, fontSize: '0.76rem', color: 'text.secondary' }}>
-                        Sin eventos todavía.
+                        {t('noEvents')}
                       </Typography>
                     )}
                   </Collapse>
@@ -251,7 +258,7 @@ export default function PlotsDetailView() {
 
       <Box className="detail-panel-bar" sx={{ p: 1.2, borderTop: 1, borderColor: 'divider' }}>
         <CustomButton fullWidth size="small" startIcon={<AddIcon />} disabled={!activeStoryId} onClick={() => openCreateEvent(activeBoardId)}>
-          Nuevo evento
+          {t('newEvent')}
         </CustomButton>
       </Box>
     </Box>

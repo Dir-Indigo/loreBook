@@ -3,6 +3,7 @@ import { Box, Typography } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import IconAction from '../common/IconAction';
 import { submitOnShortcut } from '../../utils/formShortcuts';
+import { useTranslations } from 'next-intl';
 
 /**
  * Marco de las tareas de una escena dentro del panel de detalles:
@@ -21,10 +22,11 @@ export default function EventPanelFrame({
   wrapTitle = false,
   children,
 }) {
+  const t = useTranslations('eventSheet');
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', flexGrow: 1, minHeight: 0, animation: 'detail-panel-in 260ms cubic-bezier(0.2, 0, 0, 1)' }}>
       <Box className="detail-panel-bar detail-subheader" sx={{ display: 'flex', alignItems: 'center', gap: 1.2, px: 1.5, py: 1.2, borderBottom: 1, borderColor: 'divider', flexShrink: 0 }}>
-        <IconAction label="Volver" size="small" onClick={onBack} sx={{ border: 1, borderColor: 'divider', borderRadius: 1.5, bgcolor: 'background.paper' }}>
+        <IconAction label={t('back')} size="small" onClick={onBack} sx={{ border: 1, borderColor: 'divider', borderRadius: 1.5, bgcolor: 'background.paper' }}>
           <ArrowBackIcon fontSize="small" />
         </IconAction>
         {badge}

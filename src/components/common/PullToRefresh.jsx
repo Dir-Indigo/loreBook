@@ -2,11 +2,12 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Box, Typography, CircularProgress } from '@mui/material';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import { useLoreTheme } from '../../context/ThemeContext';
+import { useTranslations } from 'next-intl';
 
 const THRESHOLD = 65;
 const MAX_PULL = 110;
 // Donde arrastrar hacia abajo ya significa otra cosa: el lienzo, paneles emergentes y campos de texto
-const OWN_GESTURES = '.react-flow, .MuiModal-root, input, textarea, [contenteditable="true"]';
+const OWN_GESTURES = '.react-flow, .MuiModal-root, .swipe-sidebar, input, textarea, [contenteditable="true"]';
 
 // Si hay algo desplazado bajo el dedo, el gesto es para recorrerlo, no para recargar
 const hasScrolledParent = (element) => {
@@ -18,6 +19,7 @@ const hasScrolledParent = (element) => {
 
 export default function PullToRefresh({ children }) {
   const { currentThemeConfig } = useLoreTheme();
+  const t = useTranslations('pullToRefresh');
   const [pullDistance, setPullDistance] = useState(0);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const startYRef = useRef(0);
@@ -131,7 +133,7 @@ export default function PullToRefresh({ children }) {
               color: isRefreshing ? 'primary.main' : (progress >= 1 ? 'text.primary' : 'text.secondary'),
             }}
           >
-            {isRefreshing ? 'Actualizando...' : (progress >= 1 ? 'Suelta para recargar' : 'Desliza para recargar')}
+            {isRefreshing ? t('refreshing') : (progress >= 1 ? t('release') : t('pull'))}
           </Typography>
         </Box>
       )}

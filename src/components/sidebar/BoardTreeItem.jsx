@@ -30,6 +30,8 @@ import {
   treeSectionSx, treeHeaderSx, treeIconSx, treeTitleSx, treeCountSx, treeBodySx, treeRowSx,
   revealActionsSx, treeInlineInputSx,
 } from '../../constants/treeStyles';
+import { useTranslations } from 'next-intl';
+import { useListLabel } from '../../i18n/lists';
 
 // El mismo marcador numerado de las cartas de evento
 const RIBBON_SHAPE = 'polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%)';
@@ -41,6 +43,7 @@ const BOARD_COLORS = [
 ];
 
 export function InlineFolderInput({ level = 0, onCommit, onCancel }) {
+  const tCommon = useTranslations('common');
   const [name, setName] = useState('');
   const inputRef = useRef(null);
 
@@ -70,7 +73,7 @@ export function InlineFolderInput({ level = 0, onCommit, onCancel }) {
       <TextField
         inputRef={inputRef}
         value={name}
-        placeholder="Nombre de la carpeta..."
+        placeholder={tCommon('folderNamePlaceholder')}
         onChange={(e) => setName(e.target.value)}
         onKeyDown={handleKeyDown}
         onBlur={handleBlur}
@@ -107,6 +110,9 @@ export default function BoardTreeItem({
   onRenameEvent,
   onDeleteEvent,
 }) {
+  const t = useTranslations('boardTree');
+  const tCommon = useTranslations('common');
+  const listText = useListLabel();
   // Renombrado de un evento en su propia fila: { id, title }
   const [eventDraft, setEventDraft] = useState(null);
   const eventDraftRef = useRef(null);
@@ -191,7 +197,7 @@ export default function BoardTreeItem({
       >
         {/* Expand / Collapse arrow */}
         {hasExpandableContent ? (
-          <IconAction label={open ? 'Contraer tablero' : 'Expandir tablero'}
+          <IconAction label={open ? t('collapse') : t('expand')}
             size="small"
             onClick={(e) => {
               e.stopPropagation();
@@ -235,7 +241,7 @@ export default function BoardTreeItem({
           />
         ) : (
           <Typography noWrap sx={treeTitleSx(level)}>
-            {board.name}
+            {listText('board', board.name)}
           </Typography>
         )}
 
@@ -251,7 +257,7 @@ export default function BoardTreeItem({
           className="board-actions"
           sx={{ bgcolor: 'background.paper', borderRadius: 1.5, flexShrink: 0 }}
         >
-          <Tooltip title="Crear sub-carpeta (sub-tablero)">
+          <Tooltip title={t('createSubBoard')}>
             <IconButton
               size="small"
               onClick={(e) => {
@@ -263,7 +269,7 @@ export default function BoardTreeItem({
               <AddIcon sx={{ fontSize: 14 }} />
             </IconButton>
           </Tooltip>
-          <IconAction label="Opciones del tablero"
+          <IconAction label={t('options')}
             size="small"
             onClick={(e) => {
               e.stopPropagation();
@@ -293,7 +299,7 @@ export default function BoardTreeItem({
           <ListItemIcon>
             <EditOutlinedIcon fontSize="small" />
           </ListItemIcon>
-          <ListItemText primary="Renombrar" />
+          <ListItemText primary={tCommon('rename')} />
         </MenuItem>
 
         <MenuItem
@@ -306,7 +312,7 @@ export default function BoardTreeItem({
           <ListItemIcon>
             <PostAddOutlinedIcon fontSize="small" />
           </ListItemIcon>
-          <ListItemText primary="Crear evento aquí" />
+          <ListItemText primary={t('createEventHere')} />
         </MenuItem>
 
         <MenuItem
@@ -319,14 +325,14 @@ export default function BoardTreeItem({
           <ListItemIcon>
             <AccountTreeOutlinedIcon fontSize="small" />
           </ListItemIcon>
-          <ListItemText primary="Crear sub-carpeta" />
+          <ListItemText primary={t('createSubFolder')} />
         </MenuItem>
 
         <MenuItem dense disableRipple sx={{ flexDirection: 'column', alignItems: 'flex-start', py: 1 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 0.8 }}>
             <PaletteOutlinedIcon sx={{ fontSize: 16, color: 'text.secondary' }} />
             <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary' }}>
-              Color de la carpeta
+              {tCommon('folderColor')}
             </Typography>
           </Box>
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.6 }}>
@@ -367,7 +373,7 @@ export default function BoardTreeItem({
           <ListItemIcon>
             <DeleteOutlineIcon fontSize="small" color="error" />
           </ListItemIcon>
-          <ListItemText primary="Eliminar carpeta" />
+          <ListItemText primary={t('deleteFolder')} />
         </MenuItem>
       </Menu>
 
@@ -465,7 +471,7 @@ export default function BoardTreeItem({
                 variant="standard"
                 sx={{ flexGrow: 1 }}
                 inputProps={{
-                  'aria-label': 'Nombre del evento',
+                  'aria-label': t('eventName'),
                   maxLength: APP_CONFIG.EVENT_TITLE_MAX_LENGTH,
                   style: { fontSize: '0.8rem', fontWeight: 600, padding: '1px 0' },
                 }}
@@ -515,10 +521,10 @@ export default function BoardTreeItem({
                 className="ev-actions"
                 sx={{ bgcolor: 'background.paper', borderRadius: 1.5, flexShrink: 0 }}
               >
-                <Tooltip title="Renombrar evento">
+                <Tooltip title={t('renameEvent')}>
                   <IconButton
                     size="small"
-                    aria-label="Renombrar evento"
+                    aria-label={t('renameEvent')}
                     onClick={(e) => {
                       e.stopPropagation();
                       updateEventDraft({ id: ev.id, title: ev.title || '' });
@@ -528,7 +534,7 @@ export default function BoardTreeItem({
                     <EditOutlinedIcon sx={{ fontSize: 13 }} />
                   </IconButton>
                 </Tooltip>
-                <Tooltip title="Eliminar evento">
+                <Tooltip title={t('deleteEvent')}>
                   <IconButton
                     size="small"
                     onClick={(e) => {

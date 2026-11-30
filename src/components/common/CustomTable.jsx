@@ -15,6 +15,7 @@ import {
 } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
 import InboxOutlinedIcon from '@mui/icons-material/InboxOutlined';
+import { useTranslations } from 'next-intl';
 
 /**
  * CustomTable (RF-5.4, Phase 2.2)
@@ -24,12 +25,13 @@ export default function CustomTable({
   columns = [],
   data = [],
   searchable = true,
-  searchPlaceholder = 'Buscar registros...',
+  searchPlaceholder,
   searchKeys = [],
   rowsPerPageOptions = [5, 10, 25],
   defaultRowsPerPage = 10,
-  emptyMessage = 'No se encontraron datos registrados',
+  emptyMessage,
 }) {
+  const t = useTranslations('table');
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(defaultRowsPerPage);
   const [searchQuery, setSearchQuery] = useState('');
@@ -78,7 +80,7 @@ export default function CustomTable({
       {searchable && (
         <Box sx={{ p: 2, borderBottom: 1, borderColor: 'divider', bgcolor: 'background.paper' }}>
           <TextField
-            placeholder={searchPlaceholder}
+            placeholder={searchPlaceholder ?? t('search')}
             value={searchQuery}
             onChange={(e) => {
               setSearchQuery(e.target.value);
@@ -140,7 +142,7 @@ export default function CustomTable({
                   <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1 }}>
                     <InboxOutlinedIcon sx={{ fontSize: 40, color: 'text.disabled' }} />
                     <Typography variant="body2" color="text.secondary">
-                      {emptyMessage}
+                      {emptyMessage ?? t('empty')}
                     </Typography>
                   </Box>
                 </TableCell>
@@ -158,8 +160,8 @@ export default function CustomTable({
         page={page}
         onPageChange={handleChangePage}
         onRowsPerPageChange={handleChangeRowsPerPage}
-        labelRowsPerPage="Filas por página:"
-        labelDisplayedRows={({ from, to, count }) => `${from}–${to} de ${count}`}
+        labelRowsPerPage={t('rowsPerPage')}
+        labelDisplayedRows={({ from, to, count }) => t('displayedRows', { from, to, count })}
         sx={{ borderTop: 1, borderColor: 'divider' }}
       />
     </Paper>

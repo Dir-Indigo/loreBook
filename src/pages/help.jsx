@@ -5,91 +5,40 @@ import AccountTreeOutlinedIcon from '@mui/icons-material/AccountTreeOutlined';
 import PeopleOutlineIcon from '@mui/icons-material/PeopleOutline';
 import LightbulbOutlinedIcon from '@mui/icons-material/LightbulbOutlined';
 import LayersOutlinedIcon from '@mui/icons-material/LayersOutlined';
-import TimelineOutlinedIcon from '@mui/icons-material/TimelineOutlined';
+import AutoStoriesIcon from '@mui/icons-material/AutoStories';
+import ExtensionOutlinedIcon from '@mui/icons-material/ExtensionOutlined';
+import SearchOutlinedIcon from '@mui/icons-material/SearchOutlined';
 import HubOutlinedIcon from '@mui/icons-material/HubOutlined';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import CustomButton from '../components/common/CustomButton';
 import BrandMark, { BrandName } from '../components/common/BrandMark';
+import { useTranslations } from 'next-intl';
+import { APP_CONFIG } from '../constants/constants';
 
 // ── Data ──────────────────────────────────────────────────────────────────────
 
+// Los textos de esta página están en el apartado `help` de los mensajes
 const FEATURES = [
-  {
-    icon: AccountTreeOutlinedIcon,
-    title: 'Pizarra de Escenas',
-    description:
-      'Tu lienzo principal. Crea eventos, escenas y momentos clave de tu historia. Organízalos en tableros de línea narrativa y conéctalos para visualizar el flujo de tu trama.',
-    color: '#6366f1',
-  },
-  {
-    icon: PeopleOutlineIcon,
-    title: 'Personajes',
-    description:
-      'Construye fichas detalladas para cada personaje: nombre, rol, biografía, avatar y color distintivo. Márcalos como globales para compartirlos entre múltiples historias.',
-    color: '#ec4899',
-  },
-  {
-    icon: HubOutlinedIcon,
-    title: 'Vínculos y Relaciones',
-    description:
-      'Traza conexiones entre personajes: alianzas, rivalidades, relaciones familiares o cualquier vínculo narrativo. El panel de relaciones vive dentro del mismo drawer.',
-    color: '#14b8a6',
-  },
-  {
-    icon: LightbulbOutlinedIcon,
-    title: 'Gestor de Ideas',
-    description:
-      'Captura ideas al instante desde cualquier pantalla. El panel lateral de ideas guarda notas rápidas asignadas a cada historia o como globales para todo el workspace.',
-    color: '#f59e0b',
-  },
-  {
-    icon: LayersOutlinedIcon,
-    title: 'Historias y Universos',
-    description:
-      'Gestiona múltiples proyectos simultáneamente. Agrupa historias en sagas o universos compartidos. Cambia de historia activa en un clic desde cualquier pantalla.',
-    color: '#8b5cf6',
-  },
-  {
-    icon: TimelineOutlinedIcon,
-    title: 'Líneas Narrativas',
-    description:
-      'Cada historia puede tener múltiples tableros de línea narrativa (actos, arcos, tramas secundarias). Ordena eventos con flechas de conexión para visualizar la estructura.',
-    color: '#10b981',
-  },
+  { id: 'scenes', icon: AccountTreeOutlinedIcon, color: '#6366f1' },
+  { id: 'characters', icon: PeopleOutlineIcon, color: '#ec4899' },
+  { id: 'bonds', icon: HubOutlinedIcon, color: '#14b8a6' },
+  { id: 'ideas', icon: LightbulbOutlinedIcon, color: '#f59e0b' },
+  { id: 'chapters', icon: AutoStoriesIcon, color: '#0ea5e9' },
+  { id: 'games', icon: ExtensionOutlinedIcon, color: '#ef4444' },
+  { id: 'stories', icon: LayersOutlinedIcon, color: '#8b5cf6' },
+  { id: 'search', icon: SearchOutlinedIcon, color: '#10b981' },
 ];
 
-const FAQ = [
-  {
-    q: '¿Qué es un personaje global?',
-    a: 'Un personaje global pertenece a tu workspace completo y puede aparecer en múltiples historias. Ideal para personajes recurrentes en una saga o universo compartido. Puedes crear una copia local en cualquier historia si necesitas una versión independiente.',
-  },
-  {
-    q: '¿Qué diferencia hay entre clonar y copiar como local?',
-    a: '"Clonar" duplica un personaje dentro de la misma historia con un sufijo personalizable (útil para versiones alternas). "Copiar como local" toma un personaje global y crea una copia independiente asignada a la historia activa.',
-  },
-  {
-    q: '¿Puedo tener varias historias a la vez?',
-    a: 'Sí. Puedes crear tantas historias como necesites. La historia "activa" es la que está en foco en la pizarra principal. Cámbiala en cualquier momento desde el selector de historia en la barra superior.',
-  },
-  {
-    q: '¿Qué es una Saga o Universo?',
-    a: 'Es una historia "contenedor" que agrupa otras historias relacionadas. Por ejemplo: una trilogía tendría una Saga madre y tres historias hijo vinculadas a ella. Es completamente opcional.',
-  },
-  {
-    q: '¿Mis datos se guardan automáticamente?',
-    a: 'Sí. Todo se guarda en tiempo real en la base de datos. No hay botón de "guardar" global — cada cambio se persiste inmediatamente.',
-  },
-  {
-    q: '¿Puedo subir imágenes de portada o avatares?',
-    a: 'Sí. Tanto las portadas de historia como los avatares de personaje admiten subida de imagen desde tu dispositivo. La imagen se recorta y optimiza automáticamente antes de guardarse para no saturar el almacenamiento.',
-  },
-];
+const FAQ = ['panel', 'global', 'clone', 'multiple', 'saga', 'autosave', 'backups', 'deleting', 'export', 'preferences', 'images'];
+// Cifras que usan algunas respuestas
+const FAQ_VALUES = { chapters: APP_CONFIG.MAX_CHAPTER_VERSIONS, events: APP_CONFIG.MAX_EVENT_VERSIONS };
 
 // ── Page ──────────────────────────────────────────────────────────────────────
 
 export default function HelpPage() {
   const router = useRouter();
+  const t = useTranslations('help');
   const [expanded, setExpanded] = useState(false);
 
   const handleAccordion = (panel) => (_, isExpanded) => {
@@ -116,7 +65,7 @@ export default function HelpPage() {
           onClick={() => router.back()}
           sx={{ mb: 4, fontWeight: 600, opacity: 0.65, '&:hover': { opacity: 1 } }}
         >
-          Volver
+          {t('back')}
         </CustomButton>
 
         {/* Hero */}
@@ -138,14 +87,14 @@ export default function HelpPage() {
             color="text.secondary"
             sx={{ fontWeight: 400, maxWidth: 520, mx: 'auto', lineHeight: 1.6, fontSize: { xs: '1rem', sm: '1.15rem' } }}
           >
-            La pizarra para escritores y guionistas. Organiza tus historias, personajes y tramas en un solo lugar.
+            {t('tagline')}
           </Typography>
 
           <Box sx={{ mt: 2.5, display: 'flex', gap: 1, justifyContent: 'center', flexWrap: 'wrap' }}>
-            <Chip label="Escritores" size="small" variant="outlined" sx={{ fontWeight: 600 }} />
-            <Chip label="Guionistas" size="small" variant="outlined" sx={{ fontWeight: 600 }} />
-            <Chip label="Worldbuilding" size="small" variant="outlined" sx={{ fontWeight: 600 }} />
-            <Chip label="Series y Sagas" size="small" variant="outlined" sx={{ fontWeight: 600 }} />
+            <Chip label={t('chips.writers')} size="small" variant="outlined" sx={{ fontWeight: 600 }} />
+            <Chip label={t('chips.screenwriters')} size="small" variant="outlined" sx={{ fontWeight: 600 }} />
+            <Chip label={t('chips.worldbuilding')} size="small" variant="outlined" sx={{ fontWeight: 600 }} />
+            <Chip label={t('chips.series')} size="small" variant="outlined" sx={{ fontWeight: 600 }} />
           </Box>
         </Box>
 
@@ -154,29 +103,26 @@ export default function HelpPage() {
         {/* What is it */}
         <Box sx={{ mb: 7 }}>
           <Typography variant="overline" sx={{ fontWeight: 800, color: 'primary.main', letterSpacing: '0.1em' }}>
-            ¿Qué es esto?
+            {t('aboutEyebrow')}
           </Typography>
           <Typography variant="h5" sx={{ fontWeight: 800, mt: 0.5, mb: 2 }}>
-            Tu estudio creativo, siempre ordenado
+            {t('aboutTitle')}
           </Typography>
           <Typography variant="body1" color="text.secondary" sx={{ lineHeight: 1.9, maxWidth: 640 }}>
-            Lorebook Studio es un espacio de trabajo visual diseñado para que nunca pierdas el hilo de tu historia.
-            Puedes gestionar múltiples proyectos, crear fichas detalladas de personajes, trazar relaciones entre ellos,
-            organizar escenas en tableros de línea narrativa y capturar ideas al vuelo — todo sin salir de una sola pestaña.
+            {t('aboutText')}
           </Typography>
           <Typography variant="body1" color="text.secondary" sx={{ lineHeight: 1.9, maxWidth: 640, mt: 1.5 }}>
-            Pensado tanto para el novelista que construye un universo de fantasía épica como para el guionista
-            que necesita tener claro quién aparece en cada escena y por qué.
+            {t('aboutAudience')}
           </Typography>
         </Box>
 
         {/* Features grid */}
         <Box sx={{ mb: 7 }}>
           <Typography variant="overline" sx={{ fontWeight: 800, color: 'primary.main', letterSpacing: '0.1em' }}>
-            Herramientas
+            {t('toolsEyebrow')}
           </Typography>
           <Typography variant="h5" sx={{ fontWeight: 800, mt: 0.5, mb: 4 }}>
-            Lo que puedes hacer
+            {t('toolsTitle')}
           </Typography>
 
           <Box
@@ -186,9 +132,9 @@ export default function HelpPage() {
               gap: 2.5,
             }}
           >
-            {FEATURES.map(({ icon: Icon, title, description, color }) => (
+            {FEATURES.map(({ id, icon: Icon, color }) => (
               <Box
-                key={title}
+                key={id}
                 sx={{
                   p: 2.8,
                   borderRadius: 3.5,
@@ -215,10 +161,10 @@ export default function HelpPage() {
                   <Icon sx={{ fontSize: 22, color }} />
                 </Box>
                 <Typography variant="subtitle1" sx={{ fontWeight: 800, mb: 0.6 }}>
-                  {title}
+                  {t(`features.${id}.title`)}
                 </Typography>
                 <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.7, fontSize: '0.88rem' }}>
-                  {description}
+                  {t(`features.${id}.description`)}
                 </Typography>
               </Box>
             ))}
@@ -249,17 +195,17 @@ export default function HelpPage() {
             }}
           />
           <Typography variant="overline" sx={{ fontWeight: 800, opacity: 0.7, letterSpacing: '0.1em' }}>
-            Guía rápida
+            {t('quickEyebrow')}
           </Typography>
           <Typography variant="h5" sx={{ fontWeight: 800, mt: 0.5, mb: 3 }}>
-            Empieza en 3 pasos
+            {t('quickTitle')}
           </Typography>
 
           {[
-            { n: '01', title: 'Crea tu primera historia', desc: 'Pulsa el botón de historia en la barra superior y crea un proyecto con título, género y portada opcional.' },
-            { n: '02', title: 'Añade personajes', desc: 'Desde la pizarra principal, abre el panel de personajes (ícono de personas) y crea fichas. Puedes hacerlos globales si aparecen en varias historias.' },
-            { n: '03', title: 'Organiza tus escenas', desc: 'Crea tableros de línea narrativa y añade eventos. Conéctalos con flechas para visualizar el orden de la trama.' },
-          ].map(({ n, title, desc }) => (
+            { n: '01', id: 'story' },
+            { n: '02', id: 'characters' },
+            { n: '03', id: 'scenes' },
+          ].map(({ n, id }) => (
             <Box key={n} sx={{ display: 'flex', gap: 2, mb: 2.5, '&:last-child': { mb: 0 } }}>
               <Typography
                 sx={{
@@ -275,10 +221,10 @@ export default function HelpPage() {
               </Typography>
               <Box>
                 <Typography variant="subtitle1" sx={{ fontWeight: 800, mb: 0.3 }}>
-                  {title}
+                  {t(`steps.${id}.title`)}
                 </Typography>
                 <Typography variant="body2" sx={{ opacity: 0.82, lineHeight: 1.7 }}>
-                  {desc}
+                  {t(`steps.${id}.text`)}
                 </Typography>
               </Box>
             </Box>
@@ -288,13 +234,13 @@ export default function HelpPage() {
         {/* FAQ */}
         <Box sx={{ mb: 7 }}>
           <Typography variant="overline" sx={{ fontWeight: 800, color: 'primary.main', letterSpacing: '0.1em' }}>
-            Preguntas frecuentes
+            {t('faqEyebrow')}
           </Typography>
           <Typography variant="h5" sx={{ fontWeight: 800, mt: 0.5, mb: 3 }}>
-            ¿Tienes dudas?
+            {t('faqTitle')}
           </Typography>
 
-          {FAQ.map((item, i) => (
+          {FAQ.map((id, i) => (
             <Accordion
               key={i}
               expanded={expanded === i}
@@ -320,12 +266,12 @@ export default function HelpPage() {
                 }}
               >
                 <Typography variant="body1" sx={{ fontWeight: 700, fontSize: '0.95rem' }}>
-                  {item.q}
+                  {t(`faq.${id}.q`)}
                 </Typography>
               </AccordionSummary>
               <AccordionDetails sx={{ px: 2.5, pb: 2.5, pt: 0 }}>
                 <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.8 }}>
-                  {item.a}
+                  {t(`faq.${id}.a`, FAQ_VALUES)}
                 </Typography>
               </AccordionDetails>
             </Accordion>
@@ -337,10 +283,10 @@ export default function HelpPage() {
         {/* Footer */}
         <Box sx={{ textAlign: 'center', pb: 4 }}>
           <Typography variant="body2" color="text.disabled" sx={{ fontWeight: 600, mb: 0.5 }}>
-            Lorebook Studio
+            Novelian
           </Typography>
           <Typography variant="caption" color="text.disabled">
-            Creado por <strong>Director Dorian</strong> · Una herramienta para quienes construyen mundos
+            {t.rich('madeBy', { strong: (chunks) => <strong>{chunks}</strong> })}
           </Typography>
         </Box>
 

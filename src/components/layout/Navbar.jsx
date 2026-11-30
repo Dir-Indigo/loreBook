@@ -16,13 +16,14 @@ import {
   ListItemIcon,
   ListItemText,
   ButtonBase,
+  Badge,
 } from '@mui/material';
+import ForumOutlinedIcon from '@mui/icons-material/ForumOutlined';
+import { useFeedbackUnread } from '../../hooks/useFeedbackUnread';
 import AdminPanelSettingsIcon from '@mui/icons-material/AdminPanelSettings';
 import LogoutIcon from '@mui/icons-material/Logout';
 import AccountCircleIcon from '@mui/icons-material/AccountCircle';
 import DashboardIcon from '@mui/icons-material/Dashboard';
-import PeopleOutlineIcon from '@mui/icons-material/PeopleOutline';
-import LightbulbOutlinedIcon from '@mui/icons-material/LightbulbOutlined';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import LayersIcon from '@mui/icons-material/Layers';
 import HelpOutlineIcon from '@mui/icons-material/HelpOutline';
@@ -32,14 +33,15 @@ import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import ExtensionOutlinedIcon from '@mui/icons-material/ExtensionOutlined';
 import SearchOutlinedIcon from '@mui/icons-material/SearchOutlined';
 import { useAuth } from '../../context/AuthContext';
-import { useWorkspaceView, WORKSPACE_VIEW_KEYS } from '../../context/WorkspaceViewContext';
 import CustomButton from '../common/CustomButton';
 import BrandMark, { BrandName } from '../common/BrandMark';
 import IconAction from '../common/IconAction';
 import { rememberOrigin } from '../../modules/dynamics/navigation';
+import { useTranslations } from 'next-intl';
 
 // Se descarga solo la primera vez que se abre
 const PreferencesModal = dynamic(() => import('../preferences/PreferencesModal'), { ssr: false });
+const FeedbackDrawer = dynamic(() => import('../feedback/FeedbackDrawer'), { ssr: false });
 
 // Adapta los controles cuando la barra es oscura. Los menús van en un portal y no heredan estos estilos.
 const darkBarSx = (bar) => ({
@@ -83,12 +85,13 @@ const darkBarSx = (bar) => ({
 
 // Título de la historia activa, al centro de la barra; al pulsarlo se cambia de historia
 function ActiveStoryTitle({ story, onClick }) {
+  const t = useTranslations('navbar');
   return (
-    <Tooltip title="Cambiar de historia">
+    <Tooltip title={t('changeStory')}>
       <ButtonBase
         data-tour="story"
         onClick={onClick}
-        aria-label={story ? `Historia activa: ${story.title}. Cambiar de historia` : 'Seleccionar historia'}
+        aria-label={story ? t('activeStory', { title: story.title }) : t('selectStory')}
         sx={{
           justifySelf: 'center',
           display: 'flex',
@@ -109,7 +112,7 @@ function ActiveStoryTitle({ story, onClick }) {
           noWrap
           sx={{ display: 'block', minWidth: 0, fontSize: { xs: '0.95rem', sm: '1.15rem' }, fontWeight: 700, lineHeight: 1.4 }}
         >
-          {story ? story.title : 'Seleccionar historia'}
+          {story ? story.title : t('selectStory')}
         </Typography>
 
         <ExpandMoreIcon sx={{ fontSize: 18, flexShrink: 0, opacity: 0.65 }} />
@@ -120,8 +123,8 @@ function ActiveStoryTitle({ story, onClick }) {
 
 function Navbar({ activeStory, onOpenStorySelector, onShowStoryGuide, onStartTour, onOpenSearch }) {
   const router = useRouter();
+  const t = useTranslations('navbar');
   const { topbar } = useTheme().palette.custom;
-  const { activeView, setActiveView } = useWorkspaceView();
   const { user, profile, isSuperAdmin, signOut } = useAuth();
 
   const [userAnchorEl, setUserAnchorEl] = useState(null);
@@ -132,6 +135,15 @@ function Navbar({ activeStory, onOpenStorySelector, onShowStoryGuide, onStartTou
     setUserAnchorEl(null);
     setMobileMenuAnchorEl(null);
     setPreferencesOpen(true);
+  };
+
+  // Buzón de sugerencias y quejas; el punto avisa de respuestas sin leer
+  const tFeedback = useTranslations('feedbackBox');
+  const [unreadReplies, clearUnreadReplies] = useFeedbackUnread();
+  const [feedbackOpen, setFeedbackOpen] = useState(null);
+  const handleOpenFeedback = () => {
+    setMobileMenuAnchorEl(null);
+    setFeedbackOpen(true);
   };
 
   const handleOpenUserMenu = (event) => setUserAnchorEl(event.currentTarget);
@@ -215,7 +227,7 @@ function Navbar({ activeStory, onOpenStorySelector, onShowStoryGuide, onStartTou
               <Chip
                 size="small"
                 icon={<LayersIcon fontSize="inherit" />}
-                label={`Universo: ${activeStory.universe.title}`}
+                label={t('universe', { title: activeStory.universe.title })}
                 variant="outlined"
                 sx={{
                   fontSize: '0.75rem',
@@ -234,11 +246,11 @@ function Navbar({ activeStory, onOpenStorySelector, onShowStoryGuide, onStartTou
 
         {/* Desktop Action Controls (sm and up) */}
         <Box sx={{ justifySelf: 'end', display: { xs: 'none', sm: 'flex' }, alignItems: 'center', gap: 1 }}>
-          <Tooltip title="Buscar y crear rápido (Ctrl + K)">
+          <Tooltip title={t('searchTooltip')}>
             <IconButton
               onClick={onOpenSearch}
               size="small"
-              aria-label="Buscar"
+              aria-label={t('search')}
               aria-haspopup="dialog"
               sx={{ border: 1, borderColor: 'divider', borderRadius: 1.5, p: 0.8 }}
             >
@@ -247,24 +259,24 @@ function Navbar({ activeStory, onOpenStorySelector, onShowStoryGuide, onStartTou
           </Tooltip>
 
           {/* Módulo de dinámicas; el nombre se muestra cuando hay ancho de sobra */}
-          <Tooltip title="Dinámicas creativas con tu historia">
+          <Tooltip title={t('dynamicsTooltip')}>
             <CustomButton
               data-tour="dynamics"
               variant={isDynamicsPage ? 'contained' : 'outlined'}
               color="secondary"
               size="small"
-              aria-label="Dinámicas"
+              aria-label={t('dynamics')}
               startIcon={<ExtensionOutlinedIcon fontSize="small" />}
               onClick={handleOpenDynamics}
               sx={{ py: 0.5, px: { xs: 1, lg: 1.5 }, minWidth: 0, '& .MuiButton-startIcon': { ml: 0, mr: { xs: 0, lg: 0.8 } } }}
             >
-              <Box component="span" sx={{ display: { xs: 'none', lg: 'inline' } }}>Dinámicas</Box>
+              <Box component="span" sx={{ display: { xs: 'none', lg: 'inline' } }}>{t('dynamics')}</Box>
             </CustomButton>
           </Tooltip>
 
           {/* Admin Switcher */}
           {isSuperAdmin && (
-            <Tooltip title={isAdminPage ? 'Ir al Lienzo' : 'Panel de Administración (SuperAdmin)'}>
+            <Tooltip title={isAdminPage ? t('goToCanvas') : t('adminTooltip')}>
               <CustomButton
                 variant={isAdminPage ? 'contained' : 'outlined'}
                 color="secondary"
@@ -273,12 +285,26 @@ function Navbar({ activeStory, onOpenStorySelector, onShowStoryGuide, onStartTou
                 onClick={() => router.push(isAdminPage ? '/dashboard' : '/admin')}
                 sx={{ py: 0.5, px: 1.5 }}
               >
-                {isAdminPage ? 'Lienzo' : 'Admin'}
+                {isAdminPage ? t('canvas') : t('admin')}
               </CustomButton>
             </Tooltip>
           )}
 
-          <Tooltip title="Ayuda y guía de uso">
+          <Tooltip title={tFeedback('button')}>
+            <IconButton
+              onClick={handleOpenFeedback}
+              size="small"
+              aria-label={tFeedback('button')}
+              aria-haspopup="dialog"
+              sx={{ border: 1, borderColor: 'divider', borderRadius: 1.5, p: 0.8 }}
+            >
+              <Badge variant="dot" color="error" invisible={!unreadReplies}>
+                <ForumOutlinedIcon fontSize="small" color="action" />
+              </Badge>
+            </IconButton>
+          </Tooltip>
+
+          <Tooltip title={t('helpTooltip')}>
             <IconButton
               onClick={() => router.push('/help')}
               size="small"
@@ -295,12 +321,12 @@ function Navbar({ activeStory, onOpenStorySelector, onShowStoryGuide, onStartTou
             </IconButton>
           </Tooltip>
 
-          <Tooltip title="Preferencias">
+          <Tooltip title={t('preferences')}>
             <IconButton
               data-tour="preferences"
               onClick={handleOpenPreferences}
               size="small"
-              aria-label="Preferencias"
+              aria-label={t('preferences')}
               aria-haspopup="dialog"
               sx={{
                 border: 1,
@@ -316,7 +342,7 @@ function Navbar({ activeStory, onOpenStorySelector, onShowStoryGuide, onStartTou
           {/* User Profile / RBAC */}
           <Chip
             avatar={<AccountCircleIcon fontSize="small" />}
-            label={profile?.role === 'superadmin' ? 'SuperAdmin' : 'Escritor'}
+            label={profile?.role === 'superadmin' ? 'SuperAdmin' : t('writer')}
             size="small"
             color={profile?.role === 'superadmin' ? 'secondary' : 'default'}
             onClick={handleOpenUserMenu}
@@ -331,7 +357,7 @@ function Navbar({ activeStory, onOpenStorySelector, onShowStoryGuide, onStartTou
 
         {/* Mobile Action Controls (xs only) */}
         <Box sx={{ justifySelf: 'end', display: { xs: 'flex', sm: 'none' }, alignItems: 'center', gap: 0.6 }}>
-          <IconAction label="Buscar y crear rápido"
+          <IconAction label={t('quickSearch')}
             onClick={onOpenSearch}
             size="small"
             sx={{ border: 1, borderColor: 'divider', borderRadius: 1.5, p: 0.6 }}
@@ -341,7 +367,7 @@ function Navbar({ activeStory, onOpenStorySelector, onShowStoryGuide, onStartTou
 
           {/* Mobile Menu Dropdown */}
           {/* En el teléfono las Dinámicas y las Preferencias viven en este menú (lo señala el recorrido) */}
-          <IconAction label="Abrir menú de navegación"
+          <IconAction label={t('openMenu')}
             data-tour="dynamics preferences"
             onClick={handleOpenMobileMenu}
             size="small"
@@ -353,7 +379,9 @@ function Navbar({ activeStory, onOpenStorySelector, onShowStoryGuide, onStartTou
               bgcolor: Boolean(mobileMenuAnchorEl) ? 'action.selected' : 'transparent',
             }}
           >
-            <MoreVertIcon fontSize="small" />
+            <Badge variant="dot" color="error" invisible={!unreadReplies}>
+              <MoreVertIcon fontSize="small" />
+            </Badge>
           </IconAction>
         </Box>
 
@@ -370,49 +398,35 @@ function Navbar({ activeStory, onOpenStorySelector, onShowStoryGuide, onStartTou
         >
           <Box sx={{ px: 2, py: 1 }}>
             <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-              {profile?.full_name || 'Usuario'}
+              {profile?.full_name || t('user')}
             </Typography>
             <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>
-              {user?.email} ({profile?.role === 'superadmin' ? 'SuperAdmin' : 'Escritor'})
+              {user?.email} ({profile?.role === 'superadmin' ? 'SuperAdmin' : t('writer')})
             </Typography>
           </Box>
           <Divider sx={{ my: 0.5 }} />
-
-          <MenuItem onClick={() => { handleCloseMobileMenu(); setActiveView(WORKSPACE_VIEW_KEYS.EVENTS); if (router.pathname !== '/dashboard') router.push('/dashboard'); }} selected={activeView === WORKSPACE_VIEW_KEYS.EVENTS}>
-            <ListItemIcon>
-              <DashboardIcon fontSize="small" color={activeView === WORKSPACE_VIEW_KEYS.EVENTS ? 'primary' : 'inherit'} />
-            </ListItemIcon>
-            <ListItemText primary="Lienzo de Eventos" />
-          </MenuItem>
-
-          <MenuItem onClick={() => { handleCloseMobileMenu(); setActiveView(WORKSPACE_VIEW_KEYS.IDEAS); if (router.pathname !== '/dashboard') router.push('/dashboard'); }} selected={activeView === WORKSPACE_VIEW_KEYS.IDEAS}>
-            <ListItemIcon>
-              <LightbulbOutlinedIcon fontSize="small" color={activeView === WORKSPACE_VIEW_KEYS.IDEAS ? 'primary' : 'inherit'} />
-            </ListItemIcon>
-            <ListItemText primary="Pizarra de Ideas" />
-          </MenuItem>
-
-          {activeStory && (
-            <MenuItem onClick={() => { handleCloseMobileMenu(); setActiveView(WORKSPACE_VIEW_KEYS.CHARACTERS); if (router.pathname !== '/dashboard') router.push('/dashboard'); }} selected={activeView === WORKSPACE_VIEW_KEYS.CHARACTERS}>
-              <ListItemIcon>
-                <PeopleOutlineIcon fontSize="small" color={activeView === WORKSPACE_VIEW_KEYS.CHARACTERS ? 'primary' : 'inherit'} />
-              </ListItemIcon>
-              <ListItemText primary="Personajes" />
-            </MenuItem>
-          )}
 
           <MenuItem onClick={() => { handleCloseMobileMenu(); handleOpenDynamics(); }} selected={isDynamicsPage}>
             <ListItemIcon>
               <ExtensionOutlinedIcon fontSize="small" color={isDynamicsPage ? 'primary' : 'inherit'} />
             </ListItemIcon>
-            <ListItemText primary="Dinámicas" />
+            <ListItemText primary={t('dynamics')} />
           </MenuItem>
 
           <MenuItem onClick={() => { handleCloseMobileMenu(); router.push('/help'); }} selected={router.pathname === '/help'}>
             <ListItemIcon>
               <HelpOutlineIcon fontSize="small" color={router.pathname === '/help' ? 'primary' : 'inherit'} />
             </ListItemIcon>
-            <ListItemText primary="Ayuda y Guía" />
+            <ListItemText primary={t('help')} />
+          </MenuItem>
+
+          <MenuItem onClick={handleOpenFeedback}>
+            <ListItemIcon>
+              <Badge variant="dot" color="error" invisible={!unreadReplies}>
+                <ForumOutlinedIcon fontSize="small" />
+              </Badge>
+            </ListItemIcon>
+            <ListItemText primary={tFeedback('button')} />
           </MenuItem>
 
           {isSuperAdmin && (
@@ -420,7 +434,7 @@ function Navbar({ activeStory, onOpenStorySelector, onShowStoryGuide, onStartTou
               <ListItemIcon>
                 <AdminPanelSettingsIcon fontSize="small" color="secondary" />
               </ListItemIcon>
-              <ListItemText primary="Panel de Administración" />
+              <ListItemText primary={t('adminPanel')} />
             </MenuItem>
           )}
 
@@ -430,14 +444,14 @@ function Navbar({ activeStory, onOpenStorySelector, onShowStoryGuide, onStartTou
             <ListItemIcon>
               <SettingsOutlinedIcon fontSize="small" />
             </ListItemIcon>
-            <ListItemText primary="Preferencias" />
+            <ListItemText primary={t('preferences')} />
           </MenuItem>
 
           <MenuItem onClick={handleSignOut} sx={{ color: 'error.main' }}>
             <ListItemIcon sx={{ color: 'inherit' }}>
               <LogoutIcon fontSize="small" />
             </ListItemIcon>
-            <ListItemText primary="Cerrar Sesión" />
+            <ListItemText primary={t('signOut')} />
           </MenuItem>
         </Menu>
 
@@ -454,7 +468,7 @@ function Navbar({ activeStory, onOpenStorySelector, onShowStoryGuide, onStartTou
         >
           <Box sx={{ px: 2, py: 1 }}>
             <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-              {profile?.full_name || 'Usuario'}
+              {profile?.full_name || t('user')}
             </Typography>
             <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>
               {user?.email}
@@ -465,23 +479,27 @@ function Navbar({ activeStory, onOpenStorySelector, onShowStoryGuide, onStartTou
             <ListItemIcon>
               <SettingsOutlinedIcon fontSize="small" />
             </ListItemIcon>
-            <ListItemText primary="Preferencias" />
+            <ListItemText primary={t('preferences')} />
           </MenuItem>
           {isSuperAdmin && (
             <MenuItem onClick={() => { handleCloseUserMenu(); router.push('/admin'); }}>
               <ListItemIcon>
                 <AdminPanelSettingsIcon fontSize="small" />
               </ListItemIcon>
-              <ListItemText primary="Panel de Administración" />
+              <ListItemText primary={t('adminPanel')} />
             </MenuItem>
           )}
           <MenuItem onClick={handleSignOut} sx={{ color: 'error.main' }}>
             <ListItemIcon sx={{ color: 'inherit' }}>
               <LogoutIcon fontSize="small" />
             </ListItemIcon>
-            <ListItemText primary="Cerrar Sesión" />
+            <ListItemText primary={t('signOut')} />
           </MenuItem>
         </Menu>
+
+        {feedbackOpen !== null && (
+          <FeedbackDrawer open={feedbackOpen} onClose={() => setFeedbackOpen(false)} onSeen={clearUnreadReplies} />
+        )}
 
         {preferencesOpen !== null && (
           <PreferencesModal

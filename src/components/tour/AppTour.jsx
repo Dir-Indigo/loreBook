@@ -15,6 +15,7 @@ import { useGoToView } from '../../hooks/useGoToView';
 import { TOUR_STEPS } from './tourSteps';
 import { useTargetRect } from './useTargetRect';
 import TourCard from './TourCard';
+import { useTranslations } from 'next-intl';
 
 const TOUR_KEY = 'app_tour'; // marca en user_settings.onboarding
 const NEW_ACCOUNT_MS = 14 * 24 * 60 * 60 * 1000;
@@ -46,6 +47,7 @@ const NUMBERED = TOUR_STEPS.filter((step) => step.kind !== 'welcome' && step.kin
  * Señala cada zona, espera a que la persona haga las acciones y recuerda por dónde iba.
  */
 export default function AppTour({ startRequest = 0, onOpenStorySelector }) {
+  const t = useTranslations('tour');
   const router = useRouter();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
@@ -176,20 +178,20 @@ export default function AppTour({ startRequest = 0, onOpenStorySelector }) {
       return;
     }
     const accepted = await ask({
-      title: step?.kind === 'welcome' ? '¿Omitir el recorrido?' : '¿Salir del recorrido?',
-      description: 'Te perderás la presentación de las funciones principales. Podrás verlo cuando quieras desde Preferencias.',
-      confirmText: step?.kind === 'welcome' ? 'Omitir' : 'Salir',
-      cancelText: 'Continuar el recorrido',
+      title: step?.kind === 'welcome' ? t('askSkip') : t('askExit'),
+      description: t('askExitText'),
+      confirmText: step?.kind === 'welcome' ? t('skip') : t('leave'),
+      cancelText: t('keepGoing'),
     });
     if (accepted) finish('dismissed');
   };
 
   const skipStep = async () => {
     const accepted = await ask({
-      title: '¿Saltar este paso?',
-      description: step.skipWarning,
-      confirmText: 'Saltar',
-      cancelText: 'Volver al paso',
+      title: t('askSkipStep'),
+      description: t(step.skipWarning),
+      confirmText: t('skipStepConfirm'),
+      cancelText: t('backToStep'),
     });
     if (accepted) goNextRef.current();
   };
@@ -207,13 +209,22 @@ export default function AppTour({ startRequest = 0, onOpenStorySelector }) {
   const assistAvailable = step.assist && (!step.assist.when || step.assist.when(data));
   const missingStory = step.needsStory && !activeStoryId;
   const assist = missingStory
-    ? { label: 'Abrir mis historias', run: onOpenStorySelector }
+    ? { label: t('common.openStories'), run: onOpenStorySelector }
     : assistAvailable
-    ? { label: step.assist.label, run: () => step.assist.run(api) }
+    ? { label: t(step.assist.label), run: () => step.assist.run(api) }
     : null;
   const status = step.kind !== 'action' ? null : entry?.already && entered ? 'already' : done ? 'done' : 'waiting';
   // En los pasos de acción no se oscurece la pantalla: hay que poder usarla entera
   const dim = step.kind !== 'action';
+  // Los textos de cada paso se traducen aquí; lo que no tiene texto se deja como está
+  const translated = (key) => (key ? t(key) : key);
+  const shownStep = {
+    ...step,
+    title: translated(step.title),
+    doneText: translated(step.doneText),
+    alreadyText: translated(step.alreadyText),
+    editHint: translated(step.editHint),
+  };
 
   return (
     <>
@@ -248,15 +259,15 @@ export default function AppTour({ startRequest = 0, onOpenStorySelector }) {
         />
       )}
       <TourCard
-        step={step}
-        body={typeof step.body === 'function' ? step.body(data) : step.body}
+        step={shownStep}
+        body={t(typeof step.body === 'function' ? step.body(data) : step.body)}
         position={NUMBERED.indexOf(step) + 1 || NUMBERED.length}
         total={NUMBERED.length}
         rect={rect}
         isMobile={isMobile}
         hasOverlay={hasOverlay}
         status={status}
-        note={missingStory ? 'Primero necesitas una historia.' : null}
+        note={missingStory ? t('needStory') : null}
         assist={assist}
         onNext={goNext}
         onSkipStep={skipStep}

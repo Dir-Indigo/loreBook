@@ -9,11 +9,10 @@ import CustomButton from '../../../components/common/CustomButton';
 import IconAction from '../../../components/common/IconAction';
 import { CharacterAvatar, CharacterSelect, GamePanel, SectionLabel, AnswerField, SaveIdeaButton, useTone, tint } from '../ui';
 import { pick, sample } from '../random';
-
-const TRAVELLERS = ['un secreto', 'una deuda', 'un rumor falso', 'un objeto robado', 'una amenaza', 'una mala noticia', 'una promesa', 'una carta sin firma'];
+import { useTranslations } from 'next-intl';
 
 // Cada personaje se une con otro por un vínculo declarado o por coincidir en un evento
-const buildGraph = (cast) => {
+const buildGraph = (cast, t) => {
   const graph = new Map(cast.characters.map((c) => [c.id, []]));
   const link = (from, to, label) => graph.get(from)?.push({ to, label });
   // Los vínculos van primero: a igual distancia se prefieren a las coincidencias
@@ -24,7 +23,7 @@ const buildGraph = (cast) => {
   cast.events.forEach((event) => {
     event.characterIds.forEach((a) => {
       event.characterIds.forEach((b) => {
-        if (a !== b) link(a, b, `coinciden en «${event.title}»`);
+        if (a !== b) link(a, b, t('meetIn', { title: event.title }));
       });
     });
   });
@@ -49,9 +48,9 @@ const shortestPath = (graph, from, to) => {
   return path;
 };
 
-const randomPair = (cast) => {
+const randomPair = (cast, t) => {
   const [from, to] = sample(cast.characters.map((c) => c.id), 2);
-  return { from, to, traveller: pick(TRAVELLERS), answer: '' };
+  return { from, to, traveller: pick(Object.values(t.raw('travellers'))), answer: '' };
 };
 
 // Tramo entre dos personajes: flecha y el motivo que los une (en vertical en el teléfono)
@@ -66,9 +65,10 @@ function Step({ label }) {
 }
 
 export default function Connections({ cast, saveIdea }) {
-  const [state, setState] = useState(() => randomPair(cast));
+  const t = useTranslations('dynamics.threads');
+  const [state, setState] = useState(() => randomPair(cast, t));
   const tone = useTone(0);
-  const graph = useMemo(() => buildGraph(cast), [cast.characters, cast.relationships, cast.events]); // eslint-disable-line react-hooks/exhaustive-deps
+  const graph = useMemo(() => buildGraph(cast, t), [cast.characters, cast.relationships, cast.events, t]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const start = cast.byId.get(state.from);
   const end = cast.byId.get(state.to);
@@ -84,35 +84,35 @@ export default function Connections({ cast, saveIdea }) {
   if (!start || !end) {
     return (
       <GamePanel>
-        <CustomButton startIcon={<ShuffleOutlinedIcon />} onClick={() => setState(randomPair(cast))}>Elegir otro par</CustomButton>
+        <CustomButton startIcon={<ShuffleOutlinedIcon />} onClick={() => setState(randomPair(cast, t))}>{t('anotherPair')}</CustomButton>
       </GamePanel>
     );
   }
 
   const question = path
-    ? `¿Qué pasa si ${state.traveller} viaja de ${start.name} hasta ${end.name}?`
-    : `¿Qué podría unir a ${start.name} con ${end.name}?`;
+    ? t('travel', { traveller: state.traveller, from: start.name, to: end.name })
+    : t('couldLink', { from: start.name, to: end.name });
   const chain = path
     ? path.map((step) => `${cast.byId.get(step.id)?.name}${step.label ? ` → (${step.label})` : ''}`).join(' ')
-    : 'Sin conexión todavía.';
+    : t('noLink');
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
       <GamePanel>
-        <SectionLabel>Elige los dos extremos</SectionLabel>
+        <SectionLabel>{t('pickEnds')}</SectionLabel>
         <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 1.2, alignItems: 'center' }}>
           <Box sx={{ flex: 1, width: '100%', minWidth: 0 }}>
-            <CharacterSelect label="Desde" value={state.from} characters={cast.characters} onChange={(id) => choose('from', id)} />
+            <CharacterSelect label={t('from')} value={state.from} characters={cast.characters} onChange={(id) => choose('from', id)} />
           </Box>
-          <IconAction label="Intercambiar" onClick={() => setState((s) => ({ ...s, from: s.to, to: s.from, answer: '' }))}>
+          <IconAction label={t('swap')} onClick={() => setState((s) => ({ ...s, from: s.to, to: s.from, answer: '' }))}>
             <SwapHorizOutlinedIcon />
           </IconAction>
           <Box sx={{ flex: 1, width: '100%', minWidth: 0 }}>
-            <CharacterSelect label="Hasta" value={state.to} characters={cast.characters} onChange={(id) => choose('to', id)} />
+            <CharacterSelect label={t('to')} value={state.to} characters={cast.characters} onChange={(id) => choose('to', id)} />
           </Box>
         </Box>
-        <CustomButton variant="outlined" startIcon={<ShuffleOutlinedIcon />} onClick={() => setState(randomPair(cast))} sx={{ mt: 1.5 }}>
-          Par al azar
+        <CustomButton variant="outlined" startIcon={<ShuffleOutlinedIcon />} onClick={() => setState(randomPair(cast, t))} sx={{ mt: 1.5 }}>
+          {t('randomPair')}
         </CustomButton>
       </GamePanel>
 
@@ -123,10 +123,10 @@ export default function Connections({ cast, saveIdea }) {
           </Box>
           <Typography role="status" variant="h6" sx={{ fontWeight: 800, textAlign: 'left', lineHeight: 1.3 }}>
             {!path
-              ? 'Sus mundos aún no se tocan.'
+              ? t('untouched')
               : degrees === 1
-              ? 'Un solo paso: se conocen de primera mano.'
-              : `Los separan ${degrees} pasos.`}
+              ? t('oneStep')
+              : t('steps', { count: degrees })}
           </Typography>
         </Box>
 
@@ -148,13 +148,13 @@ export default function Connections({ cast, saveIdea }) {
       </GamePanel>
 
       <GamePanel>
-        <SectionLabel>Tu turno</SectionLabel>
+        <SectionLabel>{t('yourTurn')}</SectionLabel>
         <Typography variant="h6" sx={{ fontWeight: 700, lineHeight: 1.4, mb: 2 }}>{question}</Typography>
-        <AnswerField label="Tu idea" value={state.answer} onChange={(answer) => setState((s) => ({ ...s, answer }))} />
+        <AnswerField label={t('yourIdea')} value={state.answer} onChange={(answer) => setState((s) => ({ ...s, answer }))} />
         <Box sx={{ mt: 2 }}>
           <SaveIdeaButton
             resultKey={[state.from, state.to, state.answer].join('|')}
-            onSave={() => saveIdea(`Hilo: ${start.name} y ${end.name}`, [chain, question, state.answer.trim() && `\n${state.answer.trim()}`])}
+            onSave={() => saveIdea(t('ideaTitle', { from: start.name, to: end.name }), [chain, question, state.answer.trim() && `\n${state.answer.trim()}`])}
           />
         </Box>
       </GamePanel>

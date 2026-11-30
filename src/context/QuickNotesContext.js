@@ -6,6 +6,7 @@ import { useNotify } from './FeedbackContext';
 import { useWorkspaceView } from './WorkspaceViewContext';
 import { savePreference, onPreferencesSynced } from '../utils/preferences';
 import { getLuminance } from '@mui/material/styles';
+import { useTranslations } from 'next-intl';
 
 const QuickNotesContext = createContext(null);
 
@@ -83,6 +84,7 @@ export const compareNotes = (sortBy = DEFAULT_NOTE_SORT, stories = []) => {
 export const QuickNotesProvider = ({ children }) => {
   const { user } = useAuth();
   const notify = useNotify();
+  const tNotes = useTranslations('notes');
   const [notes, setNotes] = useState([]);
   const [notesLoading, setNotesLoading] = useState(false);
   const [totalCount, setTotalCount] = useState(0);
@@ -377,11 +379,11 @@ export const QuickNotesProvider = ({ children }) => {
   const restoreNote = useCallback(async (note) => {
     const result = await createNote({ content: note.content, color: note.color, story_id: note.story_id, status: note.status });
     if (result.error || !result.data) {
-      notify.error('No se pudo recuperar la idea.');
+      notify.error(tNotes('restoreFailed'));
       return;
     }
     if (note.is_pinned) updateNote(result.data.id, { is_pinned: true });
-  }, [createNote, updateNote, notify]);
+  }, [createNote, updateNote, notify, tNotes]);
   // El aviso conserva el botón unos segundos: se usa la versión vigente de la función
   const restoreNoteRef = useRef(restoreNote);
   restoreNoteRef.current = restoreNote;
@@ -397,12 +399,12 @@ export const QuickNotesProvider = ({ children }) => {
     if (result.error) {
       setNotes(previous);
       setTotalCount((c) => c + 1);
-      notify.error('No se pudo eliminar la idea.');
+      notify.error(tNotes('deleteFailed'));
     } else if (removed?.content?.trim()) {
-      notify.info('Idea eliminada.', { actionLabel: 'Deshacer', onAction: () => restoreNoteRef.current(removed) });
+      notify.info(tNotes('deleted'), { actionLabel: tNotes('undo'), onAction: () => restoreNoteRef.current(removed) });
     }
     return result;
-  }, [notes, notify]);
+  }, [notes, notify, tNotes]);
 
   const togglePin = useCallback((id) => {
     const note = notes.find((n) => n.id === id);

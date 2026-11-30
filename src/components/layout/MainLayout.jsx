@@ -16,6 +16,8 @@ import { useQuickNotes } from '../../context/QuickNotesContext';
 import { useWorkspaceView, WORKSPACE_VIEW_KEYS } from '../../context/WorkspaceViewContext';
 import { useSidebarDetail } from '../../context/SidebarDetailContext';
 import { useNotify, useConfirm } from '../../context/FeedbackContext';
+import { useTranslations } from 'next-intl';
+import { useUsageTracking } from '../../hooks/useUsageTracking';
 
 // Modales pesados: se descargan solo la primera vez que se abren
 const StoryModal = dynamic(() => import('../stories/StoryModal'), { ssr: false });
@@ -28,6 +30,7 @@ const CommandPalette = dynamic(() => import('../command/CommandPalette'), { ssr:
 export default function MainLayout({ children }) {
   const router = useRouter();
   const { setActiveView } = useWorkspaceView();
+  useUsageTracking();
   const { stories, activeStory, activeStoryId, changeActiveStory, createStory, updateStory, deleteStory } = useStory();
   const { characters, relationships, characterFolders, characterTags, customArchetypes, allEvents } = useWorkspaceData();
   const { saveEvent, deleteEvent } = useWorkspaceActions();
@@ -43,6 +46,8 @@ export default function MainLayout({ children }) {
   } = useSidebarDetail();
   const notify = useNotify();
   const confirm = useConfirm();
+  const t = useTranslations('deletion');
+  const tCommon = useTranslations('common');
   // Ficha abierta desde los accesos globales: { character, isClone }
   const [globalEditor, setGlobalEditor] = useState(null);
   // Ficha de lectura abierta desde el árbol de la barra lateral
@@ -178,9 +183,9 @@ export default function MainLayout({ children }) {
       editorStoryRef.current = activeStoryId;
     } else if (editorStoryRef.current !== activeStoryId) {
       handleCloseCharacterModal();
-      notify.warning('Se cerró la ficha del personaje porque cambiaste de historia.');
+      notify.warning(t('sheetClosed'));
     }
-  }, [globalEditor, activeStoryId, handleCloseCharacterModal, notify]);
+  }, [globalEditor, activeStoryId, handleCloseCharacterModal, notify, t]);
 
   const {
     handleSave: handleSaveCharacter,
@@ -216,16 +221,16 @@ export default function MainLayout({ children }) {
   const handleDeleteCharacterFromTree = useCallback(async (charId) => {
     const character = characters.find((c) => c.id === charId);
     const accepted = await confirm({
-      title: 'Eliminar personaje',
-      description: `Se eliminará de forma permanente a ${character?.name || 'este personaje'} junto con sus relaciones. Esta acción no se puede deshacer.`,
-      confirmText: 'Eliminar',
+      title: t('characterTitle'),
+      description: t('characterDescription', { name: character?.name || t('thisCharacter') }),
+      confirmText: tCommon('delete'),
       tone: 'danger',
     });
     if (!accepted) return;
     if (globalEditor?.character?.id === charId) handleCloseCharacterModal();
     const result = await handleDeleteCharacter(charId);
-    if (result?.error) notify.error('No se pudo eliminar el personaje.');
-  }, [characters, confirm, globalEditor, handleCloseCharacterModal, handleDeleteCharacter, notify]);
+    if (result?.error) notify.error(t('characterFailed'));
+  }, [characters, confirm, globalEditor, handleCloseCharacterModal, handleDeleteCharacter, notify, t, tCommon]);
 
   // Lápiz del árbol de tramas: cambia solo el nombre, sin salir del árbol
   const handleRenameEventFromTree = useCallback((eventId, title) => {
@@ -241,15 +246,15 @@ export default function MainLayout({ children }) {
   const handleDeleteEventFromTree = useCallback(async (eventId) => {
     const target = allEvents.find((e) => e.id === eventId);
     const accepted = await confirm({
-      title: 'Eliminar evento',
-      description: `Se eliminará de forma permanente ${target?.title ? `«${target.title}»` : 'este evento'} junto con sus conexiones. Esta acción no se puede deshacer.`,
-      confirmText: 'Eliminar',
+      title: t('eventTitle'),
+      description: target?.title ? t('eventDescription', { title: target.title }) : t('thisEventDescription'),
+      confirmText: tCommon('delete'),
       tone: 'danger',
     });
     if (!accepted) return;
     requestEventPanel({ type: 'deleted', eventId }); // cierra el panel si mostraba ese evento
     deleteEvent({ storyId: activeStoryId, eventId });
-  }, [allEvents, confirm, requestEventPanel, deleteEvent, activeStoryId]);
+  }, [allEvents, confirm, requestEventPanel, deleteEvent, activeStoryId, t, tCommon]);
 
   const handleUpdateStoryCover = useCallback(
     (storyId, coverUrl) => updateStory(storyId, { cover_url: coverUrl }),

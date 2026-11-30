@@ -3,6 +3,7 @@ import { useCharacterDrawer } from './CharacterDrawerContext';
 import { useQuickNotes } from './QuickNotesContext';
 import { useConfirm } from './FeedbackContext';
 import { useUnsavedWarning } from '../hooks/useUnsavedWarning';
+import { useTranslations } from 'next-intl';
 
 const SidebarDetailContext = createContext(null);
 
@@ -141,6 +142,7 @@ export function SidebarDetailProvider({ children }) {
   // La dibuja quien la pide (con un portal sobre `characterSlot`); solo hay una a la vez.
   // La clave es "origen:modo:personaje", p. ej. "section:edit:123" o "global:create:new".
   const confirm = useConfirm();
+  const tSheet = useTranslations('sheetGuard');
   const [characterPanelKey, setCharacterPanelKey] = useState(null);
   const [characterSlot, setCharacterSlot] = useState(null);
   const characterPanelRef = useRef({ key: null, dirty: false, returnView: null });
@@ -176,10 +178,10 @@ export function SidebarDetailProvider({ children }) {
     }
     if (panel.dirty) {
       const accepted = await confirm({
-        title: 'Descartar cambios',
-        description: 'La ficha abierta tiene cambios sin guardar.',
-        confirmText: 'Descartar',
-        cancelText: 'Seguir editando',
+        title: tSheet('title'),
+        description: tSheet('text'),
+        confirmText: tSheet('discard'),
+        cancelText: tSheet('keepEditing'),
         tone: 'danger',
       });
       if (!accepted) {
@@ -194,7 +196,7 @@ export function SidebarDetailProvider({ children }) {
     setCharacterPanelKey(key);
     openDetail(DETAIL_VIEWS.CHARACTERS);
     return 'open';
-  }, [confirm, openDetail]);
+  }, [confirm, openDetail, tSheet]);
 
   const releaseCharacterPanel = useCallback((owner) => {
     const panel = characterPanelRef.current;

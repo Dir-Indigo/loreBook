@@ -12,6 +12,8 @@ import FolderIcon from '@mui/icons-material/Folder';
 import FolderSpecialIcon from '@mui/icons-material/FolderSpecial';
 import CustomModal from '../common/CustomModal';
 import CustomButton from '../common/CustomButton';
+import { useTranslations } from 'next-intl';
+import { useListLabel } from '../../i18n/lists';
 
 const EMPTY_ARRAY = [];
 
@@ -22,6 +24,9 @@ export default function MoveToFolderModal({
   folders = EMPTY_ARRAY,
   onConfirmMove,
 }) {
+  const t = useTranslations('moveToFolder');
+  const tCommon = useTranslations('common');
+  const listText = useListLabel();
   const [selectedFolderId, setSelectedFolderId] = useState('');
 
   React.useEffect(() => {
@@ -61,28 +66,28 @@ export default function MoveToFolderModal({
     <CustomModal
       open={open}
       onClose={onClose}
-      title="Mover a Carpeta"
+      title={t('title')}
       subtitle={
         charactersToMove.length === 1
-          ? `Mover a ${charactersToMove[0]?.name} a una nueva carpeta`
-          : `Mover ${charactersToMove.length} personajes seleccionados a una carpeta`
+          ? t('one', { name: charactersToMove[0]?.name || '' })
+          : t('many', { count: charactersToMove.length })
       }
       icon={DriveFileMoveOutlinedIcon}
       maxWidth="xs"
       actions={
         <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, width: '100%' }}>
           <CustomButton variant="outlined" color="inherit" onClick={onClose}>
-            Cancelar
+            {tCommon('cancel')}
           </CustomButton>
           <CustomButton variant="contained" onClick={handleConfirm} disabled={!selectedFolderId}>
-            Mover a esta Carpeta
+            {t('confirm')}
           </CustomButton>
         </Box>
       }
     >
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
         <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary', textTransform: 'uppercase', fontSize: '0.7rem' }}>
-          Selecciona la Carpeta de Destino:
+          {t('pick')}
         </Typography>
 
         <Box sx={{ maxHeight: 280, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 0.8 }}>
@@ -117,7 +122,7 @@ export default function MoveToFolderModal({
                 )}
 
                 <Typography variant="body2" sx={{ fontWeight: isSelected ? 700 : 500, flexGrow: 1 }}>
-                  {folder.name}
+                  {listText('folder', folder.name)}
                 </Typography>
 
                 <Radio

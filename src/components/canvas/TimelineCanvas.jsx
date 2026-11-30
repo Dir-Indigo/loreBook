@@ -28,6 +28,7 @@ import { APP_CONFIG } from '../../constants/constants';
 import { corkBoardSx } from '../../constants/corkStyles';
 import { useLoreTheme } from '../../context/ThemeContext';
 import { useWorkspaceView } from '../../context/WorkspaceViewContext';
+import { useTranslations } from 'next-intl';
 
 const nodeTypes = {
   eventNode: EventNode,
@@ -86,6 +87,7 @@ export default function TimelineCanvas({
   focusEventId = null,
   onEventFocused,
 }) {
+  const t = useTranslations('canvas');
   const { currentThemeConfig } = useLoreTheme();
   const { eventsCompact, setEventsAutoCompact } = useWorkspaceView();
   const reactFlowInstanceRef = useRef(null);
@@ -230,12 +232,12 @@ export default function TimelineCanvas({
           onCreateConnection(params.source, params.target);
           setSnackbarInfo({
             severity: 'success',
-            message: 'Cable de evento conectado exitosamente.',
+            message: t('connected'),
           });
         }
       }
     },
-    [onCreateConnection]
+    [onCreateConnection, t]
   );
 
   // Reconnection and Detachment (pulling cable away from node to disconnect)
@@ -253,11 +255,11 @@ export default function TimelineCanvas({
         if (onCreateConnection) onCreateConnection(newConnection.source, newConnection.target);
         setSnackbarInfo({
           severity: 'success',
-          message: 'Cable reconectado exitosamente.',
+          message: t('reconnected'),
         });
       }
     },
-    [onCreateConnection, onDeleteConnection]
+    [onCreateConnection, onDeleteConnection, t]
   );
 
   const handleReconnectEnd = useCallback(
@@ -267,13 +269,13 @@ export default function TimelineCanvas({
           onDeleteConnection(edge.source, edge.target);
           setSnackbarInfo({
             severity: 'info',
-            message: 'Cable desconectado.',
+            message: t('disconnected'),
           });
         }
       }
       edgeReconnectSuccessful.current = true;
     },
-    [onDeleteConnection]
+    [onDeleteConnection, t]
   );
 
   // Handle disconnecting cables (deleting edges)
@@ -285,11 +287,11 @@ export default function TimelineCanvas({
         });
         setSnackbarInfo({
           severity: 'info',
-          message: 'Cable desconectado.',
+          message: t('disconnected'),
         });
       }
     },
-    [onDeleteConnection]
+    [onDeleteConnection, t]
   );
 
   const commitSelection = useCallback((nextIds) => {
@@ -382,7 +384,7 @@ export default function TimelineCanvas({
             copiedEventsRef.current = targetEvents;
             setSnackbarInfo({
               severity: 'info',
-              message: `${targetEvents.length} evento(s) copiado(s). Presiona Ctrl+V para pegar.`,
+              message: t('copied', { count: targetEvents.length }),
               icon: <ContentCopyIcon fontSize="small" />,
             });
           }
@@ -404,7 +406,7 @@ export default function TimelineCanvas({
             }
             setSnackbarInfo({
               severity: 'success',
-              message: `${copiedEvents.length} copia(s) generada(s).`,
+              message: t('pasted', { count: copiedEvents.length }),
               icon: <ContentPasteIcon fontSize="small" />,
             });
           });
@@ -414,7 +416,7 @@ export default function TimelineCanvas({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [events, onDuplicateEvent, onDuplicateEvents, commitSelection]);
+  }, [events, onDuplicateEvent, onDuplicateEvents, commitSelection, t]);
 
   const isDraggingRef = useRef(false);
 
@@ -497,16 +499,16 @@ export default function TimelineCanvas({
         >
           <Illustration name="library" width={{ xs: 150, sm: 220 }} sx={{ mb: 1 }} />
           <Typography variant="h6" sx={{ fontWeight: 700, mb: 0.8, fontSize: { xs: '1rem', sm: '1.25rem' } }}>
-            Comienza creando tu Historia
+            {t('noStoryTitle')}
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2.5, fontSize: { xs: '0.8rem', sm: '0.875rem' }, lineHeight: 1.5 }}>
-            Para agregar eventos a la línea de tiempo primero necesitas crear o seleccionar una historia desde el selector de historias.
+            {t('noStoryText')}
           </Typography>
           <CustomButton
             startIcon={<AutoStoriesIcon fontSize="small" />}
             onClick={onOpenStorySelector}
           >
-            Seleccionar Historia
+            {t('selectStory')}
           </CustomButton>
         </Box>
       ) : events.length === 0 ? (
@@ -531,16 +533,16 @@ export default function TimelineCanvas({
         >
           <Illustration name="timeline" width={{ xs: 150, sm: 220 }} sx={{ mb: 1 }} />
           <Typography variant="h6" sx={{ fontWeight: 700, mb: 0.8, fontSize: { xs: '1rem', sm: '1.25rem' } }}>
-            Línea de Tiempo Vacía
+            {t('emptyTitle')}
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2, fontSize: { xs: '0.8rem', sm: '0.875rem' }, lineHeight: 1.4 }}>
-            Comienza agregando el primer evento narrativo de esta historia. Conecta eventos arrastrando cables entre sus conectores laterales.
+            {t('emptyText')}
           </Typography>
           <CustomButton
             startIcon={<AddIcon fontSize="small" />}
             onClick={onOpenCreateEvent}
           >
-            Crear Primer Evento
+            {t('createFirst')}
           </CustomButton>
         </Box>
       ) : null}

@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
+import { useTranslations } from 'next-intl';
+import LanguageSelector from '../components/common/LanguageSelector';
 import { Box, Button, Container, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import AccountTreeOutlinedIcon from '@mui/icons-material/AccountTreeOutlined';
@@ -21,59 +23,30 @@ import BrandMark, { BrandName } from '../components/common/BrandMark';
 import { NoteSheet, PortraitCard, SceneCard } from '../components/marketing/BoardPieces';
 import { corkBoardSx, boardLabelSx, boardLineColor } from '../constants/corkStyles';
 
+// Los textos de cada lista están en src/i18n/messages, bajo estas claves
 const FEATURES = [
-  {
-    icon: AccountTreeOutlinedIcon,
-    color: '#8a5f9e',
-    title: 'Estructura narrativa visual',
-    text: 'Un lienzo infinito donde cada escena es una carta. Conéctalas, ordénalas y ve el hilo de tu historia de un vistazo, con varios tableros para tramas paralelas.',
-  },
-  {
-    icon: PeopleOutlineIcon,
-    color: '#b4533c',
-    title: 'Personajes con memoria',
-    text: 'Fichas completas con roles, etiquetas, carpetas y relaciones. Marca quién aparece en cada escena y reutiliza personajes entre historias.',
-  },
-  {
-    icon: LightbulbOutlinedIcon,
-    color: '#9a6a1c',
-    title: 'Pizarra de ideas',
-    text: 'Captura una idea en segundos y clasifícala: idea, pendiente, hecha o descartada. Nada se pierde entre la inspiración y el manuscrito.',
-  },
-  {
-    icon: HistoryEduIcon,
-    color: '#3f7a4d',
-    title: 'Manuscrito con copias de seguridad',
-    text: 'Escribe por capítulos con guardado automático y negrita. Crea copias de seguridad, compara cambios y vuelve atrás cuando quieras.',
-  },
-  {
-    icon: PublicOutlinedIcon,
-    color: '#3d7391',
-    title: 'Universos y varias historias',
-    text: 'Agrupa tus historias en un mismo universo y comparte personajes globales entre ellas, sin duplicar trabajo.',
-  },
-  {
-    icon: BoltOutlinedIcon,
-    color: '#9c4f24',
-    title: 'Rápido y sin interrupciones',
-    text: 'Los cambios se ven al instante mientras se guardan en segundo plano. Tu creatividad no espera al servidor.',
-  },
+  { key: 'plot', icon: AccountTreeOutlinedIcon, color: '#8a5f9e' },
+  { key: 'characters', icon: PeopleOutlineIcon, color: '#b4533c' },
+  { key: 'ideas', icon: LightbulbOutlinedIcon, color: '#9a6a1c' },
+  { key: 'manuscript', icon: HistoryEduIcon, color: '#3f7a4d' },
+  { key: 'universes', icon: PublicOutlinedIcon, color: '#3d7391' },
+  { key: 'speed', icon: BoltOutlinedIcon, color: '#9c4f24' },
 ];
 
 const STEPS = [
-  { n: '1', title: 'Crea tu historia', text: 'Dale título, género y una portada. Empiezas con un tablero listo para usar.' },
-  { n: '2', title: 'Construye tu mundo', text: 'Suma personajes, escenas e ideas. Conecta todo en el lienzo.' },
-  { n: '3', title: 'Escribe sin miedo', text: 'Redacta tus capítulos con autoguardado y crea copias de seguridad cuando quieras.' },
+  { n: '1', key: 'one' },
+  { n: '2', key: 'two' },
+  { n: '3', key: 'three' },
 ];
 
-const TOPICS = ['Tramas', 'Personajes', 'Ideas', 'Capítulos', 'Universos', 'Relaciones', 'Copias de seguridad', 'Modo sepia', 'Modo noche'];
+const TOPICS = ['plots', 'characters', 'ideas', 'chapters', 'universes', 'relationships', 'backups', 'sepia', 'night'];
 
 // Datos de ejemplo para las maquetas
 const SCENES = [
-  { number: 1, title: 'El primer día', color: '#a06c9c', top: '12%', left: '4%' },
-  { number: 2, title: 'Juramento de venganza', color: '#8d5c58', top: '42%', left: '37%' },
-  { number: 3, title: 'La consolidación', color: '#4f8a3c', top: '9%', left: '69%' },
-  { number: 4, title: 'Secuela', color: '#b2894a', top: '67%', left: '69%' },
+  { number: 1, key: 'firstDay', color: '#a06c9c', top: '12%', left: '4%' },
+  { number: 2, key: 'oath', color: '#8d5c58', top: '42%', left: '37%' },
+  { number: 3, key: 'consolidation', color: '#4f8a3c', top: '9%', left: '69%' },
+  { number: 4, key: 'sequel', color: '#b2894a', top: '67%', left: '69%' },
 ];
 
 const CAST = [
@@ -84,7 +57,7 @@ const CAST = [
   { name: 'Noa', color: '#9a6a1c' },
   { name: 'Lena', color: '#a8506f' },
   { name: 'Otto', color: '#2f6157' },
-  { name: 'Sombra', color: '#6d6460' },
+  { nameKey: 'shadow', color: '#6d6460' },
 ];
 
 // Aparece con un suave desplazamiento cuando entra en pantalla
@@ -143,6 +116,7 @@ function Frame({ title, children }) {
 
 // Lienzo de tramas: escenas conectadas sobre el corcho
 function CanvasBoard({ height }) {
+  const t = useTranslations('landing.mock.scenes');
   return (
     <Box sx={{ position: 'relative', height, overflow: 'hidden', ...corkBoardSx }}>
       <Box component="svg" viewBox="0 0 100 100" preserveAspectRatio="none" sx={{ position: 'absolute', inset: 0, width: '100%', height: '100%', color: boardLineColor }}>
@@ -150,8 +124,8 @@ function CanvasBoard({ height }) {
           <path key={path} d={path} fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="5 5" vectorEffect="non-scaling-stroke" />
         ))}
       </Box>
-      {SCENES.map(({ top, left, ...scene }) => (
-        <SceneCard key={scene.number} {...scene} sx={{ position: 'absolute', top, left, width: '28%' }} />
+      {SCENES.map(({ top, left, key, number, color }) => (
+        <SceneCard key={number} number={number} title={t(key)} color={color} sx={{ position: 'absolute', top, left, width: '28%' }} />
       ))}
     </Box>
   );
@@ -159,16 +133,18 @@ function CanvasBoard({ height }) {
 
 // Vista general del estudio: barra superior, barra lateral y lienzo
 function AppMock() {
-  const boards = ['El primer día', 'Juramento', 'La consolidación', 'Secuela'];
+  const t = useTranslations('landing.mock');
+  const boards = ['firstDay', 'oathShort', 'consolidation', 'sequel'].map((key) => t(`scenes.${key}`));
   return (
     <Frame>
       <Box sx={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', gap: 1, px: 1.4, py: 0.9, bgcolor: 'primary.main', color: 'primary.contrastText' }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8 }}>
-          <BrandMark size={22} />
-          <Typography sx={{ display: { xs: 'none', sm: 'block' }, fontSize: '0.74rem', fontWeight: 700 }}>Lorebook</Typography>
+          {/* El filo claro separa el sello cobre de la barra, que es del mismo tono */}
+          <BrandMark size={22} sx={{ boxShadow: '0 0 0 1px rgba(255,246,236,0.55)' }} />
+          <Typography sx={{ display: { xs: 'none', sm: 'block' }, fontSize: '0.74rem', fontWeight: 700 }}>Novelian</Typography>
         </Box>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.2 }}>
-          <Typography sx={{ fontSize: '0.84rem', fontWeight: 700 }}>Valle Sombrío</Typography>
+          <Typography sx={{ fontSize: '0.84rem', fontWeight: 700 }}>{t('storyTitle')}</Typography>
           <KeyboardArrowDownIcon sx={{ fontSize: 16, opacity: 0.8 }} />
         </Box>
         <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 0.6 }}>
@@ -186,9 +162,9 @@ function AppMock() {
             ))}
           </Box>
           <Typography sx={{ px: 1.2, pt: 1.2, pb: 0.6, fontSize: '0.6rem', fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'text.secondary' }}>
-            Tableros
+            {t('boards')}
           </Typography>
-          <Box sx={{ mx: 0.8, px: 1, py: 0.6, borderRadius: 1.5, bgcolor: 'background.paper', border: 1, borderColor: 'divider', fontSize: '0.7rem', fontWeight: 800 }}>Principal</Box>
+          <Box sx={{ mx: 0.8, px: 1, py: 0.6, borderRadius: 1.5, bgcolor: 'background.paper', border: 1, borderColor: 'divider', fontSize: '0.7rem', fontWeight: 800 }}>{t('mainBoard')}</Box>
           {boards.map((title, index) => (
             <Box key={title} sx={{ display: 'flex', alignItems: 'center', gap: 0.7, pl: 2, pr: 1, py: 0.6 }}>
               <Box sx={{ width: 6, height: 6, borderRadius: '50%', flexShrink: 0, bgcolor: SCENES[index].color }} />
@@ -206,17 +182,18 @@ function AppMock() {
 
 // Mosaico de personajes
 function CharactersBoard() {
+  const t = useTranslations('landing.mock');
   return (
     <Box sx={{ p: { xs: 1.8, sm: 2.5 }, ...corkBoardSx }}>
       <Box sx={{ ...boardLabelSx, mx: 0, px: 1.4, py: 0.4, mb: 2 }}>
         <Typography sx={{ fontSize: '0.7rem', fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'text.secondary' }}>
-          Tu reparto · {CAST.length}
+          {t('cast', { count: CAST.length })}
         </Typography>
       </Box>
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(3, 1fr)', sm: 'repeat(4, 1fr)' }, gap: 1.5 }}>
         {CAST.map((person, index) => (
           // En el teléfono se muestran seis para que no queden filas a medias
-          <PortraitCard key={person.name} {...person} sx={{ display: { xs: index > 5 ? 'none' : 'block', sm: 'block' } }} />
+          <PortraitCard key={person.color} name={person.nameKey ? t(person.nameKey) : person.name} color={person.color} sx={{ display: { xs: index > 5 ? 'none' : 'block', sm: 'block' } }} />
         ))}
       </Box>
     </Box>
@@ -225,16 +202,17 @@ function CharactersBoard() {
 
 // Muro de ideas con la pila de las que faltan por mostrar
 function IdeasBoard() {
+  const t = useTranslations('landing.mock');
   return (
     <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(3, 1fr)' }, alignItems: 'start', gap: 2.5, p: { xs: 2, sm: 3 }, pt: { xs: 3, sm: 3.5 }, ...corkBoardSx }}>
-      <NoteSheet tilt={-1}>La niebla solo aparece cuando alguien miente.</NoteSheet>
-      <NoteSheet tag="Pendiente" dot="#ed6c02" color="#fde8d8" tilt={0.8}>¿Quién escribió la primera carta?</NoteSheet>
-      <NoteSheet tag="Hecha" dot="#2e7d32" color="#e8f5e9" tilt={-0.5}>El puente se derrumba en el capítulo 3.</NoteSheet>
-      <NoteSheet color="#ede7f6" tilt={0.6}>Iris reconoce la canción antes que nadie.</NoteSheet>
-      <NoteSheet color="#fff9c4" tilt={-0.8}>Un mapa dibujado al revés.</NoteSheet>
+      <NoteSheet tag={t('tagIdea')} tilt={-1}>{t('notes.fog')}</NoteSheet>
+      <NoteSheet tag={t('tagPending')} dot="#ed6c02" color="#fde8d8" tilt={0.8}>{t('notes.letter')}</NoteSheet>
+      <NoteSheet tag={t('tagDone')} dot="#2e7d32" color="#e8f5e9" tilt={-0.5}>{t('notes.bridge')}</NoteSheet>
+      <NoteSheet tag={t('tagIdea')} color="#ede7f6" tilt={0.6}>{t('notes.song')}</NoteSheet>
+      <NoteSheet tag={t('tagIdea')} color="#fff9c4" tilt={-0.8}>{t('notes.map')}</NoteSheet>
       <Box sx={{ p: 1.6, textAlign: 'center', borderRadius: '4px', bgcolor: 'background.paper', border: 1, borderColor: 'divider', boxShadow: '4px 4px 0 -1px rgba(255,246,230,0.75), 0 8px 16px -10px rgba(40,25,10,0.5)' }}>
         <Typography sx={{ fontSize: '1.6rem', fontWeight: 800, lineHeight: 1, color: 'primary.main' }}>+11</Typography>
-        <Typography sx={{ mt: 0.4, fontSize: '0.76rem', fontWeight: 700 }}>ideas más en la pila</Typography>
+        <Typography sx={{ mt: 0.4, fontSize: '0.76rem', fontWeight: 700 }}>{t('moreIdeas')}</Typography>
       </Box>
     </Box>
   );
@@ -242,6 +220,7 @@ function IdeasBoard() {
 
 // Maqueta del editor del manuscrito
 function ManuscriptMock() {
+  const t = useTranslations('landing.mock');
   return (
     <Box sx={{ p: { xs: 1.8, sm: 2.5 }, bgcolor: 'custom.canvas' }}>
       <Box sx={{ p: { xs: 2, sm: 3 }, borderRadius: 1.5, bgcolor: '#f4ecd8', color: '#433422', boxShadow: '0 1px 3px rgba(40,25,10,0.18)' }}>
@@ -250,16 +229,16 @@ function ManuscriptMock() {
             <FormatBoldIcon sx={{ fontSize: 17 }} />
           </Box>
           <Box sx={{ px: 1, height: 28, borderRadius: 1.5, border: '1px solid #d8cba9', display: 'flex', alignItems: 'center', fontSize: '0.72rem', fontWeight: 700 }}>A−  19  A+</Box>
-          <Box sx={{ px: 1.2, height: 28, borderRadius: 1.5, border: '1px solid #d8cba9', display: 'flex', alignItems: 'center', fontSize: '0.72rem', fontWeight: 700 }}>Vista ▾</Box>
+          <Box sx={{ px: 1.2, height: 28, borderRadius: 1.5, border: '1px solid #d8cba9', display: 'flex', alignItems: 'center', fontSize: '0.72rem', fontWeight: 700 }}>{t('view')}</Box>
         </Box>
-        <Typography sx={{ fontWeight: 800, fontSize: '1.4rem', letterSpacing: '-0.02em', mb: 1.2 }}>Capítulo 1</Typography>
+        <Typography sx={{ fontWeight: 800, fontSize: '1.4rem', letterSpacing: '-0.02em', mb: 1.2 }}>{t('chapter')}</Typography>
         <Typography sx={{ fontSize: '0.98rem', lineHeight: 1.85 }}>
-          La niebla cubría el valle cuando Mara cruzó el puente. <strong>Nadie</strong> debía saber lo que llevaba consigo, ni siquiera Kael, que la esperaba al otro lado con las manos vacías y la mirada de quien ya conoce el final.
+          {t.rich('paragraph', { strong: (chunks) => <strong>{chunks}</strong> })}
         </Typography>
         <Box sx={{ mt: 2, pt: 1.2, borderTop: '1px solid #d8cba9', display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.72rem', color: '#6b5b45' }}>
-          <span>163 palabras</span>
+          <span>{t('words')}</span>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-            <CloudDoneOutlinedIcon sx={{ fontSize: 15 }} /> Guardado automáticamente
+            <CloudDoneOutlinedIcon sx={{ fontSize: 15 }} /> {t('saved')}
           </Box>
         </Box>
       </Box>
@@ -296,44 +275,45 @@ function Showcase({ reverse, eyebrow, title, text, bullets, children }) {
 export default function LandingPage() {
   const router = useRouter();
   const { user, loading } = useAuth();
+  const t = useTranslations('landing');
   const isLoggedIn = Boolean(user) && !loading;
 
   const goPrimary = () => router.push(isLoggedIn ? '/dashboard' : '/login');
-  const primaryLabel = isLoggedIn ? 'Ir a mi espacio de trabajo' : 'Comenzar ahora';
+  const primaryLabel = isLoggedIn ? t('hero.goWorkspace') : t('hero.startNow');
+  const bulletsOf = (section) => [1, 2, 3].map((n) => t(`showcase.${section}.bullet${n}`));
   const goFeatures = () => document.getElementById('funciones')?.scrollIntoView({ behavior: 'smooth' });
 
   return (
     <>
       <Head>
-        <title>Lorebook Studio — Planifica, construye y escribe tus historias</title>
-        <meta
-          name="description"
-          content="Lorebook Studio reúne estructura narrativa, personajes, ideas y manuscrito con copias de seguridad en un solo lugar para escritores y creadores de mundos."
-        />
-        <meta property="og:title" content="Lorebook Studio" />
-        <meta property="og:description" content="Planifica, construye y escribe tus historias en un solo lugar." />
+        <title>{t('headTitle')}</title>
+        <meta name="description" content={t('headDescription')} />
+        <meta property="og:title" content="Novelian" />
+        <meta property="og:description" content={t('ogDescription')} />
       </Head>
 
       {/* La app bloquea el scroll del body: la landing tiene su propio contenedor con scroll */}
       <Box sx={{ height: '100dvh', overflowY: 'auto', overflowX: 'hidden', bgcolor: 'background.default', color: 'text.primary' }}>
+        <LanguageSelector compact corner />
+
         {/* Barra superior */}
         <Box component="header" sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'background.paper', borderBottom: 1, borderColor: 'divider' }}>
-          <Container maxWidth="lg" sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, py: 1.2 }}>
+          <Container maxWidth="lg" sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 1, py: 1.2 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.2 }}>
               <BrandMark size={34} />
               <Typography sx={{ fontWeight: 800, letterSpacing: '-0.01em' }}><BrandName /></Typography>
             </Box>
-            <Box sx={{ display: 'flex', gap: 1 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <Button color="inherit" onClick={goFeatures} sx={{ display: { xs: 'none', md: 'inline-flex' }, textTransform: 'none', fontWeight: 700, color: 'text.secondary' }}>
-                Funciones
+                {t('nav.features')}
               </Button>
               {!isLoggedIn && (
                 <Button color="inherit" onClick={() => router.push('/login')} sx={{ textTransform: 'none', fontWeight: 700 }}>
-                  Iniciar sesión
+                  {t('nav.signIn')}
                 </Button>
               )}
               <Button variant="contained" onClick={goPrimary} sx={{ textTransform: 'none', fontWeight: 700, borderRadius: 2 }}>
-                {isLoggedIn ? 'Mi espacio' : 'Comenzar'}
+                {isLoggedIn ? t('nav.mySpace') : t('nav.start')}
               </Button>
             </Box>
           </Container>
@@ -343,20 +323,20 @@ export default function LandingPage() {
         <Container maxWidth="lg" sx={{ pt: { xs: 5, md: 8 }, pb: { xs: 6, md: 9 } }}>
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1.2fr' }, gap: { xs: 5, md: 6 }, alignItems: 'center' }}>
             <Reveal>
-              <Typography sx={{ ...eyebrowSx, mb: 2 }}>Para escritores y creadores de mundos</Typography>
+              <Typography sx={{ ...eyebrowSx, mb: 2 }}>{t('hero.eyebrow')}</Typography>
               <Typography component="h1" sx={{ m: 0, fontWeight: 800, fontSize: { xs: '2.2rem', md: '3.15rem' }, lineHeight: 1.1, letterSpacing: '-0.03em' }}>
-                Planifica, construye y escribe tus historias{' '}
-                <Box component="span" sx={{ color: 'primary.main' }}>en un solo lugar</Box>
+                {t('hero.title')}{' '}
+                <Box component="span" sx={{ color: 'primary.main' }}>{t('hero.titleAccent')}</Box>
               </Typography>
               <Typography sx={{ mt: 2.5, fontSize: { xs: '1rem', md: '1.1rem' }, color: 'text.secondary', maxWidth: 500, lineHeight: 1.7 }}>
-                Lorebook Studio une el lienzo de tu trama, tus personajes, tus ideas y tu manuscrito. Menos pestañas y notas sueltas; más tiempo para contar tu historia.
+                {t('hero.text')}
               </Typography>
               <Box sx={{ mt: 3.5, display: 'flex', flexWrap: 'wrap', gap: 1.5 }}>
                 <Button variant="contained" size="large" endIcon={<ArrowForwardIcon />} onClick={goPrimary} sx={{ textTransform: 'none', fontWeight: 800, borderRadius: 2, px: 3.2, py: 1.3, fontSize: '1rem' }}>
                   {primaryLabel}
                 </Button>
                 <Button variant="outlined" size="large" color="inherit" onClick={goFeatures} sx={{ textTransform: 'none', fontWeight: 700, borderRadius: 2, px: 3, py: 1.3, borderColor: 'divider', bgcolor: 'background.paper' }}>
-                  Ver qué incluye
+                  {t('hero.seeFeatures')}
                 </Button>
               </Box>
             </Reveal>
@@ -371,7 +351,7 @@ export default function LandingPage() {
         <Box sx={{ borderTop: 1, borderBottom: 1, borderColor: 'divider', bgcolor: 'custom.sidebar', py: 1.8 }}>
           <Container maxWidth="lg" sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', columnGap: 3.5, rowGap: 0.8 }}>
             {TOPICS.map((word) => (
-              <Typography key={word} sx={{ fontWeight: 700, fontSize: '0.82rem', color: 'text.secondary', whiteSpace: 'nowrap' }}>{word}</Typography>
+              <Typography key={word} sx={{ fontWeight: 700, fontSize: '0.82rem', color: 'text.secondary', whiteSpace: 'nowrap' }}>{t(`topics.${word}`)}</Typography>
             ))}
           </Container>
         </Box>
@@ -379,41 +359,41 @@ export default function LandingPage() {
         {/* Presentaciones */}
         <Container maxWidth="lg" sx={{ py: { xs: 7, md: 11 }, display: 'flex', flexDirection: 'column', gap: { xs: 8, md: 11 } }}>
           <Showcase
-            eyebrow="Estructura narrativa"
-            title="Ve el hilo de tu historia de un vistazo"
-            text="Cada escena es una carta en un lienzo infinito. Arrástralas, conéctalas y organiza tramas paralelas en distintos tableros."
-            bullets={['Doble clic para crear una escena al instante', 'Conexiones entre eventos y personajes presentes', 'Varios tableros para tramas paralelas']}
+            eyebrow={t('showcase.plot.eyebrow')}
+            title={t('showcase.plot.title')}
+            text={t('showcase.plot.text')}
+            bullets={bulletsOf('plot')}
           >
-            <Frame title="Estructura narrativa"><CanvasBoard height={{ xs: 240, md: 320 }} /></Frame>
+            <Frame title={t('showcase.plot.eyebrow')}><CanvasBoard height={{ xs: 240, md: 320 }} /></Frame>
           </Showcase>
 
           <Showcase
             reverse
-            eyebrow="Personajes"
-            title="Tu reparto, siempre a mano"
-            text="Fichas completas con rol, biografía, psicología y vínculos. Organízalos en carpetas y etiquetas, y reutilízalos entre historias."
-            bullets={['Carpetas, etiquetas y arquetipos propios', 'Relaciones entre personajes', 'Exporta las fichas cuando las necesites']}
+            eyebrow={t('showcase.characters.eyebrow')}
+            title={t('showcase.characters.title')}
+            text={t('showcase.characters.text')}
+            bullets={bulletsOf('characters')}
           >
-            <Frame title="Personajes"><CharactersBoard /></Frame>
+            <Frame title={t('showcase.characters.eyebrow')}><CharactersBoard /></Frame>
           </Showcase>
 
           <Showcase
-            eyebrow="Ideas"
-            title="Ninguna idea se queda sin sitio"
-            text="Captura una idea en segundos y clasifícala: idea, pendiente, hecha o descartada. Nada se pierde entre la inspiración y el manuscrito."
-            bullets={['Vista de muro o tablero por estado', 'Cada idea puede vincularse a una historia', 'Búsqueda y filtros para encontrarla']}
+            eyebrow={t('showcase.ideas.eyebrow')}
+            title={t('showcase.ideas.title')}
+            text={t('showcase.ideas.text')}
+            bullets={bulletsOf('ideas')}
           >
-            <Frame title="Pizarra de ideas"><IdeasBoard /></Frame>
+            <Frame title={t('showcase.ideas.frame')}><IdeasBoard /></Frame>
           </Showcase>
 
           <Showcase
             reverse
-            eyebrow="Manuscrito"
-            title="Escribe cómodo, sin miedo a perder nada"
-            text="Un editor pensado para la prosa, con negrita, modo sepia y noche suave para cuidar tu vista, y autoguardado constante."
-            bullets={['Autoguardado: tu texto nunca queda a medias', 'Copias de seguridad con comparación de cambios', 'Tema, fuente y espaciado a tu gusto']}
+            eyebrow={t('showcase.manuscript.eyebrow')}
+            title={t('showcase.manuscript.title')}
+            text={t('showcase.manuscript.text')}
+            bullets={bulletsOf('manuscript')}
           >
-            <Frame title="Capítulo 1"><ManuscriptMock /></Frame>
+            <Frame title={t('mock.chapter')}><ManuscriptMock /></Frame>
           </Showcase>
         </Container>
 
@@ -422,21 +402,21 @@ export default function LandingPage() {
           <Container id="funciones" maxWidth="lg" sx={{ py: { xs: 7, md: 10 }, scrollMarginTop: 64 }}>
             <Reveal sx={{ textAlign: 'center', mb: 5 }}>
               <Typography component="h2" sx={{ m: 0, fontWeight: 800, fontSize: { xs: '1.75rem', md: '2.3rem' }, letterSpacing: '-0.025em' }}>
-                Todo lo que necesita tu historia
+                {t('features.title')}
               </Typography>
               <Typography sx={{ mt: 1.2, color: 'text.secondary', maxWidth: 560, mx: 'auto' }}>
-                Herramientas pensadas para el proceso real de escribir: desde la primera chispa hasta el último capítulo.
+                {t('features.subtitle')}
               </Typography>
             </Reveal>
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr', md: 'repeat(3, 1fr)' }, gap: 2 }}>
-              {FEATURES.map(({ icon: Icon, title, text, color }, i) => (
-                <Reveal key={title} delay={(i % 3) * 90}>
+              {FEATURES.map(({ key, icon: Icon, color }, i) => (
+                <Reveal key={key} delay={(i % 3) * 90}>
                   <Box sx={{ height: '100%', p: 3, borderRadius: 2.5, border: 1, borderColor: 'divider', bgcolor: 'background.paper' }}>
                     <Box sx={{ width: 44, height: 44, borderRadius: 2, bgcolor: alpha(color, 0.14), color, display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 2 }}>
                       <Icon />
                     </Box>
-                    <Typography sx={{ fontWeight: 800, fontSize: '1.05rem', mb: 0.8 }}>{title}</Typography>
-                    <Typography variant="body2" sx={{ color: 'text.secondary', lineHeight: 1.7 }}>{text}</Typography>
+                    <Typography sx={{ fontWeight: 800, fontSize: '1.05rem', mb: 0.8 }}>{t(`features.${key}.title`)}</Typography>
+                    <Typography variant="body2" sx={{ color: 'text.secondary', lineHeight: 1.7 }}>{t(`features.${key}.text`)}</Typography>
                   </Box>
                 </Reveal>
               ))}
@@ -448,7 +428,7 @@ export default function LandingPage() {
         <Container maxWidth="lg" sx={{ py: { xs: 7, md: 10 } }}>
           <Reveal sx={{ textAlign: 'center', mb: 5 }}>
             <Typography component="h2" sx={{ m: 0, fontWeight: 800, fontSize: { xs: '1.75rem', md: '2.3rem' }, letterSpacing: '-0.025em' }}>
-              Empieza en tres pasos
+              {t('steps.title')}
             </Typography>
           </Reveal>
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' }, gap: 2 }}>
@@ -459,8 +439,8 @@ export default function LandingPage() {
                     {step.n}
                   </Box>
                   <Box>
-                    <Typography sx={{ fontWeight: 800, mb: 0.5, fontSize: '1.02rem' }}>{step.title}</Typography>
-                    <Typography variant="body2" sx={{ color: 'text.secondary', lineHeight: 1.65 }}>{step.text}</Typography>
+                    <Typography sx={{ fontWeight: 800, mb: 0.5, fontSize: '1.02rem' }}>{t(`steps.${step.key}.title`)}</Typography>
+                    <Typography variant="body2" sx={{ color: 'text.secondary', lineHeight: 1.65 }}>{t(`steps.${step.key}.text`)}</Typography>
                   </Box>
                 </Box>
               </Reveal>
@@ -473,10 +453,10 @@ export default function LandingPage() {
           <Reveal>
             <Box sx={{ ...boardLabelSx, maxWidth: 620, textAlign: 'center', px: { xs: 3, md: 7 }, py: { xs: 4, md: 5 } }}>
               <Typography component="h2" sx={{ m: 0, fontWeight: 800, fontSize: { xs: '1.65rem', md: '2.2rem' }, letterSpacing: '-0.025em' }}>
-                Tu próxima historia empieza aquí
+                {t('cta.title')}
               </Typography>
               <Typography sx={{ mt: 1.4, color: 'text.secondary', maxWidth: 460, mx: 'auto' }}>
-                Ordena tus ideas, da forma a tu mundo y escribe con la tranquilidad de que nada se pierde.
+                {t('cta.text')}
               </Typography>
               <Button variant="contained" size="large" onClick={goPrimary} endIcon={<ArrowForwardIcon />} sx={{ mt: 3, textTransform: 'none', fontWeight: 800, borderRadius: 2, px: 4, py: 1.3 }}>
                 {primaryLabel}
@@ -487,15 +467,15 @@ export default function LandingPage() {
 
         {/* Pie */}
         <Box sx={{ borderTop: 1, borderColor: 'divider', bgcolor: 'custom.sidebar' }}>
-          <Container maxWidth="lg" sx={{ py: 3, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 1.5 }}>
+          <Container maxWidth="lg" sx={{ pt: 3, pb: 9, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 1.5 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <BrandMark size={26} />
               <Typography variant="caption" color="text.secondary">
-                © {new Date().getFullYear()} Lorebook Studio
+                © {new Date().getFullYear()} Novelian
               </Typography>
             </Box>
             <Typography variant="caption" color="text.secondary" sx={{ display: 'flex', alignItems: 'center', gap: 0.6, fontWeight: 600 }}>
-              Hecho por Tu amigo Director Dorian
+              {t('footer.madeBy')}
               <FavoriteIcon sx={{ fontSize: 14, color: '#b4533c' }} />
             </Typography>
           </Container>

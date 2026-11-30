@@ -22,34 +22,36 @@ import { useSaveIdea } from './useSaveIdea';
 import { GamePanel, IconTile, StatTile, CharacterAvatar, useTone, tint } from './ui';
 import { originName, readOrigin } from './navigation';
 import { pick, pickOther } from './random';
+import { useTranslations } from 'next-intl';
 
 const AVATARS_SHOWN = 8;
 
 const outlinedOnBoard = { bgcolor: 'background.paper', borderColor: 'divider', '&:hover': { bgcolor: 'background.paper', borderColor: 'primary.main' } };
 
 function Hero({ cast, canSurprise, onSurprise }) {
+  const t = useTranslations('dynamics.hub');
   const extra = cast.characters.length - AVATARS_SHOWN;
   return (
     <GamePanel sx={{ p: 0, overflow: 'hidden', backgroundImage: (t) => tint(t.palette.primary.main, 0.08) }}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, p: { xs: 2.2, sm: 3.5 } }}>
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography variant="overline" sx={{ display: 'flex', alignItems: 'center', gap: 0.8, fontWeight: 800, letterSpacing: '0.16em', color: 'primary.main' }}>
-            <ExtensionOutlinedIcon sx={{ fontSize: 17 }} /> Dinámicas
+            <ExtensionOutlinedIcon sx={{ fontSize: 17 }} /> {t('title')}
           </Typography>
           <Typography variant="h4" component="h1" sx={{ fontWeight: 800, lineHeight: 1.2, fontSize: { xs: '1.6rem', sm: '2.1rem' }, wordBreak: 'break-word' }}>
-            Juega con «{cast.storyTitle}»
+            {t('playWith', { title: cast.storyTitle })}
           </Typography>
           <Typography variant="body1" color="text.secondary" sx={{ mt: 1 }}>
-            Preguntas, cruces y hallazgos que nacen de tus fichas, vínculos y eventos.
+            {t('intro')}
           </Typography>
           <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 2.2 }}>
-            <StatTile Icon={PeopleOutlineIcon} value={cast.characters.length} label="Personajes" />
-            <StatTile Icon={LinkOutlinedIcon} value={cast.relationships.length} label="Vínculos" />
-            <StatTile Icon={AccountTreeOutlinedIcon} value={cast.events.length} label="Eventos" />
+            <StatTile Icon={PeopleOutlineIcon} value={cast.characters.length} label={t('characters')} />
+            <StatTile Icon={LinkOutlinedIcon} value={cast.relationships.length} label={t('bonds')} />
+            <StatTile Icon={AccountTreeOutlinedIcon} value={cast.events.length} label={t('events')} />
           </Box>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 2.5, flexWrap: 'wrap', mt: 2.5 }}>
             <CustomButton startIcon={<ShuffleOutlinedIcon />} disabled={!canSurprise} onClick={onSurprise}>
-              Sorpréndeme
+              {t('surprise')}
             </CustomButton>
             {cast.characters.length > 0 && (
               <Box sx={{ display: 'flex', alignItems: 'center' }}>
@@ -73,40 +75,41 @@ function Hero({ cast, canSurprise, onSurprise }) {
 
 // Un personaje destacado al azar, para empezar a jugar sin elegir nada
 function Spotlight({ cast, onOpen }) {
+  const t = useTranslations('dynamics.hub');
   const [id, setId] = useState(() => pick(cast.characters).id);
   const character = cast.byId.get(id) || cast.characters[0];
   const events = cast.eventsOf(character.id).length;
   const bonds = cast.relationsOf(character.id).length;
   const line = character.goal
-    ? `Busca: ${character.goal}`
+    ? t('wants', { text: character.goal })
     : character.flaws
-    ? `Punto débil: ${character.flaws}`
+    ? t('weakness', { text: character.flaws })
     : character.conflict
-    ? `Carga con: ${character.conflict}`
-    : 'Su ficha tiene huecos: una entrevista puede llenarlos.';
+    ? t('burden', { text: character.conflict })
+    : t('gaps');
 
   return (
     <GamePanel sx={{ display: 'flex', alignItems: 'center', gap: 2.2, flexWrap: 'wrap', borderLeft: '5px solid', borderLeftColor: character.color || 'primary.main' }}>
       <CharacterAvatar character={character} size={84} />
       <Box sx={{ flex: 1, minWidth: 220 }}>
-        <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 800, letterSpacing: '0.12em' }}>Personaje del momento</Typography>
+        <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 800, letterSpacing: '0.12em' }}>{t('spotlight')}</Typography>
         <Typography variant="h6" sx={{ fontWeight: 800, lineHeight: 1.25 }}>{character.name}</Typography>
         <Typography variant="body2" color="text.secondary" sx={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
           {line}
         </Typography>
         <Box sx={{ display: 'flex', gap: 0.8, flexWrap: 'wrap', mt: 1 }}>
           {character.role && <Chip size="small" label={character.role} />}
-          <Chip size="small" variant="outlined" label={`${events} ${events === 1 ? 'evento' : 'eventos'}`} />
-          <Chip size="small" variant="outlined" label={`${bonds} ${bonds === 1 ? 'vínculo' : 'vínculos'}`} />
+          <Chip size="small" variant="outlined" label={t('eventCount', { count: events })} />
+          <Chip size="small" variant="outlined" label={t('bondCount', { count: bonds })} />
         </Box>
       </Box>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-        <CustomButton size="small" onClick={() => onOpen('entrevista', { ids: [character.id] })}>Entrevistar</CustomButton>
+        <CustomButton size="small" onClick={() => onOpen('entrevista', { ids: [character.id] })}>{t('interview')}</CustomButton>
         {cast.characters.length > 1 && (
-          <CustomButton size="small" variant="outlined" onClick={() => onOpen('encuentro', { ids: [character.id] })}>Imaginar encuentro</CustomButton>
+          <CustomButton size="small" variant="outlined" onClick={() => onOpen('encuentro', { ids: [character.id] })}>{t('imagine')}</CustomButton>
         )}
         {cast.characters.length > 1 && (
-          <IconAction label="Otro personaje" size="small" onClick={() => setId(pickOther(cast.characters.map((c) => c.id), character.id))}>
+          <IconAction label={t('another')} size="small" onClick={() => setId(pickOther(cast.characters.map((c) => c.id), character.id))}>
             <RefreshOutlinedIcon fontSize="small" />
           </IconAction>
         )}
@@ -116,6 +119,7 @@ function Spotlight({ cast, onOpen }) {
 }
 
 function DynamicCard({ dynamic, missing, onOpen }) {
+  const t = useTranslations('dynamics');
   const tone = useTone(dynamic.tone);
   return (
     <ButtonBase
@@ -145,17 +149,17 @@ function DynamicCard({ dynamic, missing, onOpen }) {
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.2 }}>
           <IconTile Icon={dynamic.Icon} tone={tone} size={40} />
           <Typography variant="h6" sx={{ fontWeight: 800, fontSize: '1.08rem', lineHeight: 1.3, color: missing ? 'text.secondary' : 'text.primary' }}>
-            {dynamic.title}
+            {t(`list.${dynamic.id}.title`)}
           </Typography>
         </Box>
         <Typography variant="body2" color="text.secondary" sx={{ flex: 1 }}>
-          {dynamic.description}
+          {t(`list.${dynamic.id}.description`)}
         </Typography>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
-          <Chip size="small" label={missing || dynamic.meta} sx={{ maxWidth: '100%' }} />
+          <Chip size="small" label={missing ? t(`hub.${missing.key}`, { count: missing.count }) : t(`list.${dynamic.id}.meta`)} sx={{ maxWidth: '100%' }} />
           {!missing && (
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.4, flexShrink: 0, color: 'primary.main' }}>
-              <Typography component="span" sx={{ fontWeight: 800, fontSize: '0.84rem' }}>Jugar</Typography>
+              <Typography component="span" sx={{ fontWeight: 800, fontSize: '0.84rem' }}>{t('hub.play')}</Typography>
               <ArrowForwardOutlinedIcon sx={{ fontSize: 18 }} />
             </Box>
           )}
@@ -166,13 +170,14 @@ function DynamicCard({ dynamic, missing, onOpen }) {
 }
 
 function GameHeader({ dynamic }) {
+  const t = useTranslations('dynamics.list');
   const tone = useTone(dynamic.tone);
   return (
     <GamePanel sx={{ display: 'flex', alignItems: 'center', gap: 2, backgroundImage: tint(tone, 0.14), borderBottom: `3px solid ${tone}` }}>
       <IconTile Icon={dynamic.Icon} tone={tone} size={56} />
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography variant="h5" component="h1" sx={{ fontWeight: 800, lineHeight: 1.25 }}>{dynamic.title}</Typography>
-        <Typography variant="body2" color="text.secondary">{dynamic.description}</Typography>
+        <Typography variant="h5" component="h1" sx={{ fontWeight: 800, lineHeight: 1.25 }}>{t(`${dynamic.id}.title`)}</Typography>
+        <Typography variant="body2" color="text.secondary">{t(`${dynamic.id}.description`)}</Typography>
       </Box>
       <Illustration name={dynamic.scene} width={130} sx={{ display: { xs: 'none', sm: 'block' } }} />
     </GamePanel>
@@ -181,6 +186,7 @@ function GameHeader({ dynamic }) {
 
 /** Portada del módulo y contenedor de la dinámica abierta (`?juego=id`, se mantiene al recargar). */
 export default function DynamicsHub({ ready }) {
+  const t = useTranslations('dynamics');
   const router = useRouter();
   const { storiesLoading } = useStory();
   const onOpenStorySelector = useStorySelector();
@@ -224,27 +230,27 @@ export default function DynamicsHub({ ready }) {
       <Container maxWidth="md" disableGutters>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap', mb: 2 }}>
           <Button variant="outlined" color="inherit" startIcon={<ArrowBackIcon />} onClick={() => router.push(origin)} sx={outlinedOnBoard}>
-            Volver a {originName(origin)}
+            {t('hub.backTo', { place: t(`origin.${originName(origin)}`) })}
           </Button>
           {current && (
             <Button variant="outlined" color="inherit" startIcon={<ExtensionOutlinedIcon />} onClick={close} sx={outlinedOnBoard}>
-              Todas las dinámicas
+              {t('hub.all')}
             </Button>
           )}
         </Box>
 
         {waiting ? (
           <Box sx={{ ...boardLabelSx, py: 2, mt: 3 }}>
-            <CustomLoading message="Preparando las dinámicas..." subtitle="" size={48} />
+            <CustomLoading message={t('hub.loading')} subtitle="" size={48} />
           </Box>
         ) : !cast.storyId ? (
           <GamePanel sx={{ textAlign: 'center', mt: 3 }}>
             <Illustration name="library" width={220} sx={{ mb: 1 }} />
-            <Typography variant="h6" sx={{ fontWeight: 800, mb: 1 }}>Elige una historia para jugar</Typography>
+            <Typography variant="h6" sx={{ fontWeight: 800, mb: 1 }}>{t('hub.pickStory')}</Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-              Las dinámicas se construyen con sus personajes, vínculos y eventos.
+              {t('hub.pickStoryHint')}
             </Typography>
-            <CustomButton onClick={onOpenStorySelector}>Seleccionar historia</CustomButton>
+            <CustomButton onClick={onOpenStorySelector}>{t('hub.selectStory')}</CustomButton>
           </GamePanel>
         ) : current ? (
           <Box key={current.id} sx={{ display: 'flex', flexDirection: 'column', gap: 2, pb: 4, animation: 'soft-fade-in 320ms ease-out' }}>
@@ -270,7 +276,7 @@ export default function DynamicsHub({ ready }) {
                 <Box key={group.id}>
                   <Box sx={{ ...boardLabelSx, mx: 0, px: 1.4, py: 0.5, mb: 1.4 }}>
                     <Typography component="h2" variant="caption" sx={{ fontWeight: 800, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'text.secondary' }}>
-                      {group.title}
+                      {t(`groups.${group.id}`)}
                     </Typography>
                   </Box>
                   <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' } }}>

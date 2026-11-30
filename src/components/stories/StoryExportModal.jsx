@@ -21,13 +21,15 @@ import { useWorkspaceData } from '../../context/WorkspaceContext';
 import { useManuscriptCore } from '../../context/ManuscriptContext';
 import { ApiService } from '../../utils/ApiService';
 import { buildStoryMarkdown } from '../../utils/storyExport';
+import { useLocale, useTranslations } from 'next-intl';
+import { useListLabel } from '../../i18n/lists';
 
 const SECTIONS = [
-  { key: 'sheet', label: 'Ficha y sinopsis' },
-  { key: 'characters', label: 'Personajes' },
-  { key: 'structure', label: 'Estructura narrativa (eventos)' },
-  { key: 'ideas', label: 'Ideas' },
-  { key: 'manuscript', label: 'Manuscrito (capítulos)' },
+  { key: 'sheet' },
+  { key: 'characters' },
+  { key: 'structure' },
+  { key: 'ideas' },
+  { key: 'manuscript' },
 ];
 
 /**
@@ -36,6 +38,11 @@ const SECTIONS = [
  * porque en memoria solo hay una versión resumida / paginada.
  */
 export default function StoryExportModal({ open, onClose, story }) {
+  const t = useTranslations('storyExport');
+  const tCommon = useTranslations('common');
+  const locale = useLocale();
+  const tDoc = useTranslations('exportDoc');
+  const listText = useListLabel();
   const { user } = useAuth();
   const { characters, relationships, characterFolders, characterTags, boards, eventConnections } = useWorkspaceData();
   const { chapters } = useManuscriptCore();
@@ -87,7 +94,8 @@ export default function StoryExportModal({ open, onClose, story }) {
     notes,
     chapters,
     include,
-  }), [story, characters, relationships, characterFolders, characterTags, boards, events, eventConnections, notes, chapters, include]);
+    i18n: { t: tDoc, label: listText, locale },
+  }), [story, characters, relationships, characterFolders, characterTags, boards, events, eventConnections, notes, chapters, include, tDoc, listText, locale]);
 
   const toggle = (key) => setInclude((current) => ({ ...current, [key]: !current[key] }));
   const nothingSelected = !Object.values(include).some(Boolean);
@@ -103,12 +111,12 @@ export default function StoryExportModal({ open, onClose, story }) {
   };
 
   const handleDownload = () => {
-    const safeTitle = (story?.title || 'historia').toLowerCase().replace(/[^a-z0-9]/gi, '_').replace(/_+/g, '_');
+    const safeTitle = (story?.title || tDoc('fileStoryFallback')).toLowerCase().replace(/[^a-z0-9]/gi, '_').replace(/_+/g, '_');
     const blob = new Blob([markdown], { type: 'text/markdown;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `historia_${safeTitle}.md`;
+    link.download = `${tDoc('fileStory')}_${safeTitle}.md`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -119,14 +127,14 @@ export default function StoryExportModal({ open, onClose, story }) {
     <CustomModal
       open={open}
       onClose={onClose}
-      title="Exportar Historia"
-      subtitle="Ficha, personajes, eventos, ideas y manuscrito en un solo documento"
+      title={t('title')}
+      subtitle={t('subtitle')}
       icon={MenuBookOutlinedIcon}
       maxWidth="md"
       actions={
         <Box sx={{ width: '100%', display: 'flex', flexDirection: { xs: 'column-reverse', sm: 'row' }, justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
           <Button variant="outlined" color="inherit" onClick={onClose} size="small" sx={{ width: { xs: '100%', sm: 'auto' }, borderRadius: 2 }}>
-            Cerrar
+            {tCommon('close')}
           </Button>
           <Box sx={{ display: 'flex', gap: 1, width: { xs: '100%', sm: 'auto' } }}>
             <CustomButton
@@ -137,7 +145,7 @@ export default function StoryExportModal({ open, onClose, story }) {
               onClick={handleCopy}
               sx={{ flex: 1, borderRadius: 2 }}
             >
-              {copied ? '¡Copiado!' : 'Copiar'}
+              {copied ? t('copied') : t('copy')}
             </CustomButton>
             <CustomButton
               size="small"
@@ -146,7 +154,7 @@ export default function StoryExportModal({ open, onClose, story }) {
               onClick={handleDownload}
               sx={{ flex: 1, borderRadius: 2 }}
             >
-              Descargar .md
+              {t('download')}
             </CustomButton>
           </Box>
         </Box>
@@ -155,14 +163,14 @@ export default function StoryExportModal({ open, onClose, story }) {
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
         <Box sx={{ p: { xs: 1, sm: 1.4 }, bgcolor: 'background.paper', borderRadius: 2.5, border: 1, borderColor: 'divider' }}>
           <Typography variant="caption" sx={{ fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', display: 'block', mb: 0.3, color: 'text.secondary' }}>
-            Qué incluir:
+            {t('include')}
           </Typography>
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 0.2 }}>
             {SECTIONS.map(({ key, label }) => (
               <FormControlLabel
                 key={key}
                 control={<Checkbox size="small" checked={include[key]} onChange={() => toggle(key)} sx={{ p: 0.4 }} />}
-                label={<Typography variant="body2" sx={{ fontSize: '0.82rem' }}>{label}</Typography>}
+                label={<Typography variant="body2" sx={{ fontSize: '0.82rem' }}>{t(`sections.${key}`)}</Typography>}
                 sx={{ mr: 0, my: -0.2 }}
               />
             ))}
@@ -171,16 +179,16 @@ export default function StoryExportModal({ open, onClose, story }) {
 
         {loadError && (
           <Alert severity="warning" sx={{ py: 0 }}>
-            No se pudieron cargar todos los datos (eventos o ideas). El documento puede estar incompleto.
+            {t('loadError')}
           </Alert>
         )}
 
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.6 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary', fontSize: '0.75rem' }}>
-              VISTA PREVIA
+              {t('preview')}
             </Typography>
-            <Chip label={`${markdown.length.toLocaleString('es')} caracteres`} size="small" sx={{ height: 18, fontSize: '0.65rem', fontWeight: 600 }} />
+            <Chip label={t('characters', { count: markdown.length.toLocaleString(locale) })} size="small" sx={{ height: 18, fontSize: '0.65rem', fontWeight: 600 }} />
           </Box>
 
           {loading && <LinearProgress sx={{ borderRadius: 1 }} />}
@@ -205,7 +213,7 @@ export default function StoryExportModal({ open, onClose, story }) {
               opacity: loading ? 0.6 : 1,
             }}
           >
-            {nothingSelected ? 'Selecciona al menos una sección para exportar.' : markdown}
+            {nothingSelected ? t('nothing') : markdown}
           </Paper>
         </Box>
       </Box>

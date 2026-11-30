@@ -1,10 +1,10 @@
 /**
  * Centralized Application Constants & Theme Palettes
- * Lorebook & Worldbuilding Platform
+ * Novelian & Worldbuilding Platform
  */
 
 export const APP_CONFIG = {
-  NAME: 'Lorebook Studio',
+  NAME: 'Novelian',
   VERSION: 'v1.3.0',
   EVENT_TITLE_MAX_LENGTH: 55,
   ZOOM_COMPACT_THRESHOLD: 0.72,

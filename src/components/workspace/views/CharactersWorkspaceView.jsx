@@ -77,8 +77,13 @@ import IconAction from '../../common/IconAction';
 import Illustration from '../../common/Illustration';
 import { corkBoardSx, boardLabelSx, boardLineColor } from '../../../constants/corkStyles';
 import { characterAvatarSx } from '../../../constants/characterAvatarStyles';
+import { useTranslations } from 'next-intl';
+import { useListLabel } from '../../../i18n/lists';
 
 export default function CharactersWorkspaceView({ storyId = null }) {
+  const tView = useTranslations('charactersView');
+  const tCommon = useTranslations('common');
+  const listText = useListLabel();
   const notify = useNotify();
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
@@ -251,7 +256,7 @@ export default function CharactersWorkspaceView({ storyId = null }) {
     if (result?.error) {
       setCharacters(previousCharacters);
       setRelationships(previousRelationships);
-      notify.error('No se pudo eliminar el personaje. Se restauró.');
+      notify.error(tView('deleteFailed'));
     }
   };
 
@@ -286,7 +291,7 @@ export default function CharactersWorkspaceView({ storyId = null }) {
 
     if (results.some((result) => result.error)) {
       setCharacters(previousCharacters);
-      notify.error('No se pudo actualizar uno o más personajes.');
+      notify.error(tView('updateFailed'));
       return;
     }
 
@@ -380,7 +385,7 @@ export default function CharactersWorkspaceView({ storyId = null }) {
   useEffect(() => {
     if (taskStoryRef.current === story_id) return;
     taskStoryRef.current = story_id;
-    if (charModalOpen) notify.warning('Se cerró la ficha del personaje porque cambiaste de historia.');
+    if (charModalOpen) notify.warning(tView('sheetClosed'));
     if (charModalOpen || readCharacterId) closeCharacterTask();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [story_id]);
@@ -425,7 +430,7 @@ export default function CharactersWorkspaceView({ storyId = null }) {
       const result = await ApiService.characters.update(editing.id, { ...charData, folder_id: charData.folder_id }, null);
       if (result.error || !result.data) {
         setCharacters(previousCharacters);
-        notify.error('No se pudo guardar el personaje. Se restauró el estado anterior.');
+        notify.error(tView('saveFailed'));
       } else {
         setCharacters((current) => current.map((c) => (c.id === editing.id ? result.data : c)));
       }
@@ -440,7 +445,7 @@ export default function CharactersWorkspaceView({ storyId = null }) {
     const result = await ApiService.characters.create({ ...charData, folder_id: finalFolderId, story_id }, null);
     if (result.error || !result.data) {
       setCharacters((current) => current.filter((c) => c.id !== tempId));
-      notify.error('No se pudo crear el personaje.');
+      notify.error(tView('createFailed'));
     } else {
       setCharacters((current) => sortByName(current.map((c) => (c.id === tempId ? result.data : c))));
     }
@@ -455,7 +460,7 @@ export default function CharactersWorkspaceView({ storyId = null }) {
     const result = await ApiService.characters.update(charId, { role_archetype: newRole }, setLoading);
     if (result.error) {
       setCharacters(previousCharacters);
-      notify.error('No se pudo actualizar el tipo del personaje.');
+      notify.error(tView('roleFailed'));
     }
   };
 
@@ -470,7 +475,7 @@ export default function CharactersWorkspaceView({ storyId = null }) {
     const result = await ApiService.characters.update(charId, { biography }, null);
     if (result.error) {
       setCharacters(previousCharacters);
-      notify.error('No se pudo guardar la biografía.');
+      notify.error(tView('bioFailed'));
     }
   };
 
@@ -485,7 +490,7 @@ export default function CharactersWorkspaceView({ storyId = null }) {
     const result = await ApiService.characters.update(charId, { avatar_url: avatarUrl }, null);
     if (result.error) {
       setCharacters(previousCharacters);
-      notify.error('No se pudo cambiar la foto del personaje.');
+      notify.error(tView('photoFailed'));
     }
   };
 
@@ -509,7 +514,7 @@ export default function CharactersWorkspaceView({ storyId = null }) {
     if (result.error || !result.data) {
       setFolders((current) => current.filter((f) => f.id !== tempId));
       setActiveFolderId((current) => (current === tempId ? 'all' : current));
-      notify.error('No se pudo crear la carpeta.');
+      notify.error(tView('folderFailed'));
       return;
     }
     setFolders((current) => current.map((f) => (f.id === tempId ? result.data : f)));
@@ -532,7 +537,7 @@ export default function CharactersWorkspaceView({ storyId = null }) {
 
   const handleDeleteFolder = (folder) => {
     if (folder.is_default || folder.name?.toLowerCase() === 'principal') {
-      notify.warning('La carpeta Principal no se puede eliminar porque es la base del árbol.');
+      notify.warning(tView('principalLocked'));
       return;
     }
     setDeleteFolderConfirm(folder);
@@ -628,7 +633,7 @@ export default function CharactersWorkspaceView({ storyId = null }) {
 
     if (result.error) {
       setCharacters(previousCharacters);
-      notify.error('No se pudieron actualizar las etiquetas de los personajes.');
+      notify.error(tView('tagsFailed'));
       return;
     }
     setSelectedCharacterIds([]);
@@ -683,7 +688,7 @@ export default function CharactersWorkspaceView({ storyId = null }) {
       result = result.filter(
         (c) =>
           c.name?.toLowerCase().includes(effectiveSearch) ||
-          c.role_archetype?.toLowerCase().includes(effectiveSearch) ||
+          c.role_archetype?.toLowerCase().includes(effectiveSearch) || listText('role', c.role_archetype)?.toLowerCase().includes(effectiveSearch) ||
           c.biography?.toLowerCase().includes(effectiveSearch) ||
           (Array.isArray(c.custom_tag_ids) &&
             c.custom_tag_ids.some((tid) => {
@@ -746,6 +751,7 @@ export default function CharactersWorkspaceView({ storyId = null }) {
     sortBy,
     tags,
     defaultFolder,
+    listText,
   ]);
 
   const allArchetypeOrder = useMemo(() => {
@@ -753,17 +759,24 @@ export default function CharactersWorkspaceView({ storyId = null }) {
   }, [customArchetypes]);
 
   // Group by config
-  const GROUP_BY_CONFIG = useMemo(() => ({
-    'name-asc': { field: (c) => c.role_archetype || 'Sin Rol', order: allArchetypeOrder, label: 'Rol / Arquetipo', color: 'primary' },
-    'name-desc': { field: (c) => c.role_archetype || 'Sin Rol', order: allArchetypeOrder, label: 'Rol / Arquetipo', color: 'primary' },
-    'recent': { field: (c) => c.role_archetype || 'Sin Rol', order: allArchetypeOrder, label: 'Rol / Arquetipo', color: 'primary' },
-    'has-image': { field: (c) => (c.avatar_url ? '🖼️ Con Imagen' : 'Sin Imagen'), order: ['🖼️ Con Imagen', 'Sin Imagen'], label: 'Tiene Imagen', color: 'info' },
-    'special': { field: (c) => (c.attributes?.is_special ? '⭐ Especial' : 'Sin destacar'), order: ['⭐ Especial', 'Sin destacar'], label: 'Destacado', color: 'warning' },
-    'vital': { field: (c) => c.attributes?.vital_status || 'Sin definir', order: CHARACTER_VITAL_STATUSES, label: 'Estado Vital', color: 'success' },
-    'life-stage': { field: (c) => c.attributes?.life_stage || 'Sin definir', order: CHARACTER_LIFE_STAGES, label: 'Etapa de Vida', color: 'info' },
-    'alignment': { field: (c) => c.attributes?.alignment || 'Sin definir', order: CHARACTER_ALIGNMENTS, label: 'Alineamiento', color: 'secondary' },
-    'gender': { field: (c) => c.attributes?.gender || 'Sin definir', order: CHARACTER_GENDERS, label: 'Género', color: 'default' },
-  }), [allArchetypeOrder]);
+  const GROUP_BY_CONFIG = useMemo(() => {
+    const noRole = tView('groups.noRole');
+    const undefinedValue = tView('groups.undefinedValue');
+    const imageGroups = [tView('groups.withImage'), tView('groups.withoutImage')];
+    const specialGroups = [tView('groups.special'), tView('groups.notSpecial')];
+    const byRole = { field: (c) => c.role_archetype || noRole, order: allArchetypeOrder, label: tView('groupBy.role'), list: 'role', color: 'primary' };
+    return {
+      'name-asc': byRole,
+      'name-desc': byRole,
+      'recent': byRole,
+      'has-image': { field: (c) => (c.avatar_url ? imageGroups[0] : imageGroups[1]), order: imageGroups, label: tView('groupBy.image'), color: 'info' },
+      'special': { field: (c) => (c.attributes?.is_special ? specialGroups[0] : specialGroups[1]), order: specialGroups, label: tView('groupBy.special'), color: 'warning' },
+      'vital': { field: (c) => c.attributes?.vital_status || undefinedValue, order: CHARACTER_VITAL_STATUSES, label: tView('groupBy.vital'), list: 'vitalStatus', color: 'success' },
+      'life-stage': { field: (c) => c.attributes?.life_stage || undefinedValue, order: CHARACTER_LIFE_STAGES, label: tView('groupBy.lifeStage'), list: 'lifeStage', color: 'info' },
+      'alignment': { field: (c) => c.attributes?.alignment || undefinedValue, order: CHARACTER_ALIGNMENTS, label: tView('groupBy.alignment'), list: 'alignment', color: 'secondary' },
+      'gender': { field: (c) => c.attributes?.gender || undefinedValue, order: CHARACTER_GENDERS, label: tView('groupBy.gender'), list: 'gender', color: 'default' },
+    };
+  }, [allArchetypeOrder, tView]);
 
   const groupedCharacters = useMemo(() => {
     const config = GROUP_BY_CONFIG[sortBy] || GROUP_BY_CONFIG['name-asc'];
@@ -783,6 +796,7 @@ export default function CharactersWorkspaceView({ storyId = null }) {
 
   const activeGroupLabel = (GROUP_BY_CONFIG[sortBy] || GROUP_BY_CONFIG['name-asc']).label;
   const activeGroupColor = (GROUP_BY_CONFIG[sortBy] || GROUP_BY_CONFIG['name-asc']).color;
+  const activeGroupList = (GROUP_BY_CONFIG[sortBy] || GROUP_BY_CONFIG['name-asc']).list;
 
   // Selected folder object
   const currentActiveFolder = useMemo(() => {
@@ -840,7 +854,7 @@ export default function CharactersWorkspaceView({ storyId = null }) {
           }}
         >
           <Box sx={{ ...boardLabelSx, py: 2 }}>
-            <CustomLoading message="Cargando personajes..." subtitle="" size={48} />
+            <CustomLoading message={tView('loading')} subtitle="" size={48} />
           </Box>
         </Box>
       </Box>
@@ -898,7 +912,7 @@ export default function CharactersWorkspaceView({ storyId = null }) {
               <Box sx={{ mb: 1.5 }}>
                 <Chip
                   icon={<FolderIcon sx={{ fontSize: '13px !important', color: currentActiveFolder.color }} />}
-                  label={`Carpeta: ${currentActiveFolder.name}`}
+                  label={tView('folder', { name: listText('folder', currentActiveFolder.name) })}
                   onDelete={() => setActiveFolderId('all')}
                   size="small"
                   sx={{ height: 24, fontWeight: 700, fontSize: '0.72rem', bgcolor: 'background.paper', border: '1px solid', borderColor: currentActiveFolder.color || 'divider', boxShadow: '0 3px 6px rgba(0,0,0,0.28)' }}
@@ -950,12 +964,12 @@ export default function CharactersWorkspaceView({ storyId = null }) {
                       }}
                       noWrap
                     >
-                      Gestión de Personajes
+                      {tView('title')}
                     </Typography>
                     {currentActiveFolder && (
                       <Chip
                         icon={<FolderIcon sx={{ fontSize: '13px !important', color: currentActiveFolder.color }} />}
-                        label={`Carpeta: ${currentActiveFolder.name}`}
+                        label={tView('folder', { name: listText('folder', currentActiveFolder.name) })}
                         onDelete={() => setActiveFolderId('all')}
                         size="small"
                         sx={{
@@ -970,7 +984,7 @@ export default function CharactersWorkspaceView({ storyId = null }) {
                     )}
                   </Box>
                   <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, display: 'block' }} noWrap>
-                    {processedCharacters.length} personaje(s) mostrados · {activeStory?.title || 'esta historia'}
+                    {tView('shown', { count: processedCharacters.length })} · {activeStory?.title || tView('thisStory')}
                   </Typography>
                 </Box>
               </Box>
@@ -985,7 +999,7 @@ export default function CharactersWorkspaceView({ storyId = null }) {
                   onClick={openCreateCharacter}
                   sx={{ py: 0.6, px: 2, borderRadius: 2, flexShrink: 0 }}
                 >
-                  Nuevo Personaje
+                  {tView('newCharacter')}
                 </CustomButton>
               )}
             </Box>
@@ -1025,19 +1039,19 @@ export default function CharactersWorkspaceView({ storyId = null }) {
                 />
                 <Typography variant="h6" sx={{ fontWeight: 700, color: 'text.secondary', mb: 1 }}>
                   {charactersSearch || charactersRoleFilter !== 'all' || tagFilter !== 'all' || activeFolderId !== 'all'
-                    ? 'No se encontraron personajes con estos filtros'
-                    : 'No hay personajes en esta historia'}
+                    ? tView('noMatch')
+                    : tView('empty')}
                 </Typography>
                 <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
                   {charactersSearch || charactersRoleFilter !== 'all' || tagFilter !== 'all' || activeFolderId !== 'all'
-                    ? 'Intenta modificar el término de búsqueda, cambiar de carpeta o quitar los filtros.'
-                    : 'Crea tu primer personaje para poblar este universo narrativo.'}
+                    ? tView('noMatchHint')
+                    : tView('emptyHint')}
                 </Typography>
                 <CustomButton
                   startIcon={<AddIcon fontSize="small" />}
                   onClick={openCreateCharacter}
                 >
-                  Crear Personaje
+                  {tView('create')}
                 </CustomButton>
               </Box>
             ) : groupByRole ? (
@@ -1045,7 +1059,7 @@ export default function CharactersWorkspaceView({ storyId = null }) {
                 <Box sx={{ ...boardLabelSx, mx: 0, px: 1.4, py: 0.6, display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
                   <AccountTreeOutlinedIcon sx={{ fontSize: 14, color: 'text.secondary' }} />
                   <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: '0.72rem' }}>
-                    Agrupando por:
+                    {tView('groupingBy')}
                   </Typography>
                   <Chip
                     label={activeGroupLabel}
@@ -1074,7 +1088,7 @@ export default function CharactersWorkspaceView({ storyId = null }) {
                                 : `${activeGroupColor}.main`,
                           }}
                         >
-                          {groupKey}
+                          {activeGroupList ? listText(activeGroupList, groupKey) : groupKey}
                         </Typography>
                         <Chip
                           label={chars.length}
@@ -1225,15 +1239,15 @@ export default function CharactersWorkspaceView({ storyId = null }) {
         filteredCharacters={processedCharacters}
         selectedCharacterIds={selectedCharacterIds}
         relationships={relationships}
-        storyTitle={activeStory?.title || 'Historia'}
+        storyTitle={activeStory?.title || tCommon('story')}
       />
 
       {/* Modal de confirmación para eliminar personaje */}
       <CustomModal
         open={Boolean(deleteConfirmId)}
         onClose={() => setDeleteConfirmId(null)}
-        title="Eliminar personaje"
-        subtitle="Esta acción no se puede deshacer"
+        title={tView('deleteTitle')}
+        subtitle={tView('irreversible')}
         icon={DeleteOutlineIcon}
         maxWidth="xs"
         actions={
@@ -1243,14 +1257,14 @@ export default function CharactersWorkspaceView({ storyId = null }) {
               color="inherit"
               onClick={() => setDeleteConfirmId(null)}
             >
-              Cancelar
+              {tCommon('cancel')}
             </CustomButton>
             <CustomButton
               variant="contained"
               color="error"
               onClick={handleConfirmDelete}
             >
-              Eliminar
+              {tCommon('delete')}
             </CustomButton>
           </Box>
         }
@@ -1281,15 +1295,15 @@ export default function CharactersWorkspaceView({ storyId = null }) {
                 </Typography>
                 {pendingDeleteChar.role_archetype && (
                   <Typography variant="caption" color="text.secondary">
-                    {pendingDeleteChar.role_archetype}
+                    {listText('role', pendingDeleteChar.role_archetype)}
                   </Typography>
                 )}
               </Box>
             </Box>
           )}
           <Typography variant="body2" color="text.secondary">
-            ¿Estás seguro de que deseas eliminar permanentemente a{' '}
-            <strong style={{ color: 'inherit' }}>{pendingDeleteChar?.name || 'este personaje'}</strong>? Se perderán todas sus relaciones e historial asociado.
+            {tView('deleteQuestion')}{' '}
+            <strong style={{ color: 'inherit' }}>{pendingDeleteChar?.name || tView('thisCharacter')}</strong>? {tView('deleteWarning')}
           </Typography>
         </Box>
       </CustomModal>
@@ -1298,8 +1312,8 @@ export default function CharactersWorkspaceView({ storyId = null }) {
       <CustomModal
         open={Boolean(deleteFolderConfirm)}
         onClose={() => setDeleteFolderConfirm(null)}
-        title="Eliminar Carpeta de Personajes"
-        subtitle="Los personajes se reubicarán automáticamente"
+        title={tView('deleteFolderTitle')}
+        subtitle={tView('deleteFolderSubtitle')}
         icon={DeleteOutlineIcon}
         maxWidth="xs"
         actions={
@@ -1309,20 +1323,20 @@ export default function CharactersWorkspaceView({ storyId = null }) {
               color="inherit"
               onClick={() => setDeleteFolderConfirm(null)}
             >
-              Cancelar
+              {tCommon('cancel')}
             </CustomButton>
             <CustomButton
               variant="contained"
               color="error"
               onClick={handleConfirmDeleteFolder}
             >
-              Eliminar Carpeta
+              {tView('deleteFolder')}
             </CustomButton>
           </Box>
         }
       >
         <Typography variant="body2" color="text.secondary">
-          ¿Deseas eliminar la carpeta <strong>{deleteFolderConfirm?.name}</strong>? Los personajes que pertenecen a esta carpeta se conservarán y pasarán a la carpeta <strong>Principal</strong>.
+          {tView.rich('deleteFolderText', { name: listText('folder', deleteFolderConfirm?.name) || '', strong: (chunks) => <strong>{chunks}</strong> })}
         </Typography>
       </CustomModal>
 
@@ -1333,8 +1347,8 @@ export default function CharactersWorkspaceView({ storyId = null }) {
         actions={[
           {
             key: 'move-folder',
-            label: 'Mover a carpeta...',
-            tooltip: 'Mover personajes seleccionados a otra carpeta',
+            label: tView('actions.move'),
+            tooltip: tView('actions.moveHint'),
             icon: <DriveFileMoveOutlinedIcon fontSize="small" />,
             onClick: () => {
               const selectedChars = characters.filter((c) => selectedCharacterIds.includes(c.id));
@@ -1344,8 +1358,8 @@ export default function CharactersWorkspaceView({ storyId = null }) {
           },
           {
             key: 'assign-tags',
-            label: 'Etiquetar en grupo...',
-            tooltip: 'Asignar o remover etiquetas a todos los seleccionados',
+            label: tView('actions.tag'),
+            tooltip: tView('actions.tagHint'),
             icon: <LocalOfferOutlinedIcon fontSize="small" />,
             onClick: () => {
               const selectedChars = characters.filter((c) => selectedCharacterIds.includes(c.id));
@@ -1355,22 +1369,22 @@ export default function CharactersWorkspaceView({ storyId = null }) {
           },
           {
             key: 'copy-local',
-            label: 'Crear una copia',
-            tooltip: 'Crear copia local de los seleccionados para esta historia',
+            label: tView('actions.copy'),
+            tooltip: tView('actions.copyHint'),
             icon: <BookmarkAddOutlinedIcon fontSize="small" />,
             onClick: () => handleRequestCopyAsLocal(selectedCharacterIds),
           },
           {
             key: 'make-global',
-            label: 'Hacer globales',
-            tooltip: 'Hacer globales',
+            label: tView('actions.makeGlobal'),
+            tooltip: tView('actions.makeGlobal'),
             icon: <PublicOutlinedIcon fontSize="small" />,
             onClick: () => handleSetSelectedGlobal(true),
           },
           {
             key: 'remove-global',
-            label: 'Quitar global',
-            tooltip: 'Quitar estado global',
+            label: tView('actions.removeGlobal'),
+            tooltip: tView('actions.removeGlobalHint'),
             icon: <PeopleOutlineIcon fontSize="small" />,
             onClick: () => handleSetSelectedGlobal(false),
           },

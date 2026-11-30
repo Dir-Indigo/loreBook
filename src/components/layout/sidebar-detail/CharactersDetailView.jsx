@@ -37,6 +37,8 @@ import { useWorkspaceView, WORKSPACE_VIEW_KEYS } from '../../../context/Workspac
 import { useConfirm } from '../../../context/FeedbackContext';
 import { useSidebarDetail } from '../../../context/SidebarDetailContext';
 import { corkBoardSx, boardLabelSx } from '../../../constants/corkStyles';
+import { useTranslations } from 'next-intl';
+import { useListLabel } from '../../../i18n/lists';
 
 
 // Dentro del panel las cartas son filas: esquinas más sobrias y sin salto al pasar el cursor
@@ -68,6 +70,10 @@ export default function CharactersDetailView({
   onDeleteRelationship,
 }) {
   const confirm = useConfirm();
+  const tPanel = useTranslations('charactersPanel');
+  const tDelete = useTranslations('deletion');
+  const tCommon = useTranslations('common');
+  const listText = useListLabel();
   const { setActiveView } = useWorkspaceView();
   const [tabIndex, setTabIndex] = useState(0);
   const containerRef = useRef(null);
@@ -138,9 +144,9 @@ export default function CharactersDetailView({
   const handleDeleteOne = async (charId) => {
     const character = characters.find((c) => c.id === charId);
     const accepted = await confirm({
-      title: 'Eliminar personaje',
-      description: `Se eliminará de forma permanente a ${character?.name || 'este personaje'} junto con sus relaciones. Esta acción no se puede deshacer.`,
-      confirmText: 'Eliminar',
+      title: tDelete('characterTitle'),
+      description: tDelete('characterDescription', { name: character?.name || tDelete('thisCharacter') }),
+      confirmText: tCommon('delete'),
       tone: 'danger',
     });
     if (!accepted || !onDeleteCharacter) return;
@@ -151,9 +157,9 @@ export default function CharactersDetailView({
   const handleDeleteSelected = async () => {
     const total = selectedCharacterIds.length;
     const accepted = await confirm({
-      title: total === 1 ? 'Eliminar personaje' : `Eliminar ${total} personajes`,
-      description: 'Se eliminarán de forma permanente junto con sus relaciones. Esta acción no se puede deshacer.',
-      confirmText: 'Eliminar',
+      title: total === 1 ? tDelete('characterTitle') : tDelete('charactersTitle', { count: total }),
+      description: tDelete('charactersDescription'),
+      confirmText: tCommon('delete'),
       tone: 'danger',
     });
     if (accepted) {
@@ -242,11 +248,11 @@ export default function CharactersDetailView({
         sx={{ borderBottom: 1, borderColor: 'divider', flexShrink: 0, '& .MuiTab-root': { flex: '1 0 auto' } }}
       >
         {[
-          { value: 0, label: 'Fichas', count: localCharacters.length },
-          { value: 'archetypes', label: 'Arquetipos' },
-          { value: 'tags', label: 'Etiquetas' },
-          { value: 1, label: 'Globales', count: globalCharacters.length },
-          { value: 2, label: 'Vínculos', count: relationships.length },
+          { value: 0, label: tPanel('sheets'), count: localCharacters.length },
+          { value: 'archetypes', label: tPanel('archetypes') },
+          { value: 'tags', label: tPanel('tags') },
+          { value: 1, label: tPanel('global'), count: globalCharacters.length },
+          { value: 2, label: tPanel('links'), count: relationships.length },
         ].filter(({ value }) => !sheetAside || typeof value === 'string').map(({ value, label, count }) => (
           <Tab
             key={value}
@@ -302,11 +308,11 @@ export default function CharactersDetailView({
                 onClick={onOpenCreateCharacter}
                 sx={{ flex: 1, height: 38, fontSize: '0.82rem', fontWeight: 700 }}
               >
-                Nuevo Personaje
+                {tPanel('newCharacter')}
               </CustomButton>
 
               <IconAction
-                label="Gestión Avanzada"
+                label={tPanel('advanced')}
                 onClick={() => setActiveView(WORKSPACE_VIEW_KEYS.CHARACTERS)}
                 sx={{ width: 38, height: 38, flexShrink: 0, border: 1, borderColor: 'divider', borderRadius: 2, bgcolor: 'background.paper', color: 'secondary.main' }}
               >
@@ -318,7 +324,7 @@ export default function CharactersDetailView({
               <Box sx={{ ...boardLabelSx, textAlign: 'center', py: 3, color: 'text.secondary' }}>
                 <Illustration name="characters" width={180} sx={{ mb: 1 }} />
                 <Typography variant="body2" sx={{ fontSize: '0.84rem' }}>
-                  No hay personajes registrados en esta historia.
+                  {tPanel('emptyLocal')}
                 </Typography>
               </Box>
             ) : (
@@ -355,7 +361,7 @@ export default function CharactersDetailView({
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             <Box sx={{ ...boardLabelSx, width: 'auto', mx: 0, px: 1.5, py: 1.2 }}>
               <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.4 }}>
-                Personajes compartidos entre proyectos. Puedes vincularlos o crear una copia local independiente.
+                {tPanel('globalHint')}
               </Typography>
             </Box>
 
@@ -363,7 +369,7 @@ export default function CharactersDetailView({
               <Box sx={{ ...boardLabelSx, textAlign: 'center', py: 3, color: 'text.secondary' }}>
                 <Illustration name="globe" width={180} sx={{ mb: 1 }} />
                 <Typography variant="body2" sx={{ fontSize: '0.84rem' }}>
-                  No hay personajes globales disponibles.
+                  {tPanel('emptyGlobal')}
                 </Typography>
               </Box>
             ) : (
@@ -401,14 +407,14 @@ export default function CharactersDetailView({
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Paper variant="outlined" sx={{ p: 1.8, borderRadius: 2 }}>
               <Typography variant="caption" sx={{ fontWeight: 800, textTransform: 'uppercase', mb: 1.5, display: 'block', color: 'primary.main' }}>
-                Crear Nuevo Vínculo
+                {tPanel('newLink')}
               </Typography>
 
               <Box component="form" onSubmit={handleAddRelationship} sx={{ display: 'flex', flexDirection: 'column', gap: 1.2 }}>
                 <TextField
                   select
                   size="small"
-                  label="Personaje Origen"
+                  label={tPanel('source')}
                   value={sourceId}
                   onChange={(e) => setSourceId(e.target.value)}
                   fullWidth
@@ -424,14 +430,14 @@ export default function CharactersDetailView({
                 <TextField
                   select
                   size="small"
-                  label="Tipo de Vínculo"
+                  label={tPanel('linkType')}
                   value={relType}
                   onChange={(e) => setRelType(e.target.value)}
                   fullWidth
                 >
                   {RELATIONSHIP_TYPES.map((t) => (
                     <MenuItem key={t} value={t}>
-                      {t}
+                      {listText('relationship', t)}
                     </MenuItem>
                   ))}
                 </TextField>
@@ -439,7 +445,7 @@ export default function CharactersDetailView({
                 <TextField
                   select
                   size="small"
-                  label="Personaje Destino"
+                  label={tPanel('target')}
                   value={targetId}
                   onChange={(e) => setTargetId(e.target.value)}
                   fullWidth
@@ -456,29 +462,29 @@ export default function CharactersDetailView({
 
                 <TextField
                   size="small"
-                  label="Detalle / Contexto (opcional)"
-                  placeholder="Ej: Amigos desde la infancia en Ppinedale..."
+                  label={tPanel('linkDetail')}
+                  placeholder={tPanel('linkPlaceholder')}
                   value={relDesc}
                   onChange={(e) => setRelDesc(e.target.value)}
                   fullWidth
                 />
 
                 <CustomButton type="submit" variant="contained" size="small" disabled={!sourceId || !targetId || sourceId === targetId} sx={{ mt: 0.5 }}>
-                  Guardar Vínculo
+                  {tPanel('saveLink')}
                 </CustomButton>
               </Box>
             </Paper>
 
             <Box>
               <Typography variant="caption" sx={{ ...boardLabelSx, mx: 0, px: 1.4, py: 0.5, fontWeight: 800, textTransform: 'uppercase', color: 'text.secondary', display: 'block', mb: 1.2 }}>
-                Vínculos Existentes ({relationships.length})
+                {tPanel('existingLinks', { count: relationships.length })}
               </Typography>
 
               {relationships.length === 0 ? (
                 <Box sx={{ ...boardLabelSx, textAlign: 'center', py: 2 }}>
                   <Illustration name="links" width={180} sx={{ mb: 1 }} />
                   <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.8rem' }}>
-                    No hay relaciones registradas entre los personajes de esta historia.
+                    {tPanel('emptyLinks')}
                   </Typography>
                 </Box>
               ) : (
@@ -503,11 +509,11 @@ export default function CharactersDetailView({
                         <Box sx={{ minWidth: 0, flex: 1 }}>
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8, flexWrap: 'wrap' }}>
                             <Typography variant="subtitle2" sx={{ fontWeight: 800, fontSize: '0.82rem' }}>
-                              {source?.name || 'Desconocido'}
+                              {source?.name || tPanel('unknown')}
                             </Typography>
-                            <Chip label={rel.relationship_type} size="small" color="primary" sx={{ height: 18, fontSize: '0.65rem' }} />
+                            <Chip label={listText('relationship', rel.relationship_type)} size="small" color="primary" sx={{ height: 18, fontSize: '0.65rem' }} />
                             <Typography variant="subtitle2" sx={{ fontWeight: 800, fontSize: '0.82rem' }}>
-                              {target?.name || 'Desconocido'}
+                              {target?.name || tPanel('unknown')}
                             </Typography>
                           </Box>
                           {rel.description && (
@@ -517,7 +523,7 @@ export default function CharactersDetailView({
                           )}
                         </Box>
 
-                        <Tooltip title="Eliminar vínculo">
+                        <Tooltip title={tPanel('deleteLink')}>
                           <Button
                             size="small"
                             color="error"
@@ -548,31 +554,31 @@ export default function CharactersDetailView({
           actions={[
             {
               key: 'select-all',
-              label: 'Seleccionar todos',
+              label: tPanel('selectAll'),
               icon: <SelectAllIcon fontSize="small" />,
               onClick: () => setSelectedCharacterIds(characters.map((c) => c.id)),
             },
             {
               key: 'copy-local',
-              label: 'Crear una copia',
+              label: tPanel('copy'),
               icon: <BookmarkAddOutlinedIcon fontSize="small" />,
               onClick: () => handleRequestCopyAsLocal(selectedCharacterIds),
             },
             {
               key: 'make-global',
-              label: 'Hacer globales',
+              label: tPanel('makeGlobal'),
               icon: <PublicOutlinedIcon fontSize="small" />,
               onClick: () => handleSetSelectedGlobal(true),
             },
             {
               key: 'remove-global',
-              label: 'Quitar global',
+              label: tPanel('removeGlobal'),
               icon: <PeopleOutlineIcon fontSize="small" />,
               onClick: () => handleSetSelectedGlobal(false),
             },
             {
               key: 'delete',
-              label: 'Eliminar seleccionados',
+              label: tPanel('deleteSelected'),
               icon: <DeleteOutlineIcon fontSize="small" />,
               onClick: handleDeleteSelected,
               color: 'error',

@@ -2,11 +2,14 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import { supabase } from '../utils/supabaseClient';
 import { ApiService } from '../utils/ApiService';
 import { useNotify } from './FeedbackContext';
+import { useTranslations } from 'next-intl';
 
 const AuthContext = createContext({
   user: null,
   profile: null,
   isSuperAdmin: false,
+  isSuspended: false,
+  profileResolved: false,
   loading: true,
   signInWithPassword: async () => {},
   signUp: async () => {},
@@ -15,14 +18,20 @@ const AuthContext = createContext({
 });
 
 const EMAIL_IN_USE_MESSAGE = 'Ese correo ya está en uso. Inicia sesión con él o regístrate con otro.';
+// El código permite mostrar cada error en el idioma de la persona
+const authError = (code, message) => Object.assign(new Error(message), { code });
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [profileFailedFor, setProfileFailedFor] = useState(null); // cuenta cuyo perfil no se pudo leer
   const notify = useNotify();
   const notifyRef = useRef(notify);
   notifyRef.current = notify;
+  const t = useTranslations('auth');
+  const translateRef = useRef(t);
+  translateRef.current = t;
   const manualSignOutRef = useRef(false); // distingue cierre voluntario de sesión expirada
   const hadSessionRef = useRef(false);
   const currentProfileIdRef = useRef(null); // ID cuyo perfil ya se cargó
@@ -50,6 +59,7 @@ export const AuthProvider = ({ children }) => {
       return data;
     } else {
       currentProfileIdRef.current = null; // Resetear en caso de fallo
+      setProfileFailedFor(userId);
     }
     return null;
   }, []);
@@ -92,7 +102,7 @@ export const AuthProvider = ({ children }) => {
         }
       } else {
         if (event === 'SIGNED_OUT' && hadSessionRef.current && !manualSignOutRef.current) {
-          notifyRef.current?.warning?.('Tu sesión expiró. Vuelve a iniciar sesión para continuar.');
+          notifyRef.current?.warning?.(translateRef.current('sessionExpired'));
         }
         hadSessionRef.current = false;
         manualSignOutRef.current = false;
@@ -145,11 +155,11 @@ export const AuthProvider = ({ children }) => {
       if (error) {
         const alreadyUsed =
           ['user_already_exists', 'email_exists'].includes(error.code) || /already (been )?registered/i.test(error.message || '');
-        throw alreadyUsed ? new Error(EMAIL_IN_USE_MESSAGE) : error;
+        throw alreadyUsed ? authError('email_in_use', EMAIL_IN_USE_MESSAGE) : error;
       }
       // Con la confirmación por correo activa, Supabase no da error si el correo ya existe:
       // responde con un usuario sin identidades
-      if (data?.user?.identities?.length === 0) throw new Error(EMAIL_IN_USE_MESSAGE);
+      if (data?.user?.identities?.length === 0) throw authError('email_in_use', EMAIL_IN_USE_MESSAGE);
 
       // Ensure a persistent session exists in localStorage across tabs
       if (!data?.session) {
@@ -162,11 +172,9 @@ export const AuthProvider = ({ children }) => {
         // Sin sesión no se da a nadie por conectado: todas sus peticiones saldrían como anónimas
         const pendingConfirmation =
           loginRes.error?.code === 'email_not_confirmed' || /not confirmed/i.test(loginRes.error?.message || '');
-        throw new Error(
-          pendingConfirmation
-            ? 'Confirma tu cuenta desde el correo que te enviamos y después inicia sesión.'
-            : 'La cuenta se registró, pero no se pudo iniciar la sesión. Prueba a entrar desde «Iniciar Sesión».'
-        );
+        throw pendingConfirmation
+          ? authError('email_not_confirmed', 'Confirma tu cuenta desde el correo que te enviamos y después inicia sesión.')
+          : authError('session_not_started', 'La cuenta se registró, pero no se pudo iniciar la sesión. Prueba a entrar desde «Iniciar Sesión».');
       }
 
       if (data?.user) {
@@ -203,17 +211,22 @@ export const AuthProvider = ({ children }) => {
   }, [user?.id, fetchProfile]);
 
   const isSuperAdmin = profile?.role === 'superadmin';
+  // Ya se sabe el rol: no hay sesión, llegó el perfil o falló su lectura
+  const profileResolved = !user || profile?.id === user.id || profileFailedFor === user.id;
+  const isSuspended = Boolean(profile?.suspended_at);
 
   const value = useMemo(() => ({
     user,
     profile,
     isSuperAdmin,
+    isSuspended,
+    profileResolved,
     loading,
     signInWithPassword,
     signUp,
     signOut,
     refreshProfile,
-  }), [user, profile, isSuperAdmin, loading, signInWithPassword, signUp, signOut, refreshProfile]);
+  }), [user, profile, isSuperAdmin, isSuspended, profileResolved, loading, signInWithPassword, signUp, signOut, refreshProfile]);
 
   return (
     <AuthContext.Provider value={value}>

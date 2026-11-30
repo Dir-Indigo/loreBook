@@ -29,32 +29,33 @@ import {
   WRITING_WIDTHS,
   SIZE_LIMITS,
 } from '../../hooks/useWritingPrefs';
+import { useTranslations } from 'next-intl';
 
 const LINE_SPACINGS = [
-  { value: 1.5, label: 'Compacto' },
-  { value: 1.85, label: 'Normal' },
-  { value: 2.2, label: 'Amplio' },
+  { value: 1.5, id: 'compact' },
+  { value: 1.85, id: 'normal' },
+  { value: 2.2, id: 'wide' },
 ];
 
 // Cada entrada del menú "Vista" abre un submenú lateral con sus opciones
 const SUBMENUS = [
-  { key: 'theme', label: 'Tema', icon: PaletteOutlinedIcon },
-  { key: 'font', label: 'Fuente', icon: FontDownloadOutlinedIcon },
-  { key: 'lineHeight', label: 'Interlineado', icon: FormatLineSpacingIcon },
-  { key: 'width', label: 'Ancho del texto', icon: WidthNormalOutlinedIcon },
+  { key: 'theme', icon: PaletteOutlinedIcon },
+  { key: 'font', icon: FontDownloadOutlinedIcon },
+  { key: 'lineHeight', icon: FormatLineSpacingIcon },
+  { key: 'width', icon: WidthNormalOutlinedIcon },
 ];
 
-const optionsFor = (key, prefs) => {
+const optionsFor = (key, prefs, t) => {
   if (key === 'theme') {
-    return Object.entries(WRITING_THEMES).map(([value, t]) => ({ value, label: t.label, selected: prefs.theme === value }));
+    return Object.keys(WRITING_THEMES).map((value) => ({ value, label: t(`themes.${value}`), selected: prefs.theme === value }));
   }
   if (key === 'font') {
-    return Object.entries(WRITING_FONTS).map(([value, f]) => ({ value, label: f.label, selected: prefs.font === value, fontFamily: f.family }));
+    return Object.entries(WRITING_FONTS).map(([value, f]) => ({ value, label: t(`fonts.${value}`), selected: prefs.font === value, fontFamily: f.family }));
   }
   if (key === 'lineHeight') {
-    return LINE_SPACINGS.map(({ value, label }) => ({ value, label, selected: Math.abs(prefs.lineHeight - value) < 0.03 }));
+    return LINE_SPACINGS.map(({ value, id }) => ({ value, label: t(`spacing.${id}`), selected: Math.abs(prefs.lineHeight - value) < 0.03 }));
   }
-  return Object.entries(WRITING_WIDTHS).map(([value, label]) => ({ value, label, selected: prefs.width === value }));
+  return Object.keys(WRITING_WIDTHS).map((value) => ({ value, label: t(`widths.${value}`), selected: prefs.width === value }));
 };
 
 /**
@@ -63,6 +64,7 @@ const optionsFor = (key, prefs) => {
  * Con `compact` (teléfono) los controles son más estrechos y las opciones se abren dentro del mismo menú.
  */
 export default function WritingToolbar({ onBold, prefs, onChangePrefs, onResetPrefs, tone, compact = false }) {
+  const t = useTranslations('writingToolbar');
   const [menuAnchor, setMenuAnchor] = useState(null);
   const [subMenu, setSubMenu] = useState({ key: null, anchor: null });
   const keepSelection = (e) => e.preventDefault();
@@ -79,7 +81,7 @@ export default function WritingToolbar({ onBold, prefs, onChangePrefs, onResetPr
   };
 
   const optionItems = subMenu.key
-    ? optionsFor(subMenu.key, prefs).map((option) => (
+    ? optionsFor(subMenu.key, prefs, t).map((option) => (
         <MenuItem key={option.value} onClick={() => choose(subMenu.key, option.value)}>
           <ListItemIcon sx={{ minWidth: 28 }}>
             {option.selected && <CheckIcon fontSize="small" />}
@@ -98,28 +100,28 @@ export default function WritingToolbar({ onBold, prefs, onChangePrefs, onResetPr
   return (
     <Box
       role="group"
-      aria-label="Formato del texto"
+      aria-label={t('textFormat')}
       sx={{ display: 'flex', flexShrink: 0, alignItems: 'center', height: compact ? 36 : 34, border: 1, borderColor, borderRadius: 1.8, bgcolor: tone ? 'transparent' : 'background.paper', overflow: 'hidden' }}
     >
-      <Tooltip title="Negrita (Ctrl+B)">
+      <Tooltip title={t('boldTooltip')}>
         <IconButton
           size="small"
           onMouseDown={keepSelection}
           onClick={onBold}
-          aria-label="Negrita"
+          aria-label={t('bold')}
           sx={{ width: compact ? 32 : 36, height: '100%', borderRadius: 0, borderRight: 1, borderColor, color: 'inherit' }}
         >
           <FormatBoldIcon sx={{ fontSize: 18 }} />
         </IconButton>
       </Tooltip>
 
-      <Tooltip title="Letra más pequeña">
+      <Tooltip title={t('smaller')}>
         <span>
           <IconButton
             size="small"
             onClick={() => onChangePrefs({ size: prefs.size - 1 })}
             disabled={prefs.size <= SIZE_LIMITS.min}
-            aria-label="Reducir tamaño de letra"
+            aria-label={t('decrease')}
             sx={{ width: compact ? 28 : 30, height: 32, borderRadius: 0, color: 'inherit' }}
           >
             <RemoveIcon sx={{ fontSize: 16 }} />
@@ -129,13 +131,13 @@ export default function WritingToolbar({ onBold, prefs, onChangePrefs, onResetPr
       <Box component="span" sx={{ minWidth: compact ? 20 : 24, textAlign: 'center', fontSize: '0.8rem', fontWeight: 700 }}>
         {prefs.size}
       </Box>
-      <Tooltip title="Letra más grande">
+      <Tooltip title={t('larger')}>
         <span>
           <IconButton
             size="small"
             onClick={() => onChangePrefs({ size: prefs.size + 1 })}
             disabled={prefs.size >= SIZE_LIMITS.max}
-            aria-label="Aumentar tamaño de letra"
+            aria-label={t('increase')}
             sx={{ width: compact ? 28 : 30, height: 32, borderRadius: 0, color: 'inherit' }}
           >
             <AddIcon sx={{ fontSize: 16 }} />
@@ -148,12 +150,12 @@ export default function WritingToolbar({ onBold, prefs, onChangePrefs, onResetPr
         color="inherit"
         endIcon={compact ? null : <KeyboardArrowDownIcon sx={{ fontSize: 18 }} />}
         onClick={(e) => setMenuAnchor(e.currentTarget)}
-        aria-label={compact ? 'Vista del texto' : undefined}
+        aria-label={compact ? t('textView') : undefined}
         aria-haspopup="menu"
         aria-expanded={Boolean(menuAnchor)}
         sx={{ height: '100%', minWidth: compact ? 36 : 64, py: 0, px: compact ? 0 : 1.2, borderRadius: 0, borderLeft: 1, borderColor, textTransform: 'none', fontWeight: 700, fontSize: '0.8rem' }}
       >
-        {compact ? <TextFieldsIcon sx={{ fontSize: 19 }} /> : 'Vista'}
+        {compact ? <TextFieldsIcon sx={{ fontSize: 19 }} /> : t('view')}
       </Button>
 
       {/* Menú principal */}
@@ -167,12 +169,12 @@ export default function WritingToolbar({ onBold, prefs, onChangePrefs, onResetPr
           <MenuItem key="back" onClick={() => setSubMenu({ key: null, anchor: null })} sx={{ gap: 1, borderBottom: 1, borderColor: 'divider' }}>
             <ArrowBackIcon fontSize="small" />
             <ListItemText primaryTypographyProps={{ fontSize: '0.85rem', fontWeight: 800 }}>
-              {SUBMENUS.find((item) => item.key === subMenu.key)?.label}
+              {t(`menus.${subMenu.key}`)}
             </ListItemText>
           </MenuItem>,
           ...optionItems,
         ] : [
-          ...SUBMENUS.map(({ key, label, icon: Icon }) => (
+          ...SUBMENUS.map(({ key, icon: Icon }) => (
             <MenuItem
               key={key}
               selected={subMenu.key === key}
@@ -180,7 +182,7 @@ export default function WritingToolbar({ onBold, prefs, onChangePrefs, onResetPr
               onMouseEnter={compact ? undefined : (e) => setSubMenu({ key, anchor: e.currentTarget })}
             >
               <ListItemIcon><Icon fontSize="small" /></ListItemIcon>
-              <ListItemText primaryTypographyProps={{ fontSize: '0.85rem' }}>{label}</ListItemText>
+              <ListItemText primaryTypographyProps={{ fontSize: '0.85rem' }}>{t(`menus.${key}`)}</ListItemText>
               <ChevronRightIcon fontSize="small" sx={{ ml: 1, color: 'text.secondary' }} />
             </MenuItem>
           )),
@@ -194,7 +196,7 @@ export default function WritingToolbar({ onBold, prefs, onChangePrefs, onResetPr
             onMouseEnter={compact ? undefined : () => setSubMenu({ key: null, anchor: null })}
           >
             <ListItemIcon><RestartAltIcon fontSize="small" /></ListItemIcon>
-            <ListItemText primaryTypographyProps={{ fontSize: '0.85rem' }}>Restablecer vista</ListItemText>
+            <ListItemText primaryTypographyProps={{ fontSize: '0.85rem' }}>{t('reset')}</ListItemText>
           </MenuItem>,
         ]}
       </Menu>

@@ -22,8 +22,15 @@ import DifferenceIcon from '@mui/icons-material/Difference';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import { useManuscriptCore } from '../../context/ManuscriptContext';
 import IconAction from '../common/IconAction';
+import { useLocale, useTranslations } from 'next-intl';
+import { DEFAULT_LOCALE } from '../../i18n/config';
+import { useListLabel } from '../../i18n/lists';
 
 export default function VersionHistoryDrawer({ open, onClose }) {
+  const t = useTranslations('backups');
+  const tCommon = useTranslations('common');
+  const listText = useListLabel();
+  const locale = useLocale();
   const {
     activeChapter,
     versions,
@@ -50,7 +57,7 @@ export default function VersionHistoryDrawer({ open, onClose }) {
   const formatDate = (isoStr) => {
     if (!isoStr) return '';
     const date = new Date(isoStr);
-    return date.toLocaleDateString(undefined, {
+    return date.toLocaleDateString(locale === DEFAULT_LOCALE ? undefined : locale, {
       day: '2-digit',
       month: 'short',
       year: 'numeric',
@@ -79,24 +86,24 @@ export default function VersionHistoryDrawer({ open, onClose }) {
             <HistoryIcon color="primary" />
             <Box>
               <Typography variant="subtitle1" sx={{ fontWeight: 800, lineHeight: 1.2 }}>
-                Copias de seguridad
+                {t('title')}
               </Typography>
               <Typography variant="caption" color="text.secondary" noWrap>
-                {activeChapter?.title || 'Capítulo'}
+                {activeChapter?.title || t('chapter')}
               </Typography>
             </Box>
           </Box>
-          <IconAction label="Cerrar historial" size="small" onClick={onClose}>
+          <IconAction label={t('closeHistory')} size="small" onClick={onClose}>
             <CloseIcon fontSize="small" />
           </IconAction>
         </Box>
 
         <Box sx={{ px: 2, pt: 1.5 }}>
           <Typography variant="caption" color="text.secondary">
-            Se conservan las {maxVersions} copias más recientes de cada capítulo.
+            {t('keptText', { max: maxVersions })}
             {skipCopyConfirm && (
               <Button size="small" onClick={() => setSkipCopyConfirm(false)} sx={{ textTransform: 'none', fontSize: '0.72rem', ml: 0.5, p: 0, minWidth: 0 }}>
-                Volver a mostrar el aviso al reemplazar
+                {t('showAgain')}
               </Button>
             )}
           </Typography>
@@ -112,7 +119,7 @@ export default function VersionHistoryDrawer({ open, onClose }) {
             <Box sx={{ textAlign: 'center', py: 8 }}>
               <CommitIcon sx={{ fontSize: 48, opacity: 0.3, mb: 1 }} />
               <Typography variant="body2" color="text.secondary">
-                Aún no hay copias de seguridad de este capítulo.
+                {t('empty')}
               </Typography>
             </Box>
           ) : (
@@ -146,7 +153,7 @@ export default function VersionHistoryDrawer({ open, onClose }) {
                         {isLatest && (
                           <Chip
                             size="small"
-                            label="Más reciente"
+                            label={t('latest')}
                             color="success"
                             variant="outlined"
                             sx={{ fontWeight: 700, height: 20, fontSize: '0.65rem' }}
@@ -162,13 +169,13 @@ export default function VersionHistoryDrawer({ open, onClose }) {
 
                     {/* Commit message */}
                     <Typography variant="body2" sx={{ fontWeight: 700, mb: 1, wordBreak: 'break-word' }}>
-                      {v.commit_message}
+                      {listText('versionNote', v.commit_message)}
                     </Typography>
 
                     {/* Stats & Actions */}
                     <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mt: 0.5 }}>
                       <Typography variant="caption" color="text.secondary">
-                        {v.word_count || 0} palabras
+                        {t('words', { count: v.word_count || 0 })}
                       </Typography>
 
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8 }}>
@@ -181,7 +188,7 @@ export default function VersionHistoryDrawer({ open, onClose }) {
                             onClick={() => setConfirmVersionToRestore(v)}
                             sx={{ fontSize: '0.7rem', py: 0.2, px: 0.8, textTransform: 'none', borderRadius: 1.5 }}
                           >
-                            Restaurar
+                            {t('restore')}
                           </Button>
                         )}
                       </Box>
@@ -201,19 +208,19 @@ export default function VersionHistoryDrawer({ open, onClose }) {
         maxWidth="xs"
         PaperProps={{ sx: { borderRadius: 3, p: 1 } }}
       >
-        <DialogTitle sx={{ fontWeight: 800 }}>¿Restaurar esta copia?</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 800 }}>{t('restoreTitle')}</DialogTitle>
         <DialogContent>
           <Typography variant="body2" color="text.secondary">
-            Se reemplazará el texto actual del capítulo por el de la copia{' '}
-            <strong>#{confirmVersionToRestore?.version_number}</strong> ({confirmVersionToRestore?.commit_message}).
+            {t('restoreText')}{' '}
+            <strong>#{confirmVersionToRestore?.version_number}</strong> ({listText('versionNote', confirmVersionToRestore?.commit_message)}).
           </Typography>
           <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
-            Atención: lo que hayas escrito después de esa copia se perderá. Si quieres conservarlo, crea primero una copia de seguridad.
+            {t('restoreWarning')}
           </Typography>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
           <Button onClick={() => setConfirmVersionToRestore(null)} color="inherit" disabled={restoring}>
-            Cancelar
+            {tCommon('cancel')}
           </Button>
           <Button
             onClick={handleConfirmRestore}
@@ -222,7 +229,7 @@ export default function VersionHistoryDrawer({ open, onClose }) {
             disabled={restoring}
             sx={{ fontWeight: 700, borderRadius: 2 }}
           >
-            {restoring ? 'Restaurando...' : 'Sí, Restaurar'}
+            {restoring ? t('restoring') : t('restoreConfirm')}
           </Button>
         </DialogActions>
       </Dialog>
