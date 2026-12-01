@@ -20,6 +20,10 @@ const AuthContext = createContext({
 const EMAIL_IN_USE_MESSAGE = 'Ese correo ya está en uso. Inicia sesión con él o regístrate con otro.';
 // El código permite mostrar cada error en el idioma de la persona
 const authError = (code, message) => Object.assign(new Error(message), { code });
+const isAuthError = (error) =>
+  error?.status === 401 ||
+  error?.code === 'PGRST301' ||
+  /jwt|token.*expired|invalid claim/i.test(error?.message || '');
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
@@ -41,6 +45,7 @@ export const AuthProvider = ({ children }) => {
   const fetchProfile = useCallback(async (userId) => {
     if (!userId) {
       setProfile(null);
+      setProfileFailedFor(null);
       currentProfileIdRef.current = null;
       return null;
     }
@@ -49,18 +54,36 @@ export const AuthProvider = ({ children }) => {
       return profileRef.current;
     }
     currentProfileIdRef.current = userId;
-    const { data, error } = await supabase
+    const queryProfile = () => supabase
         .from('profiles')
         .select('*')
         .eq('id', userId)
         .single();
+
+    let { data, error } = await queryProfile();
+    let authFailed = false;
+    if (error && isAuthError(error)) {
+      const { data: refreshData, error: refreshError } = await supabase.auth.refreshSession();
+      if (!refreshError && refreshData?.session?.user) {
+        ({ data, error } = await queryProfile());
+        authFailed = Boolean(error && isAuthError(error));
+      } else if (!refreshError || !refreshError.status || refreshError.status >= 400) {
+        authFailed = refreshError?.name !== 'AuthRetryableFetchError';
+      }
+    }
+
     if (!error && data) {
+      setProfileFailedFor(null);
       setProfile(data);
       return data;
-    } else {
-      currentProfileIdRef.current = null; // Resetear en caso de fallo
-      setProfileFailedFor(userId);
     }
+
+    currentProfileIdRef.current = null; // Resetear en caso de fallo
+    if (authFailed) {
+      await supabase.auth.signOut({ scope: 'local' });
+      return null;
+    }
+    setProfileFailedFor(userId);
     return null;
   }, []);
 
@@ -72,6 +95,7 @@ export const AuthProvider = ({ children }) => {
         const { data: { session } } = await supabase.auth.getSession();
         if (mounted) {
           if (session?.user) {
+            hadSessionRef.current = true;
             setUser(session.user);
             await fetchProfile(session.user.id);
           } else {
@@ -108,6 +132,7 @@ export const AuthProvider = ({ children }) => {
         manualSignOutRef.current = false;
         setUser(null);
         setProfile(null);
+        setProfileFailedFor(null);
         currentProfileIdRef.current = null;
       }
       setLoading(false);

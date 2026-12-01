@@ -24,7 +24,7 @@ export default function DashboardPage() {
 
   const storyPending = Boolean(activeStoryId) && settledStoryId !== activeStoryId;
 
-  if (authLoading || storiesLoading || dataLoading || storyPending) {
+  if (authLoading || !user || storiesLoading || dataLoading || storyPending) {
     return <WorkspaceSkeleton storyTitle={activeStory?.title} />;
   }
 

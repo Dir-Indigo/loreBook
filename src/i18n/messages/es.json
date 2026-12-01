@@ -2160,7 +2160,7 @@
     "about": {
       "summary": "Cómo va la plataforma y su etapa de pruebas.",
       "users": "Cuentas registradas, su actividad y su acceso.",
-      "feedback": "Sugerencias y quejas de quienes usan la plataforma."
+      "feedback": "Sugerencias y errores de quienes usan la plataforma."
     },
     "activity": {
       "stories": "{count, plural, one {# historia} other {# historias}}",
@@ -2248,14 +2248,14 @@
     "displayedRows": "{from}–{to} de {count}"
   },
   "feedbackBox": {
-    "button": "Sugerencias y quejas",
-    "title": "Sugerencias y quejas",
+    "button": "Sugerencias y errores",
+    "title": "Sugerencias y errores",
     "intro": "Cuéntanos qué mejorarías o qué te está fallando.",
     "close": "Cerrar",
     "kindLabel": "Tipo de mensaje",
     "kind": {
       "suggestion": "Sugerencia",
-      "complaint": "Queja"
+      "complaint": "Error"
     },
     "message": "Tu mensaje",
     "placeholder": {

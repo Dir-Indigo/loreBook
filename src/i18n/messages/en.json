@@ -2160,7 +2160,7 @@
     "about": {
       "summary": "How the platform and its testing stage are going.",
       "users": "Registered accounts, their activity and access.",
-      "feedback": "Suggestions and complaints from the people using the platform."
+      "feedback": "Suggestions and errors from the people using the platform."
     },
     "activity": {
       "stories": "{count, plural, one {# story} other {# stories}}",
@@ -2248,14 +2248,14 @@
     "displayedRows": "{from}–{to} of {count}"
   },
   "feedbackBox": {
-    "button": "Suggestions and complaints",
-    "title": "Suggestions and complaints",
+    "button": "Suggestions and errors",
+    "title": "Suggestions and errors",
     "intro": "Tell us what you would improve or what is going wrong.",
     "close": "Close",
     "kindLabel": "Message type",
     "kind": {
       "suggestion": "Suggestion",
-      "complaint": "Complaint"
+      "complaint": "Error"
     },
     "message": "Your message",
     "placeholder": {

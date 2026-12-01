@@ -15,20 +15,22 @@ const PUBLIC_PAGES = ['/', '/login', '/404'];
  */
 export default function AccountGate({ adminPage, children }) {
   const router = useRouter();
-  const { isSuperAdmin, isSuspended, loading, profileResolved } = useAuth();
+  const { user, isSuperAdmin, isSuspended, loading, profileResolved } = useAuth();
 
   const isPublicPage = PUBLIC_PAGES.includes(router.pathname);
   const isAdminPage = router.pathname.startsWith('/admin');
-  // Hasta saber el rol no se dibuja ninguna de las dos partes
+  // Hasta saber la sesión y el rol no se dibuja ninguna de las dos partes
   const waiting = !isPublicPage && (loading || !profileResolved);
-  const mustLeave = !isPublicPage && !isAdminPage && !waiting && isSuperAdmin;
+  const mustSignIn = !isPublicPage && !loading && !user;
+  const mustLeave = !isPublicPage && !isAdminPage && !waiting && !mustSignIn && isSuperAdmin;
 
   useEffect(() => {
-    if (mustLeave) router.replace('/admin');
-  }, [mustLeave, router]);
+    if (mustSignIn) router.replace('/login');
+    else if (mustLeave) router.replace('/admin');
+  }, [mustSignIn, mustLeave, router]);
 
   if (isPublicPage) return children;
-  if (waiting || mustLeave) return <CustomLoading fullscreen />;
+  if (waiting || mustSignIn || mustLeave) return <CustomLoading fullscreen />;
   if (isAdminPage) return <AdminLayout>{adminPage}</AdminLayout>;
   if (isSuspended) return <SuspendedScreen />;
   return children;
