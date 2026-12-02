@@ -10,6 +10,7 @@ import { quickNoteController } from '../controllers/quickNoteController';
 import { chapterController } from '../controllers/chapterController';
 import { adminController } from '../controllers/adminController';
 import { feedbackController } from '../controllers/feedbackController';
+import { contentFolderController } from '../controllers/contentFolderController';
 
 /**
  * ApiService Facade (RF-5.1, RF-5.2)
@@ -72,6 +73,13 @@ export const ApiService = {
     update: (id, data, setLoading) => bridge('UPDATE_CHAR_FOLDER', 'public.character_folders', characterFolderController.update, setLoading, id, data),
     delete: (id, storyId, setLoading) => bridge('DELETE_CHAR_FOLDER', 'public.character_folders', characterFolderController.delete, setLoading, id, storyId),
     ensureDefaultFolder: (storyId, setLoading) => bridge('ENSURE_DEFAULT_CHAR_FOLDER', 'public.character_folders', characterFolderController.ensureDefaultFolder, setLoading, storyId),
+  },
+
+  contentFolders: {
+    getAll: (storyId, setLoading) => bridge('GET_CONTENT_FOLDERS', 'public.content_folders', contentFolderController.getAll, setLoading, storyId),
+    create: (data, setLoading) => bridge('CREATE_CONTENT_FOLDER', 'public.content_folders', contentFolderController.create, setLoading, data),
+    update: (id, data, setLoading) => bridge('UPDATE_CONTENT_FOLDER', 'public.content_folders', contentFolderController.update, setLoading, id, data),
+    delete: (id, setLoading) => bridge('DELETE_CONTENT_FOLDER', 'public.content_folders', contentFolderController.delete, setLoading, id),
   },
 
   characterTags: {

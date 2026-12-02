@@ -26,6 +26,7 @@ import CustomButton from '../common/CustomButton';
 import Illustration from '../common/Illustration';
 import { APP_CONFIG } from '../../constants/constants';
 import { corkBoardSx } from '../../constants/corkStyles';
+import { SMALL_PHONE_QUERY } from '../../constants/smallPhone';
 import { useLoreTheme } from '../../context/ThemeContext';
 import { useWorkspaceView } from '../../context/WorkspaceViewContext';
 import { useTranslations } from 'next-intl';
@@ -93,6 +94,7 @@ export default function TimelineCanvas({
   const reactFlowInstanceRef = useRef(null);
   const theme = useTheme();
   const isNarrow = useMediaQuery(theme.breakpoints.down('md'));
+  const isSmallPhone = useMediaQuery(SMALL_PHONE_QUERY);
 
   // Compact mode: selector del navbar OR auto-trigger at extreme zoom
   // Threshold muy bajo: sólo colapsa automáticamente con zoom muy extremo (Ctrl+Scroll muy alejado)
@@ -617,6 +619,8 @@ export default function TimelineCanvas({
             boxShadow: '0 4px 16px rgba(0,0,0,0.12)',
             cursor: 'grab',
             touchAction: 'none',
+            // En un teléfono angosto el minimapa a tamaño completo tapa medio lienzo
+            ...(isSmallPhone && { width: 128, height: 96 }),
           }}
         />
       </ReactFlow>

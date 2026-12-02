@@ -13,6 +13,8 @@ import {
   TextField,
   Avatar,
 } from '@mui/material';
+import { alpha } from '@mui/material/styles';
+import FilterListIcon from '@mui/icons-material/FilterList';
 import FolderOpenIcon from '@mui/icons-material/FolderOpen';
 import FolderIcon from '@mui/icons-material/Folder';
 import FolderSpecialIcon from '@mui/icons-material/FolderSpecial';
@@ -30,6 +32,7 @@ import PublicOutlinedIcon from '@mui/icons-material/PublicOutlined';
 import IconAction from '../common/IconAction';
 import { DEFAULT_ENTITY_COLOR } from '../../constants/constants';
 import { characterAvatarSx } from '../../constants/characterAvatarStyles';
+import { getCharactersInFolder, isLooseCharacter } from '../../utils/characterFolders';
 import {
   treeSectionSx, treeHeaderSx, treeIconSx, treeTitleSx, treeCountSx, treeBodySx, treeRowSx,
   revealActionsSx, treeInlineInputSx,
@@ -37,7 +40,7 @@ import {
 import { useTranslations } from 'next-intl';
 import { useListLabel } from '../../i18n/lists';
 
-const FOLDER_COLORS = [
+export const FOLDER_COLORS = [
   '#8c6d53', '#6d7a8c', '#5a8c6d', '#8c5a6d',
   '#7a6d8c', '#8c7a5a', '#5a6d8c', '#6d8c5a',
   '#8c6d6d', '#6d8c8c', '#8c8c5a', '#7a5a8c',
@@ -95,6 +98,7 @@ export default function CharacterFolderTreeItem({
   folders = [],
   characters = [],
   level = 0,
+  isRoot = false,
   activeFolderId,
   creatingInParentId = null,
   onStartCreateFolder,
@@ -125,16 +129,20 @@ export default function CharacterFolderTreeItem({
 
   const children = folders.filter((f) => f.parent_folder_id === folder.id);
   
-  // Characters belonging to this folder (or if default/principal, also include characters with null folder_id)
+  // Characters belonging to this folder (la Principal recoge además los que no están en ninguna)
   const isDefault = Boolean(folder.is_default || folder.name?.toLowerCase() === 'principal');
-  const folderChars = characters.filter((c) => 
-    c.folder_id === folder.id || (isDefault && !c.folder_id)
+  const folderChars = characters.filter((c) =>
+    c.folder_id === folder.id || (isDefault && isLooseCharacter(c, folders))
   );
+  // El número de la carpeta suma también lo que hay en sus subcarpetas; la lista, solo lo propio
+  const mainFolderId = folders.find((f) => f.is_default || f.name?.toLowerCase() === 'principal')?.id;
+  const totalCharacters = getCharactersInFolder(characters, folders, folder.id, mainFolderId).length;
 
   const hasChildren = children.length > 0;
   const hasCharacters = folderChars.length > 0;
   const hasExpandableContent = hasChildren || hasCharacters;
   const isActive = activeFolderId === folder.id;
+  const isShowingAll = isRoot && activeFolderId === 'all'; // la raíz queda marcada cuando se ven todos
   const isCreatingChildHere = creatingInParentId === folder.id;
 
   useEffect(() => {
@@ -207,7 +215,7 @@ export default function CharacterFolderTreeItem({
       <Box
         onClick={(e) => {
           e.stopPropagation();
-          const selectingAnotherFolder = activeFolderId !== folder.id;
+          const selectingAnotherFolder = !isShowingAll && activeFolderId !== folder.id;
           if (hasExpandableContent) {
             if (selectingAnotherFolder) {
               setOpen(true);
@@ -218,13 +226,20 @@ export default function CharacterFolderTreeItem({
           if (onSelectFolder) onSelectFolder(folder.id);
         }}
         sx={{
-          ...treeHeaderSx(isActive),
+          ...treeHeaderSx(isActive || isShowingAll),
+          // La carpeta que está filtrando la sección se marca con su propio color
+          ...(isActive && {
+            bgcolor: alpha(folder.color || DEFAULT_ENTITY_COLOR, 0.22),
+            boxShadow: `inset 0 0 0 1.5px ${folder.color || DEFAULT_ENTITY_COLOR}`,
+            '&:hover': { bgcolor: alpha(folder.color || DEFAULT_ENTITY_COLOR, 0.3) },
+          }),
           ...revealActionsSx('folder-actions', 'folder-meta'),
         }}
       >
         {/* Expand / Collapse arrow */}
         {hasExpandableContent ? (
           <IconAction label={open ? t('collapse') : t('expand')}
+            tooltip={false}
             size="small"
             onClick={(e) => {
               e.stopPropagation();
@@ -274,10 +289,14 @@ export default function CharacterFolderTreeItem({
           </Typography>
         )}
 
+        {isActive && !editingName && (
+          <FilterListIcon titleAccess={t('filtering')} sx={{ fontSize: 16, flexShrink: 0, color: 'text.primary' }} />
+        )}
+
         {/* Total de personajes */}
         {!editingName && (
           <Typography component="span" className="folder-meta" sx={treeCountSx}>
-            {folderChars.length}
+            {totalCharacters}
           </Typography>
         )}
 

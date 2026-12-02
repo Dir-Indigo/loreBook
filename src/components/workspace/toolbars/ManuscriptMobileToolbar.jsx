@@ -24,6 +24,7 @@ import DifferenceIcon from '@mui/icons-material/Difference';
 
 import { useManuscriptCore } from '../../../context/ManuscriptContext';
 import WritingToolbar from '../../manuscript/WritingToolbar';
+import { useChapterMenu } from '../../folders/chapterMenu';
 import { useTranslations } from 'next-intl';
 
 const controlSx = {
@@ -70,6 +71,8 @@ export default function ManuscriptMobileToolbar({ statuses }) {
 
   const [chapterAnchor, setChapterAnchor] = useState(null);
   const [moreAnchor, setMoreAnchor] = useState(null);
+  const tFolders = useTranslations('contentFolders');
+  const chapterMenu = useChapterMenu(chapters);
 
   const runMore = (action) => {
     setMoreAnchor(null);
@@ -158,28 +161,19 @@ export default function ManuscriptMobileToolbar({ statuses }) {
       >
         <Box sx={{ px: 2, py: 0.5, borderBottom: 1, borderColor: 'divider' }}>
           <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary' }}>
-            {t('chaptersHeading', { count: chapters.length })}
+            {chapterMenu.activeFolder
+              ? tFolders('folder', { name: chapterMenu.activeFolder.name })
+              : t('chaptersHeading', { count: chapters.length })}
           </Typography>
         </Box>
-        {chapters.map((chapter, index) => (
-          <MenuItem
-            key={chapter.id}
-            selected={chapter.id === activeChapterId}
-            onClick={() => {
-              setActiveChapterId(chapter.id);
-              setChapterAnchor(null);
-            }}
-            sx={{ gap: 1.2, py: 1.1 }}
-          >
-            <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary', width: 16 }}>
-              {index + 1}
-            </Typography>
-            <Typography variant="body2" noWrap sx={{ fontWeight: chapter.id === activeChapterId ? 800 : 500, flexGrow: 1 }}>
-              {chapter.title}
-            </Typography>
-            {chapter.id === activeChapterId && <CheckIcon fontSize="small" color="primary" />}
-          </MenuItem>
-        ))}
+        {chapterMenu.renderEntries({
+          activeChapterId,
+          onPick: (chapterId) => {
+            setActiveChapterId(chapterId);
+            setChapterAnchor(null);
+          },
+          itemSx: { py: 1.1 },
+        })}
       </Menu>
 
       <Menu

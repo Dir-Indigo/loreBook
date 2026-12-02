@@ -25,10 +25,14 @@ import LightbulbOutlinedIcon from '@mui/icons-material/LightbulbOutlined';
 import SendIcon from '@mui/icons-material/Send';
 import PublicIcon from '@mui/icons-material/Public';
 import BookmarkBorderIcon from '@mui/icons-material/BookmarkBorder';
+import FolderIcon from '@mui/icons-material/Folder';
 import { useStory } from '../../../context/StoryContext';
 import { useQuickNotes, NOTE_COLORS, NOTE_STATUSES, compareNotes } from '../../../context/QuickNotesContext';
 import { useWorkspace } from '../../../context/WorkspaceContext';
 import { useWorkspaceView } from '../../../context/WorkspaceViewContext';
+import { useContentFolders, FOLDER_KINDS } from '../../../context/ContentFoldersContext';
+import { getItemsInBranch, toStoredFolderId } from '../../../utils/folderTree';
+import { useSelectedFolder } from '../../../hooks/useSelectedFolder';
 import CustomLoading from '../../common/CustomLoading';
 import CustomButton from '../../common/CustomButton';
 import IconAction from '../../common/IconAction';
@@ -39,6 +43,7 @@ import { corkBoardSx, boardLabelSx, boardLineColor } from '../../../constants/co
 import IdeaCard from '../../ideas/IdeaCard';
 import EventColorSelector from '../../canvas/EventColorSelector';
 import { useDraft } from '../../../hooks/useDraft';
+import useFilterEntrance from '../../../hooks/useFilterEntrance';
 import { IDEA_CAPTURE_ID } from '../../../utils/focusWhenReady';
 import { useTranslations } from 'next-intl';
 
@@ -66,7 +71,7 @@ function MasonryItem({ children, index = 0 }) {
 
   return (
     // Las notas entran en cascada; el tope evita esperas largas en muros grandes
-    <Box sx={{ gridRowEnd: `span ${span}`, minWidth: 0, animation: `rise-in 440ms cubic-bezier(0.22, 1, 0.36, 1) ${Math.min(index, 12) * 40}ms backwards` }}>
+    <Box data-entrance-item sx={{ gridRowEnd: `span ${span}`, minWidth: 0, animation: `rise-in 440ms cubic-bezier(0.22, 1, 0.36, 1) ${Math.min(index, 12) * 40}ms backwards` }}>
       <div ref={contentRef}>{children}</div>
     </Box>
   );
@@ -197,6 +202,7 @@ function PendingIdeasPile({ loaded, total, loading, onLoad }) {
 export default function CentralizedIdeasPage() {
   const t = useTranslations('ideasView');
   const tStatus = useTranslations('noteStatus');
+  const tFolders = useTranslations('contentFolders');
   const router = useRouter();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
@@ -214,6 +220,8 @@ export default function CentralizedIdeasPage() {
     noteSort,
     setShowAll,
     loadsAll,
+    storyIdeas,
+    storyIdeasLoading,
   } = useQuickNotes();
   const { characters } = useWorkspace();
   const {
@@ -226,7 +234,16 @@ export default function CentralizedIdeasPage() {
     ideasCaptureSlot,
     defaultNoteColor,
     setDefaultNoteColor,
+    ideasFolder,
+    setIdeasFolder,
+    isSubbarOpen,
   } = useWorkspaceView();
+  const { storyId: foldersStoryId, ideaFolders } = useContentFolders();
+  // La carpeta solo acota el muro cuando este muestra la historia a la que pertenece
+  const chosenFolder = useSelectedFolder(FOLDER_KINDS.IDEAS, ideasFolder);
+  const activeFolder = storyFilter === foldersStoryId ? chosenFolder : null;
+  // Con carpeta elegida se parte de todas las ideas de la historia, no solo de la página cargada
+  const loadingNotes = activeFolder ? storyIdeasLoading : notesLoading;
 
   // En pantallas anchas la captura rápida vive en el navbar; en angostas se queda arriba del muro
   const isNarrow = useMediaQuery(theme.breakpoints.down('md'));
@@ -269,6 +286,9 @@ export default function CentralizedIdeasPage() {
     }
   }, [router.query.story_id, setStoryFilter]);
 
+  // Lo que se escribe mirando una carpeta nace dentro de ella
+  const captureFolder = activeFolder && targetStoryId === activeFolder.story_id ? activeFolder : null;
+
   const handleCreateFast = async (e) => {
     if (e) e.preventDefault();
     const text = quickInput.trim();
@@ -283,6 +303,7 @@ export default function CentralizedIdeasPage() {
         color: newColor,
         story_id: targetStoryId ? targetStoryId : null,
         status: 'idea',
+        folder_id: toStoredFolderId(captureFolder?.id),
       });
       ok = Boolean(result && !result.error && result.data);
     } catch (err) {
@@ -298,8 +319,15 @@ export default function CentralizedIdeasPage() {
     [notes, noteSort, stories]
   );
 
+  const sourceNotes = useMemo(
+    () => (activeFolder
+      ? getItemsInBranch([...storyIdeas].sort(compareNotes(noteSort, stories)), ideaFolders, activeFolder.id)
+      : orderedNotes),
+    [activeFolder, storyIdeas, ideaFolders, orderedNotes, noteSort, stories]
+  );
+
   const filteredNotes = useMemo(() => {
-    let result = orderedNotes;
+    let result = sourceNotes;
 
     if (storyFilter === 'global') {
       result = result.filter((n) => !n.story_id);
@@ -317,13 +345,22 @@ export default function CentralizedIdeasPage() {
     }
 
     return result;
-  }, [orderedNotes, storyFilter, ideasStatus, ideasSearch]);
+  }, [sourceNotes, storyFilter, ideasStatus, ideasSearch]);
 
   const scopedNotes = useMemo(() => {
-    if (storyFilter === 'global') return orderedNotes.filter((n) => !n.story_id);
-    if (storyFilter !== 'all') return orderedNotes.filter((n) => n.story_id === storyFilter);
-    return orderedNotes;
-  }, [orderedNotes, storyFilter]);
+    if (storyFilter === 'global') return sourceNotes.filter((n) => !n.story_id);
+    if (storyFilter !== 'all') return sourceNotes.filter((n) => n.story_id === storyFilter);
+    return sourceNotes;
+  }, [sourceNotes, storyFilter]);
+
+  // Al cambiar un filtro o el orden, las notas vuelven a entrar
+  const listRef = useRef(null);
+  useFilterEntrance(
+    listRef,
+    '[data-entrance-item]',
+    [storyFilter, ideasStatus, noteSort, activeFolder?.id].join('|'),
+    (ideasSearch || '').trim().toLowerCase(),
+  );
 
   // La pila sigue a la vista mientras trae lo que falta: se pulsa al final del muro y ahí se ve el avance
   const [loadingRest, setLoadingRest] = useState(false);
@@ -340,6 +377,7 @@ export default function CentralizedIdeasPage() {
   };
 
   const showPile =
+    !activeFolder &&
     notes.length < totalCount &&
     (!notesLoading || (loadingRest && filteredNotes.length > 0));
   const pendingPile = showPile ? (
@@ -387,7 +425,7 @@ export default function CentralizedIdeasPage() {
             if (mirrorRef.current) mirrorRef.current.scrollTop = e.target.scrollTop;
           },
         }}
-        placeholder={t('capturePlaceholder')}
+        placeholder={captureFolder ? tFolders('writeIn', { name: captureFolder.name }) : t('capturePlaceholder')}
         fullWidth
         size="small"
         onKeyDown={(e) => {
@@ -484,7 +522,7 @@ export default function CentralizedIdeasPage() {
 
   return (
     <Box sx={{ flexGrow: 1, overflowY: 'auto', p: { xs: 0.8, sm: 2.5 }, ...corkBoardSx }}>
-        <Container maxWidth="xl" disableGutters sx={{ px: { xs: 0.5, sm: 2 } }}>
+        <Container ref={listRef} maxWidth="xl" disableGutters sx={{ px: { xs: 0.5, sm: 2 } }}>
           {!hasWorkspaceNavbar && (
             <>
           {/* Header Compacto */}
@@ -547,19 +585,37 @@ export default function CentralizedIdeasPage() {
             </Paper>
           )}
 
+          {/* Con la barra de filtros recogida, la carpeta elegida sigue a la vista */}
+          {activeFolder && hasWorkspaceNavbar && !isSubbarOpen && (
+            <Box sx={{ display: 'flex', mb: 1.2 }}>
+              <Chip
+                size="small"
+                icon={<FolderIcon sx={{ color: `${activeFolder.color} !important` }} />}
+                label={activeFolder.name}
+                onDelete={() => setIdeasFolder('all')}
+                sx={{ height: 28, maxWidth: '100%', fontWeight: 700, bgcolor: 'background.paper', border: 1, borderColor: activeFolder.color }}
+              />
+            </Box>
+          )}
+
           {/* ─── Main Content Display ─────────────────────────────────────── */}
           {/* Al recargar (orden o "cargar todas") se mantienen las tarjetas visibles */}
-          {notesLoading && filteredNotes.length > 0 && <LinearProgress sx={{ mb: 1.5, borderRadius: 1 }} />}
-          {notesLoading && filteredNotes.length === 0 ? (
+          {loadingNotes && filteredNotes.length > 0 && <LinearProgress sx={{ mb: 1.5, borderRadius: 1 }} />}
+          {loadingNotes && filteredNotes.length === 0 ? (
             <Box sx={{ ...boardLabelSx, py: 2 }}>
               <CustomLoading message={t('loadingIdeas')} />
             </Box>
           ) : filteredNotes.length === 0 ? (
-            <Box sx={{ ...boardLabelSx, textAlign: 'center', py: 4, px: 2, mt: 3, animation: 'soft-fade-in 420ms ease-out' }}>
+            <Box data-entrance-item sx={{ ...boardLabelSx, textAlign: 'center', py: 4, px: 2, mt: 3, animation: 'soft-fade-in 420ms ease-out' }}>
               <Illustration name={ideasSearch ? 'search' : 'ideas'} width={{ xs: 190, sm: 250 }} sx={{ mb: 1.5 }} />
               <Typography variant="h6" sx={{ fontWeight: 700, color: 'text.secondary', fontSize: '1rem' }}>
-                {ideasSearch ? t('noMatch') : t('noneInFilter')}
+                {ideasSearch ? t('noMatch') : activeFolder && !scopedNotes.length ? tFolders('emptyFolderIdeas') : t('noneInFilter')}
               </Typography>
+              {!ideasSearch && activeFolder && !scopedNotes.length && (
+                <Typography variant="body2" sx={{ mt: 0.6, color: 'text.secondary' }}>
+                  {tFolders('emptyFolderIdeasHint')}
+                </Typography>
+              )}
             </Box>
           ) : viewMode === 'grid' ? (
             /* MASONRY WALL VIEW (orden de izquierda a derecha, sin estirar tarjetas) */
@@ -604,7 +660,7 @@ export default function CentralizedIdeasPage() {
                 {NOTE_STATUSES.map((statusObj, columnIndex) => {
                   const columnNotes = scopedNotes.filter((n) => n.status === statusObj.value);
                   return (
-                    <Grid item key={statusObj.value} xs={12} sm={6} md={3} sx={{ animation: `rise-in 440ms cubic-bezier(0.22, 1, 0.36, 1) ${columnIndex * 70}ms backwards` }}>
+                    <Grid item data-entrance-item key={statusObj.value} xs={12} sm={6} md={3} sx={{ animation: `rise-in 440ms cubic-bezier(0.22, 1, 0.36, 1) ${columnIndex * 70}ms backwards` }}>
                       <Paper
                         elevation={0}
                         sx={{

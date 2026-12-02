@@ -177,6 +177,7 @@ export function WorkspaceViewProvider({ children }) {
   const [charactersRoleFilter, setCharactersRoleFilter] = useState('all');
   const [charactersScope, setCharactersScope] = useState(0); // 0=Locales, 1=Globales, 2=Todos
   const [charactersTag, setCharactersTag] = useState('all'); // 'all' | tag.id
+  const [charactersFolder, setCharactersFolder] = useState('all'); // 'all' | folder.id; se elige en la barra lateral
   const [charactersSort, setCharactersSort] = useState('name-asc');
   // Cómo se ven las fichas; la vista media es la inicial
   const [charactersViewMode, setCharactersViewMode] = useSavedChoice('lorebook_characters_view_mode', 'medium', CHARACTER_VIEW_MODES);
@@ -251,6 +252,8 @@ export function WorkspaceViewProvider({ children }) {
   const [charactersToolbar, setCharactersToolbar] = useState(null);
   const [ideasSearch, setIdeasSearch] = useState('');
   const [ideasStatus, setIdeasStatus] = useState('all');
+  const [ideasFolder, setIdeasFolder] = useState('all'); // 'all' | folder.id; se elige en la barra lateral y los filtros
+  const [chaptersFolder, setChaptersFolder] = useState('all'); // 'all' | folder.id; ahí nacen los capítulos nuevos
   // El filtro de ideas sigue a la historia seleccionada (null) hasta que se elige otro
   const { activeStoryId } = useStory();
   const [storyFilterChoice, setIdeasStoryFilter] = useState(null);
@@ -258,7 +261,12 @@ export function WorkspaceViewProvider({ children }) {
   const previousStoryRef = useRef(activeStoryId);
   useEffect(() => {
     // Solo al cambiar de historia (no en la primera carga, que respeta ?story_id=)
-    if (previousStoryRef.current && previousStoryRef.current !== activeStoryId) setIdeasStoryFilter(null);
+    if (previousStoryRef.current && previousStoryRef.current !== activeStoryId) {
+      setIdeasStoryFilter(null);
+      setCharactersFolder('all'); // cada historia tiene sus carpetas
+      setIdeasFolder('all');
+      setChaptersFolder('all');
+    }
     previousStoryRef.current = activeStoryId;
   }, [activeStoryId]);
   const [ideasViewMode, setIdeasViewMode] = useSavedChoice('lorebook_ideas_view_mode', 'grid', IDEA_VIEW_MODES);
@@ -356,6 +364,8 @@ export function WorkspaceViewProvider({ children }) {
     setCharactersScope,
     charactersTag,
     setCharactersTag,
+    charactersFolder,
+    setCharactersFolder,
     charactersSort,
     setCharactersSort,
     charactersViewMode,
@@ -376,6 +386,10 @@ export function WorkspaceViewProvider({ children }) {
     setIdeasStoryFilter,
     ideasViewMode,
     setIdeasViewMode,
+    ideasFolder,
+    setIdeasFolder,
+    chaptersFolder,
+    setChaptersFolder,
     notesPanelView,
     setNotesPanelView,
     eventsCompact,
@@ -408,6 +422,7 @@ export function WorkspaceViewProvider({ children }) {
     charactersRoleFilter,
     charactersScope,
     charactersTag,
+    charactersFolder,
     charactersSort,
     charactersViewMode,
     charactersShowDescriptions,
@@ -419,6 +434,8 @@ export function WorkspaceViewProvider({ children }) {
     ideasStatus,
     ideasStoryFilter,
     ideasViewMode,
+    ideasFolder,
+    chaptersFolder,
     notesPanelView,
     eventsCompact,
     eventsAutoCompact,
@@ -467,6 +484,8 @@ export function useWorkspaceView() {
       setCharactersScope: () => {},
       charactersTag: 'all',
       setCharactersTag: () => {},
+      charactersFolder: 'all',
+      setCharactersFolder: () => {},
       charactersSort: 'name-asc',
       setCharactersSort: () => {},
       charactersViewMode: 'medium',
@@ -487,6 +506,10 @@ export function useWorkspaceView() {
       setIdeasStoryFilter: () => {},
       ideasViewMode: 'grid',
       setIdeasViewMode: () => {},
+      ideasFolder: 'all',
+      setIdeasFolder: () => {},
+      chaptersFolder: 'all',
+      setChaptersFolder: () => {},
       notesPanelView: 'cards',
       setNotesPanelView: () => {},
       eventsCompact: false,

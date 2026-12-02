@@ -22,11 +22,16 @@ import ClearIcon from '@mui/icons-material/Clear';
 import FilterListIcon from '@mui/icons-material/FilterList';
 import PublicIcon from '@mui/icons-material/Public';
 import BookmarkBorderIcon from '@mui/icons-material/BookmarkBorder';
+import FolderIcon from '@mui/icons-material/Folder';
 
 import { useWorkspaceView } from '../../../context/WorkspaceViewContext';
 import { useQuickNotes, NOTE_STATUSES, NOTE_SORT_OPTIONS } from '../../../context/QuickNotesContext';
 import { useStory } from '../../../context/StoryContext';
 import IconAction from '../../common/IconAction';
+import { useContentFolders, FOLDER_KINDS } from '../../../context/ContentFoldersContext';
+import { GENERAL_FOLDER_ID, getFoldersInTreeOrder, getItemsInBranch } from '../../../utils/folderTree';
+import { useGeneralFolder, useSelectedFolder } from '../../../hooks/useSelectedFolder';
+import { DEFAULT_ENTITY_COLOR } from '../../../constants/constants';
 import { useTranslations } from 'next-intl';
 
 const VIEW_MODES = [
@@ -46,6 +51,7 @@ export default function IdeasToolbar() {
   const tCommon = useTranslations('common');
   const tStatus = useTranslations('noteStatus');
   const tSort = useTranslations('noteSort');
+  const tFolders = useTranslations('contentFolders');
   const {
     ideasSearch,
     setIdeasSearch,
@@ -55,6 +61,8 @@ export default function IdeasToolbar() {
     setIdeasStoryFilter,
     ideasViewMode,
     setIdeasViewMode,
+    ideasFolder,
+    setIdeasFolder,
   } = useWorkspaceView();
   const {
     notes = [],
@@ -66,13 +74,18 @@ export default function IdeasToolbar() {
     loadsAllForced,
     sortRequiresAll,
     scopeFilter,
+    storyIdeas = [],
   } = useQuickNotes();
+  const { storyId: foldersStoryId, ideaFolders } = useContentFolders();
+  const general = useGeneralFolder(FOLDER_KINDS.IDEAS);
+  const chosenFolder = useSelectedFolder(FOLDER_KINDS.IDEAS, ideasFolder);
+  const activeFolder = ideasStoryFilter === foldersStoryId ? chosenFolder : null;
   const { stories = [], activeStoryId } = useStory();
   const [filtersAnchor, setFiltersAnchor] = useState(null);
 
   // Filtros que se apartan de lo predeterminado (todos los estados de la historia activa)
   const activeFilters =
-    (ideasStatus !== 'all' ? 1 : 0) + (ideasStoryFilter !== (activeStoryId ?? 'all') ? 1 : 0);
+    (ideasStatus !== 'all' ? 1 : 0) + (ideasStoryFilter !== (activeStoryId ?? 'all') ? 1 : 0) + (activeFolder ? 1 : 0);
 
   // Solo se muestran contadores de las ideas que están cargadas
   const countLabel = (filter, count) => {
@@ -84,8 +97,9 @@ export default function IdeasToolbar() {
   };
 
   // Conteos por estado dentro de la historia seleccionada
-  const scoped =
-    ideasStoryFilter === 'global'
+  const scoped = activeFolder
+    ? getItemsInBranch(storyIdeas, ideaFolders, activeFolder.id)
+    : ideasStoryFilter === 'global'
       ? notes.filter((n) => !n.story_id)
       : ideasStoryFilter !== 'all'
       ? notes.filter((n) => n.story_id === ideasStoryFilter)
@@ -165,6 +179,36 @@ export default function IdeasToolbar() {
           sx: { mt: 0.8, p: 2, width: 340, maxWidth: 'calc(100vw - 32px)', borderRadius: 2.5, display: 'flex', flexDirection: 'column', gap: 1.8 },
         }}
       >
+        {ideaFolders.length > 0 && (
+          <Box>
+            <Typography variant="caption" sx={filterLabelSx}>{tFolders('folderLabel')}</Typography>
+            <FormControl size="small" fullWidth>
+              <Select
+                value={activeFolder?.id || 'all'}
+                onChange={(e) => {
+                  setIdeasFolder(e.target.value);
+                  // Una carpeta es de la historia activa: el muro vuelve a ella
+                  if (e.target.value !== 'all') setIdeasStoryFilter(null);
+                }}
+                SelectDisplayProps={{ 'aria-label': tFolders('filterByFolder') }}
+                sx={{ ...filterSelectSx, ...(activeFolder && { '& .MuiOutlinedInput-notchedOutline': { borderColor: activeFolder.color, borderWidth: 2 } }), '& .MuiSelect-select': { py: 0, display: 'flex', alignItems: 'center' } }}
+              >
+                <MenuItem value="all" sx={{ fontSize: '0.8rem' }}>{tFolders('allFolders')}</MenuItem>
+                {getFoldersInTreeOrder(ideaFolders).map(({ folder, level }) => (
+                  <MenuItem key={folder.id} value={folder.id} sx={{ fontSize: '0.8rem', pl: 2 + level * 2 }}>
+                    <FolderIcon sx={{ fontSize: 18, mr: 1, color: folder.color || DEFAULT_ENTITY_COLOR }} />
+                    {folder.name} ({getItemsInBranch(storyIdeas, ideaFolders, folder.id).length})
+                  </MenuItem>
+                ))}
+                <MenuItem value={GENERAL_FOLDER_ID} sx={{ fontSize: '0.8rem' }}>
+                  <FolderIcon sx={{ fontSize: 18, mr: 1, color: general.color }} />
+                  {general.name} ({getItemsInBranch(storyIdeas, ideaFolders, GENERAL_FOLDER_ID).length})
+                </MenuItem>
+              </Select>
+            </FormControl>
+          </Box>
+        )}
+
         <Box>
           <Typography variant="caption" sx={filterLabelSx}>{t('status')}</Typography>
           <Box sx={{ display: 'flex', gap: 0.6, flexWrap: 'wrap' }}>
@@ -187,7 +231,10 @@ export default function IdeasToolbar() {
           <FormControl size="small" fullWidth>
             <Select
               value={ideasStoryFilter}
-              onChange={(e) => setIdeasStoryFilter(e.target.value)}
+              onChange={(e) => {
+                setIdeasStoryFilter(e.target.value);
+                setIdeasFolder('all');
+              }}
               SelectDisplayProps={{ 'aria-label': t('filterByStory') }}
               sx={filterSelectSx}
             >

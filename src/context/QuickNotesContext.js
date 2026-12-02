@@ -4,6 +4,7 @@ import { useAuth } from './AuthContext';
 import { useStory } from './StoryContext';
 import { useNotify } from './FeedbackContext';
 import { useWorkspaceView } from './WorkspaceViewContext';
+import { useContentFolders } from './ContentFoldersContext';
 import { savePreference, onPreferencesSynced } from '../utils/preferences';
 import { getLuminance } from '@mui/material/styles';
 import { useTranslations } from 'next-intl';
@@ -321,10 +322,48 @@ export const QuickNotesProvider = ({ children }) => {
     loadNotes({ page: 1 });
   }, [loadNotes]);
 
-  const createNote = useCallback(async({ content = '', color = '#f5e6c8', storyId = null, story_id = null, status = 'idea' }) => {
+  // Carpetas de ideas: para mostrarlas, contarlas y filtrarlas hacen falta todas las de la historia, y la lista de arriba va paginada
+  const { ideaFolders } = useContentFolders();
+  const needsIndex = Boolean(user?.id && activeStoryId);
+  const [index, setIndex] = useState({ storyId: null, notes: [] });
+  const [indexVersion, setIndexVersion] = useState(0);
+  // La idea elegida en la barra lateral se muestra aparte en el panel
+  const [openedNoteId, setOpenedNoteId] = useState(null);
+
+  useEffect(() => {
+    if (!needsIndex) return undefined;
+    let cancelled = false;
+    const loadIndex = async () => {
+      let data = [];
+      for (let batch = 1; ; batch += 1) {
+        const result = await ApiService.quickNotes.getAll(user.id, activeStoryId, {
+          scope: 'story', page: batch, pageSize: ALL_NOTES_BATCH, orderBy: 'created_at',
+        });
+        if (cancelled) return;
+        if (result.error || !result.data) {
+          setIndex((current) => (current.storyId === activeStoryId ? current : { storyId: activeStoryId, notes: [] }));
+          return;
+        }
+        data = data.concat(result.data);
+        if (!result.data.length || data.length >= (result.count ?? data.length)) break;
+      }
+      setIndex({ storyId: activeStoryId, notes: data });
+    };
+    loadIndex();
+    return () => { cancelled = true; };
+  }, [needsIndex, user?.id, activeStoryId, indexVersion]);
+
+  // Los cambios solo tocan el índice cuando es de la misma historia que la idea
+  const changeIndex = useCallback((storyId, update) => {
+    setIndex((current) => (current.storyId && current.storyId === storyId ? { ...current, notes: update(current.notes) } : current));
+  }, []);
+
+  const createNote = useCallback(async({ content = '', color = '#f5e6c8', storyId = null, story_id = null, status = 'idea', folder_id = null }) => {
     if (!user?.id) return { data: null, error: new Error('Not authenticated') };
 
     const targetStoryId = storyId || story_id || null;
+    // La columna de carpeta solo se envía cuando hay una elegida
+    const inFolder = folder_id ? { folder_id } : {};
 
     // Optimistic insert with temp id
     const tempId = `temp-${Date.now()}`;
@@ -339,13 +378,15 @@ export const QuickNotesProvider = ({ children }) => {
       is_pinned: false,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
+      ...inFolder,
     };
 
     setNotes((prev) => [optimistic, ...prev]);
     setTotalCount((c) => c + 1);
+    changeIndex(targetStoryId, (list) => [optimistic, ...list]);
 
     const result = await ApiService.quickNotes.create(
-      { user_id: user.id, story_id: targetStoryId, content, color, status },
+      { user_id: user.id, story_id: targetStoryId, content, color, status, ...inFolder },
       null
     );
 
@@ -353,37 +394,46 @@ export const QuickNotesProvider = ({ children }) => {
       // Rollback
       setNotes((prev) => prev.filter((n) => n.id !== tempId));
       setTotalCount((c) => Math.max(0, c - 1));
+      changeIndex(targetStoryId, (list) => list.filter((n) => n.id !== tempId));
       return result;
     }
 
     // Replace optimistic with real record
     setNotes((prev) => prev.map((n) => (n.id === tempId ? result.data : n)));
+    changeIndex(targetStoryId, (list) => list.map((n) => (n.id === tempId ? result.data : n)));
     return result;
-  }, [user?.id]);
+  }, [user?.id, changeIndex]);
 
+  const tFolders = useTranslations('contentFolders');
   const updateNote = useCallback(async (id, patch) => {
     // Optimistic local patch
-    setNotes((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, ...patch, updated_at: new Date().toISOString() } : n))
-    );
+    const apply = (n) => (n.id === id ? { ...n, ...patch, updated_at: new Date().toISOString() } : n);
+    setNotes((prev) => prev.map(apply));
+    // Una idea que cambia de historia sale del índice
+    setIndex((current) => ({ ...current, notes: current.notes.map(apply).filter((n) => n.story_id === current.storyId) }));
 
     const result = await ApiService.quickNotes.update(id, patch, null);
     if (result.error) {
       // Re-fetch on error to ensure sync
       loadNotes();
+      setIndexVersion((version) => version + 1);
+      if ('folder_id' in patch && !('story_id' in patch)) notify.error(tFolders('moveFailed'));
+    } else if ('story_id' in patch) {
+      setIndexVersion((version) => version + 1);
     }
     return result;
-  }, [loadNotes]);
+  }, [loadNotes, notify, tFolders]);
 
-  // «Deshacer» vuelve a crear la idea con su texto, color, estado, historia y chincheta
+  // «Deshacer» vuelve a crear la idea con su texto, color, estado, historia, carpeta y chincheta
   const restoreNote = useCallback(async (note) => {
-    const result = await createNote({ content: note.content, color: note.color, story_id: note.story_id, status: note.status });
+    const folderId = ideaFolders.some((folder) => folder.id === note.folder_id) ? note.folder_id : null;
+    const result = await createNote({ content: note.content, color: note.color, story_id: note.story_id, status: note.status, folder_id: folderId });
     if (result.error || !result.data) {
       notify.error(tNotes('restoreFailed'));
       return;
     }
     if (note.is_pinned) updateNote(result.data.id, { is_pinned: true });
-  }, [createNote, updateNote, notify, tNotes]);
+  }, [createNote, updateNote, notify, tNotes, ideaFolders]);
   // El aviso conserva el botón unos segundos: se usa la versión vigente de la función
   const restoreNoteRef = useRef(restoreNote);
   restoreNoteRef.current = restoreNote;
@@ -391,28 +441,37 @@ export const QuickNotesProvider = ({ children }) => {
   const deleteNote = useCallback(async (id) => {
     // Optimistic delete
     const previous = notes;
-    const removed = notes.find((n) => n.id === id);
+    const indexed = index.notes.find((n) => n.id === id);
+    const removed = notes.find((n) => n.id === id) || indexed;
     setNotes((prev) => prev.filter((n) => n.id !== id));
     setTotalCount((c) => Math.max(0, c - 1));
+    changeIndex(indexed?.story_id, (list) => list.filter((n) => n.id !== id));
 
     const result = await ApiService.quickNotes.delete(id, null);
     if (result.error) {
       setNotes(previous);
       setTotalCount((c) => c + 1);
+      changeIndex(indexed?.story_id, (list) => [...list, indexed]);
       notify.error(tNotes('deleteFailed'));
     } else if (removed?.content?.trim()) {
       notify.info(tNotes('deleted'), { actionLabel: tNotes('undo'), onAction: () => restoreNoteRef.current(removed) });
     }
     return result;
-  }, [notes, notify, tNotes]);
+  }, [notes, index, changeIndex, notify, tNotes]);
 
   const togglePin = useCallback((id) => {
-    const note = notes.find((n) => n.id === id);
+    const note = notes.find((n) => n.id === id) || index.notes.find((n) => n.id === id);
     if (note) updateNote(id, { is_pinned: !note.is_pinned });
-  }, [notes, updateNote]);
+  }, [notes, index, updateNote]);
 
   // Orden: fijadas primero y luego según el criterio elegido (por defecto, fecha de creación)
   const sortedNotes = useMemo(() => [...notes].sort(compareNotes(noteSort)), [notes, noteSort]);
+  const indexReady = needsIndex && index.storyId === activeStoryId;
+  const storyIdeas = useMemo(
+    () => (indexReady ? [...index.notes].sort(compareNotes(noteSort)) : []),
+    [indexReady, index, noteSort]
+  );
+  const storyIdeasLoading = needsIndex && !indexReady;
 
   // Al cargar todas hay una sola "página", así los paginadores existentes quedan coherentes
   const sortRequiresAll = !getSortOption(noteSort).field;
@@ -426,6 +485,10 @@ export const QuickNotesProvider = ({ children }) => {
 
   const value = useMemo(() => ({
     notes: sortedNotes,
+    storyIdeas,
+    storyIdeasLoading,
+    openedNoteId,
+    setOpenedNoteId,
     notesLoading,
     totalCount,
     page: effectivePage,
@@ -460,6 +523,9 @@ export const QuickNotesProvider = ({ children }) => {
     togglePin,
   }), [
     sortedNotes,
+    storyIdeas,
+    storyIdeasLoading,
+    openedNoteId,
     notesLoading,
     totalCount,
     effectivePage,

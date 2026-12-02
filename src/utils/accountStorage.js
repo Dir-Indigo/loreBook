@@ -12,7 +12,6 @@ const backupKey = (userId) => `lorebook_account_settings_${userId}`;
 const ACCOUNT_KEYS = [
   // El idioma se elige antes de entrar, así que acompaña a quien está usando el navegador
   ...Object.values(SYNCED_PREFERENCES).filter((key) => key !== SYNCED_PREFERENCES.language),
-  'lorebook_active_story_id',
   'lorebook_sidebar_tab',
   'lorebook_sidebar_detail_pinned',
   'lorebook_sidebar_detail_expanded',

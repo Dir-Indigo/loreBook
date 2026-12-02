@@ -99,10 +99,12 @@ function ActiveStoryTitle({ story, onClick }) {
           gap: 0.6,
           minWidth: 0,
           maxWidth: { xs: '100%', md: '30vw', lg: 520 },
-          px: 1.5,
+          px: { xs: 0.5, sm: 1.5 },
           py: 0.5,
           borderRadius: 1.5,
           fontFamily: 'inherit',
+          // Un hueco igual a la flecha al otro lado, para que quede centrado el nombre y no el conjunto
+          '&::before': { content: '""', width: 18, flexShrink: 0 },
           '&:hover': { bgcolor: (t) => t.palette.custom.topbar?.hover || t.palette.action.hover },
           '&.Mui-focusVisible': { outline: '2px solid currentColor' },
         }}
@@ -188,8 +190,9 @@ function Navbar({ activeStory, onOpenStorySelector, onShowStoryGuide, onStartTou
           minHeight: 52,
           px: { xs: 1, sm: 2 },
           display: 'grid',
-          // En escritorio las columnas laterales miden lo mismo: la historia queda en el centro real
-          gridTemplateColumns: { xs: 'auto minmax(0, 1fr) auto', md: 'minmax(max-content, 1fr) auto minmax(max-content, 1fr)' },
+          // En el teléfono y en escritorio las columnas laterales miden lo mismo: la historia queda en el centro
+          // real. En el teléfono, 68px es lo que ocupan los dos botones de la derecha
+          gridTemplateColumns: { xs: '68px minmax(0, 1fr) 68px', sm: 'auto minmax(0, 1fr) auto', md: 'minmax(max-content, 1fr) auto minmax(max-content, 1fr)' },
           alignItems: 'center',
           columnGap: { xs: 1, sm: 1.5 },
         }}

@@ -77,6 +77,8 @@ import IconAction from '../../common/IconAction';
 import Illustration from '../../common/Illustration';
 import { corkBoardSx, boardLabelSx, boardLineColor } from '../../../constants/corkStyles';
 import { characterAvatarSx } from '../../../constants/characterAvatarStyles';
+import { getCharactersInFolder } from '../../../utils/characterFolders';
+import useFilterEntrance from '../../../hooks/useFilterEntrance';
 import { useTranslations } from 'next-intl';
 import { useListLabel } from '../../../i18n/lists';
 
@@ -95,6 +97,8 @@ export default function CharactersWorkspaceView({ storyId = null }) {
     charactersRoleFilter,
     charactersScope,
     setCharactersScope,
+    charactersFolder: activeFolderId, // 'all' | folder.id
+    setCharactersFolder: setActiveFolderId,
     charactersTag: tagFilter,
     charactersSort: sortBy,
     charactersViewMode: viewMode,
@@ -109,11 +113,13 @@ export default function CharactersWorkspaceView({ storyId = null }) {
     moveCharactersToFolder,
     setCharacters: setSharedCharacters,
     setRelationships: setSharedRelationships,
+    setCharacterFolders: setSharedFolders,
   } = useWorkspaceActions();
   const {
     characters: sharedCharacters,
     relationships: sharedRelationships,
     characterTags: sharedTags,
+    characterFolders: sharedFolders,
     customArchetypes: sharedArchetypes,
     settledStoryId,
   } = useWorkspaceData();
@@ -124,7 +130,7 @@ export default function CharactersWorkspaceView({ storyId = null }) {
 
   const [ownCharacters, setOwnCharacters] = useState([]);
   const [ownRelationships, setOwnRelationships] = useState([]);
-  const [folders, setFolders] = useState([]);
+  const [ownFolders, setOwnFolders] = useState([]);
   const [ownTags, setOwnTags] = useState([]);
   const [ownArchetypes, setOwnArchetypes] = useState([]);
   const [dataLoading, setDataLoading] = useState(true);
@@ -145,8 +151,10 @@ export default function CharactersWorkspaceView({ storyId = null }) {
   const relationships = isShared ? sharedRelationships : ownRelationships;
   const tags = isShared ? sharedTags : ownTags;
   const customArchetypes = isShared ? sharedArchetypes : ownArchetypes;
+  const folders = isShared ? sharedFolders : ownFolders;
   const setCharacters = storySetter(setSharedCharacters, setOwnCharacters);
   const setRelationships = storySetter(setSharedRelationships, setOwnRelationships);
+  const setFolders = storySetter(setSharedFolders, setOwnFolders);
 
   // Modals & Selection States
   const [charModalOpen, setCharModalOpen] = useState(false);
@@ -160,8 +168,7 @@ export default function CharactersWorkspaceView({ storyId = null }) {
   const [selectedCharacterIds, setSelectedCharacterIds] = useState([]);
   const [targetCharsForBatch, setTargetCharsForBatch] = useState([]);
 
-  // Folder selection state
-  const [activeFolderId, setActiveFolderId] = useState('all'); // 'all' | folder.id
+  // Folder selection state (la carpeta activa vive en WorkspaceViewContext: se elige en la barra lateral)
   const [creatingInParentId, setCreatingInParentId] = useState(null);
   const [isCreatingRootFolder, setIsCreatingRootFolder] = useState(false);
 
@@ -199,7 +206,7 @@ export default function CharactersWorkspaceView({ storyId = null }) {
       // Esta lectura solo llena los datos propios: los compartidos los carga el workspace
       setOwnCharacters(charResult.data || []);
       setOwnRelationships(relResult.data || []);
-      setFolders(folderResult.data || []);
+      setOwnFolders(folderResult.data || []);
       setOwnTags(tagResult.data || []);
       setOwnArchetypes(archResult.data || []);
       hasLoadedRef.current = true;
@@ -208,7 +215,7 @@ export default function CharactersWorkspaceView({ storyId = null }) {
       console.error(e);
       setOwnCharacters([]);
       setOwnRelationships([]);
-      setFolders([]);
+      setOwnFolders([]);
       setOwnTags([]);
       setOwnArchetypes([]);
     }
@@ -224,6 +231,16 @@ export default function CharactersWorkspaceView({ storyId = null }) {
       loadData();
     }
   }, [story_id, loadData]);
+
+  // En una historia nueva la carpeta Principal se crea aquí, quizá después de que el workspace leyera
+  // la lista: se le entrega. Solo esa, que no se puede borrar y por tanto no puede reaparecer
+  const ownMainFolder = ownFolders.find((f) => f.is_default) || null;
+  useEffect(() => {
+    if (!isShared || !ownMainFolder || ownMainFolder.story_id !== story_id) return;
+    setSharedFolders((current) => (
+      current.some((f) => f.id === ownMainFolder.id) ? current : [ownMainFolder, ...current]
+    ));
+  }, [isShared, ownMainFolder, story_id, setSharedFolders]);
 
   // Root folders (folders without parent)
   const rootFolders = useMemo(() => {
@@ -662,12 +679,9 @@ export default function CharactersWorkspaceView({ storyId = null }) {
       result = result.filter((c) => c.is_global);
     }
 
-    // Folder Filter
+    // Folder Filter (incluye sus subcarpetas)
     if (activeFolderId !== 'all') {
-      const isDefault = defaultFolder?.id === activeFolderId;
-      result = result.filter((c) =>
-        c.folder_id === activeFolderId || (isDefault && !c.folder_id)
-      );
+      result = getCharactersInFolder(result, folders, activeFolderId, defaultFolder?.id);
     }
 
     // Custom Tag Filter
@@ -750,6 +764,7 @@ export default function CharactersWorkspaceView({ storyId = null }) {
     charactersSearch,
     sortBy,
     tags,
+    folders,
     defaultFolder,
     listText,
   ]);
@@ -804,6 +819,15 @@ export default function CharactersWorkspaceView({ storyId = null }) {
     return folders.find((f) => f.id === activeFolderId) || null;
   }, [folders, activeFolderId]);
 
+  // Una carpeta que ya no existe en esta historia no puede seguir filtrando
+  useEffect(() => {
+    if (!dataLoading && activeFolderId !== 'all' && !currentActiveFolder) setActiveFolderId('all');
+  }, [dataLoading, activeFolderId, currentActiveFolder, setActiveFolderId]);
+
+  // La carpeta activa no tiene ningún personaje (ni en sus subcarpetas), con independencia de los demás filtros
+  const isEmptyFolder = Boolean(currentActiveFolder)
+    && getCharactersInFolder(characters, folders, activeFolderId, defaultFolder?.id).length === 0;
+
   // Publica datos y acciones para la barra del WorkspaceNavbar (conteos, etiquetas, roles, modales)
   const localCount = characters.filter((c) => !c.is_global).length;
   const globalCount = characters.filter((c) => c.is_global).length;
@@ -815,17 +839,25 @@ export default function CharactersWorkspaceView({ storyId = null }) {
       counts: { local: localCount, global: globalCount, all: totalCount, shown: shownCount },
       tags,
       roles: availableRoles,
+      folders,
       archetypesCount,
-      activeFolder: currentActiveFolder,
-      onClearFolder: () => setActiveFolderId('all'),
       onOpenArchetypes: () => openCatalog('archetypes'),
       onOpenTags: () => openCatalog('tags'),
       onOpenExport: () => setExportModalOpen(true),
       onCreate: openCreateCharacter,
     });
-  }, [setCharactersToolbar, localCount, globalCount, totalCount, shownCount, tags, availableRoles, archetypesCount, currentActiveFolder]);
+  }, [setCharactersToolbar, localCount, globalCount, totalCount, shownCount, tags, availableRoles, folders, archetypesCount, activeFolderId]);
 
   useEffect(() => () => setCharactersToolbar(null), [setCharactersToolbar]);
+
+  // Al cambiar un filtro, el orden o la agrupación, las cartas vuelven a entrar
+  const listRef = useRef(null);
+  useFilterEntrance(
+    listRef,
+    '[data-character-card], [data-entrance-item]',
+    [charactersScope, activeFolderId, tagFilter, charactersRoleFilter, sortBy, groupByRole].join('|'),
+    (charactersSearch || '').trim().toLowerCase(),
+  );
 
   if (authLoading || dataLoading) {
     return (
@@ -905,9 +937,9 @@ export default function CharactersWorkspaceView({ storyId = null }) {
           }}
           sx={{ flexGrow: 1, height: '100%', overflowY: 'auto', p: { xs: 1, sm: 2.5 }, minWidth: 0, ...corkBoardSx }}
         >
-          <Container maxWidth="xl" disableGutters sx={{ px: { xs: 0.5, sm: 2 } }}>
-            
-            {/* La carpeta activa vive en el navbar; con la barra oculta se muestra aquí */}
+          <Container ref={listRef} maxWidth="xl" disableGutters sx={{ px: { xs: 0.5, sm: 2 } }}>
+
+            {/* La carpeta activa se avisa en los filtros del navbar; con la barra oculta se muestra aquí */}
             {hasWorkspaceNavbar && !isSubbarOpen && currentActiveFolder && (
               <Box sx={{ mb: 1.5 }}>
                 <Chip
@@ -966,22 +998,6 @@ export default function CharactersWorkspaceView({ storyId = null }) {
                     >
                       {tView('title')}
                     </Typography>
-                    {currentActiveFolder && (
-                      <Chip
-                        icon={<FolderIcon sx={{ fontSize: '13px !important', color: currentActiveFolder.color }} />}
-                        label={tView('folder', { name: listText('folder', currentActiveFolder.name) })}
-                        onDelete={() => setActiveFolderId('all')}
-                        size="small"
-                        sx={{
-                          height: 24,
-                          fontWeight: 700,
-                          fontSize: '0.72rem',
-                          bgcolor: 'background.paper',
-                          border: '1px solid',
-                          borderColor: currentActiveFolder.color || 'divider',
-                        }}
-                      />
-                    )}
                   </Box>
                   <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, display: 'block' }} noWrap>
                     {tView('shown', { count: processedCharacters.length })} · {activeStory?.title || tView('thisStory')}
@@ -1031,19 +1047,23 @@ export default function CharactersWorkspaceView({ storyId = null }) {
 
             {/* ─── Listado de Personajes ─── */}
             {processedCharacters.length === 0 ? (
-              <Box sx={{ ...boardLabelSx, textAlign: 'center', py: { xs: 4, sm: 6 }, mt: 3, animation: 'soft-fade-in 420ms ease-out' }}>
+              <Box data-entrance-item sx={{ ...boardLabelSx, textAlign: 'center', py: { xs: 4, sm: 6 }, mt: 3, animation: 'soft-fade-in 420ms ease-out' }}>
                 <Illustration
                   name={charactersSearch || charactersRoleFilter !== 'all' || tagFilter !== 'all' || activeFolderId !== 'all' ? 'search' : 'characters'}
                   width={{ xs: 190, sm: 250 }}
                   sx={{ mb: 1.5 }}
                 />
                 <Typography variant="h6" sx={{ fontWeight: 700, color: 'text.secondary', mb: 1 }}>
-                  {charactersSearch || charactersRoleFilter !== 'all' || tagFilter !== 'all' || activeFolderId !== 'all'
+                  {isEmptyFolder
+                    ? tView('emptyFolder')
+                    : charactersSearch || charactersRoleFilter !== 'all' || tagFilter !== 'all' || activeFolderId !== 'all'
                     ? tView('noMatch')
                     : tView('empty')}
                 </Typography>
                 <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-                  {charactersSearch || charactersRoleFilter !== 'all' || tagFilter !== 'all' || activeFolderId !== 'all'
+                  {isEmptyFolder
+                    ? tView('emptyFolderHint')
+                    : charactersSearch || charactersRoleFilter !== 'all' || tagFilter !== 'all' || activeFolderId !== 'all'
                     ? tView('noMatchHint')
                     : tView('emptyHint')}
                 </Typography>
@@ -1071,7 +1091,7 @@ export default function CharactersWorkspaceView({ storyId = null }) {
                 </Box>
 
                 {Object.entries(groupedCharacters).map(([groupKey, chars], groupIndex) => (
-                  <Box key={groupKey} sx={{ mb: 3.5, animation: `rise-in 440ms cubic-bezier(0.22, 1, 0.36, 1) ${Math.min(groupIndex, 6) * 70}ms backwards` }}>
+                  <Box key={groupKey} data-entrance-block sx={{ mb: 3.5, animation: `rise-in 440ms cubic-bezier(0.22, 1, 0.36, 1) ${Math.min(groupIndex, 6) * 70}ms backwards` }}>
                     {/* Rótulo del grupo: papel clavado sobre el corcho y una línea punteada */}
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.2, mb: 1.8 }}>
                       <Box sx={{ ...boardLabelSx, mx: 0, px: 1.4, py: 0.5, display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -1136,6 +1156,7 @@ export default function CharactersWorkspaceView({ storyId = null }) {
               </>
             ) : (
               <Box
+                data-entrance-block
                 sx={{
                   display: 'grid',
                   gridTemplateColumns: gridTemplateColumns,

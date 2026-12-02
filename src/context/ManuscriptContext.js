@@ -3,7 +3,10 @@ import { useStory } from './StoryContext';
 import { useAuth } from './AuthContext';
 import { useLoading } from './LoadingContext';
 import { useNotify } from './FeedbackContext';
+import { useWorkspaceView } from './WorkspaceViewContext';
+import { useContentFolders } from './ContentFoldersContext';
 import { ApiService } from '../utils/ApiService';
+import { toStoredFolderId } from '../utils/folderTree';
 import { APP_CONFIG } from '../constants/constants';
 import { useWritingPrefs } from '../hooks/useWritingPrefs';
 import { countWords, computeLineDiff, computeWordDiff } from '../utils/diffUtils';
@@ -93,6 +96,14 @@ export function ManuscriptProvider({ children }) {
     return pendingChaptersRef.current.get(id) || null;
   };
   const activeChapterRef = useRef(null);
+  // Con una carpeta de capítulos elegida, los capítulos nuevos nacen en ella
+  const { chaptersFolder } = useWorkspaceView();
+  const { chapterFolders } = useContentFolders();
+  const selectedFolderRef = useRef(null);
+  selectedFolderRef.current = chapterFolders.some((f) => f.id === chaptersFolder) ? chaptersFolder : null;
+  const tFolders = useTranslations('contentFolders');
+  const foldersTextRef = useRef(tFolders);
+  foldersTextRef.current = tFolders;
 
   // 1. Cargar capítulos cuando cambia la historia activa
   const loadChapters = useCallback(async (storyIdToLoad) => {
@@ -406,8 +417,11 @@ export function ManuscriptProvider({ children }) {
   }, [activeChapterId, loadVersions, setLoading]);
 
   // 7. Crear nuevo capítulo
-  const createChapter = useCallback(async (customTitle) => {
+  const createChapter = useCallback(async (customTitle, folderId) => {
     if (!activeStoryId) return null;
+    const targetFolderId = toStoredFolderId(folderId || selectedFolderRef.current);
+    // La columna de carpeta solo se envía cuando hay una elegida
+    const inFolder = targetFolderId ? { folder_id: targetFolderId } : {};
     const nextOrder = chapters.length + 1;
     const defaultTitle = customTitle || translateRef.current('chapterName', { number: nextOrder });
     const tempId = `temp-chapter-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -424,6 +438,7 @@ export function ManuscriptProvider({ children }) {
       word_count: 0,
       created_at: now,
       updated_at: now,
+      ...inFolder,
     };
 
     // El capítulo aparece y se abre al instante; el servidor confirma en segundo plano
@@ -438,6 +453,7 @@ export function ManuscriptProvider({ children }) {
           content: '',
           order_index: nextOrder,
           status: 'draft',
+          ...inFolder,
         }, null);
         if (!res.data) throw res.error || new Error('Sin datos');
 
@@ -486,6 +502,33 @@ export function ManuscriptProvider({ children }) {
     }
   }, [chapters, activeChapterId]);
 
+  // 9. Mover un capítulo a una carpeta (null: sin carpeta)
+  const chaptersRef = useRef(chapters);
+  chaptersRef.current = chapters;
+  const moveChapterToFolder = useCallback((chapterId, folderId) => {
+    const chapter = chaptersRef.current.find((c) => c.id === chapterId);
+    if (!chapter || (chapter.folder_id || null) === folderId) return;
+    const previous = chapter.folder_id || null;
+    const apply = (id, value) => setChapters((prev) => prev.map((c) => (c.id === chapterId || c.id === id ? { ...c, folder_id: value } : c)));
+    apply(chapterId, folderId);
+    // En la misma cola que el autoguardado, para que una respuesta anterior no deshaga el cambio
+    saveQueueRef.current = saveQueueRef.current.then(async () => {
+      let realId = chapterId;
+      let failed = false;
+      try {
+        realId = await resolveChapterId(chapterId);
+        if (!realId) return;
+        const res = await ApiService.chapters.updateDraft(realId, { folder_id: folderId }, undefined);
+        failed = Boolean(res.error);
+      } catch (err) {
+        console.error('[ManuscriptContext] Error moving chapter:', err);
+        failed = true; // la cola de guardado tiene que seguir viva
+      }
+      apply(realId, failed ? previous : folderId);
+      if (failed) notifyRef.current?.error?.(foldersTextRef.current('moveFailed'));
+    });
+  }, []);
+
   const editorValue = useMemo(() => ({ workingDraft, setWorkingDraft }), [workingDraft]);
 
   const coreValue = useMemo(() => ({
@@ -528,6 +571,7 @@ export function ManuscriptProvider({ children }) {
     setSkipCopyConfirm,
     createChapter,
     deleteChapter,
+    moveChapterToFolder,
     loadChapters,
     // Modal states
     isCommitModalOpen,
@@ -571,6 +615,7 @@ export function ManuscriptProvider({ children }) {
     setSkipCopyConfirm,
     createChapter,
     deleteChapter,
+    moveChapterToFolder,
     loadChapters,
     isCommitModalOpen,
     isHistoryDrawerOpen,
@@ -617,6 +662,7 @@ const DEFAULT_CORE = {
   restoreVersion: noop,
   createChapter: async () => {},
   deleteChapter: noop,
+  moveChapterToFolder: noop,
   loadChapters: noop,
   isCommitModalOpen: false,
   setIsCommitModalOpen: noop,

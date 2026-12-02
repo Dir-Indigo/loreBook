@@ -27,8 +27,11 @@ import PaletteOutlinedIcon from '@mui/icons-material/PaletteOutlined';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import PublicIcon from '@mui/icons-material/Public';
 import BookmarkBorderIcon from '@mui/icons-material/BookmarkBorder';
+import DriveFileMoveOutlinedIcon from '@mui/icons-material/DriveFileMoveOutlined';
 import { NOTE_COLORS, NOTE_STATUSES, isDarkNoteColor } from '../../context/QuickNotesContext';
 import IconAction from '../common/IconAction';
+import FolderPickMenu from '../folders/FolderPickMenu';
+import { useContentFolders, FOLDER_KINDS } from '../../context/ContentFoldersContext';
 import { grain, corkColor } from '../../constants/corkStyles';
 import { useLocale, useTranslations } from 'next-intl';
 
@@ -56,17 +59,22 @@ const formatNoteDate = (value, locale) => {
   });
 };
 
-function CentralizedIdeaCard({ note, stories = [], onUpdate, onDelete, onTogglePin }) {
+function CentralizedIdeaCard({ note, stories = [], onUpdate, onDelete, onTogglePin, defaultExpanded = false }) {
   const t = useTranslations('ideaCard');
   const tStatus = useTranslations('noteStatus');
   const locale = useLocale();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(note.content || '');
-  const [isExpanded, setIsExpanded] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(defaultExpanded);
   const [menuAnchor, setMenuAnchor] = useState(null);
   const [colorAnchor, setColorAnchor] = useState(null);
   const [statusAnchor, setStatusAnchor] = useState(null);
   const [storyAnchor, setStoryAnchor] = useState(null);
+  const [folderAnchor, setFolderAnchor] = useState(null);
+  const tFolders = useTranslations('contentFolders');
+  // Las carpetas son de la historia activa: solo sus ideas pueden ir en ellas
+  const { storyId: foldersStoryId, ideaFolders } = useContentFolders();
+  const folderOptions = note.story_id && note.story_id === foldersStoryId ? ideaFolders : [];
   const [copied, setCopied] = useState(false);
   const textRef = useRef(null);
   const editRequestedRef = useRef(false);
@@ -115,7 +123,6 @@ function CentralizedIdeaCard({ note, stories = [], onUpdate, onDelete, onToggleP
 
   const statusInfo = NOTE_STATUSES.find((s) => s.value === note.status) || NOTE_STATUSES[0];
   const isDark = isDarkNoteColor(note.color);
-  const assignedStory = stories.find((s) => s.id === note.story_id);
   const contentText = note.content || '';
   const isLong = contentText.length > 220 || (contentText.match(/\n/g) || []).length >= 5;
 
@@ -216,7 +223,7 @@ function CentralizedIdeaCard({ note, stories = [], onUpdate, onDelete, onToggleP
         />
       )}
 
-      {/* Header row: Status chip + Story Tag + Options menu */}
+      {/* Cabecera: estado y opciones; la historia y la carpeta se cambian desde el menú */}
       <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 0.6, pl: 1.6, pr: 0.8, pt: 1.7 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 0.6, minWidth: 0, flex: 1, pt: 0.4 }}>
           {/* Status Pill */}
@@ -251,38 +258,6 @@ function CentralizedIdeaCard({ note, stories = [], onUpdate, onDelete, onToggleP
                   bgcolor: isDark ? 'rgba(255,255,255,0.2)' : 'rgba(122,86,45,0.2)',
                 },
                 '& .MuiChip-label': { px: 0.8 },
-              }}
-            />
-          </Tooltip>
-
-          {/* Story Tag */}
-          <Tooltip title={assignedStory ? t('linkedStory', { title: assignedStory.title }) : t('globalIdea')}>
-            <Chip
-              icon={
-                assignedStory ? (
-                  <BookmarkBorderIcon sx={{ fontSize: '13px !important', color: isDark ? '#f0bc8e' : 'primary.dark' }} />
-                ) : (
-                  <PublicIcon sx={{ fontSize: '13px !important', opacity: 0.65 }} />
-                )
-              }
-              label={assignedStory ? assignedStory.title : t('global')}
-              size="small"
-              onClick={(e) => setStoryAnchor(e.currentTarget)}
-              sx={{
-                height: 22,
-                fontSize: '0.68rem',
-                fontWeight: 600,
-                maxWidth: 160,
-                bgcolor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(122,86,45,0.08)',
-                color: isDark ? '#e0e0e0' : ink,
-                cursor: 'pointer',
-                border: '1px solid',
-                borderColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(122,86,45,0.14)',
-                transition: 'all 0.15s ease',
-                '&:hover': {
-                  bgcolor: isDark ? 'rgba(255,255,255,0.15)' : 'rgba(122,86,45,0.16)',
-                },
-                '& .MuiChip-label': { px: 0.7, overflow: 'hidden', textOverflow: 'ellipsis' },
               }}
             />
           </Tooltip>
@@ -536,6 +511,32 @@ function CentralizedIdeaCard({ note, stories = [], onUpdate, onDelete, onToggleP
           </ListItemIcon>
           <ListItemText>{t('changeColor')}</ListItemText>
         </MenuItem>
+        <MenuItem
+          dense
+          onClick={() => {
+            setStoryAnchor(menuAnchor);
+            setMenuAnchor(null);
+          }}
+        >
+          <ListItemIcon>
+            <BookmarkBorderIcon fontSize="small" />
+          </ListItemIcon>
+          <ListItemText>{t('changeStory')}</ListItemText>
+        </MenuItem>
+        {folderOptions.length > 0 && (
+          <MenuItem
+            dense
+            onClick={() => {
+              setFolderAnchor(menuAnchor);
+              setMenuAnchor(null);
+            }}
+          >
+            <ListItemIcon>
+              <DriveFileMoveOutlinedIcon fontSize="small" />
+            </ListItemIcon>
+            <ListItemText>{tFolders('moveToFolder')}</ListItemText>
+          </MenuItem>
+        )}
         <Divider />
         <MenuItem
           dense
@@ -618,7 +619,8 @@ function CentralizedIdeaCard({ note, stories = [], onUpdate, onDelete, onToggleP
         <MenuItem
           selected={!note.story_id}
           onClick={() => {
-            onUpdate(note.id, { story_id: null });
+            // Al salir de su historia, la idea deja su carpeta
+            onUpdate(note.id, { story_id: null, ...(note.folder_id && { folder_id: null }) });
             setStoryAnchor(null);
           }}
         >
@@ -632,7 +634,7 @@ function CentralizedIdeaCard({ note, stories = [], onUpdate, onDelete, onToggleP
             key={s.id}
             selected={note.story_id === s.id}
             onClick={() => {
-              onUpdate(note.id, { story_id: s.id });
+              onUpdate(note.id, { story_id: s.id, ...(note.folder_id && s.id !== note.story_id && { folder_id: null }) });
               setStoryAnchor(null);
             }}
           >
@@ -643,6 +645,15 @@ function CentralizedIdeaCard({ note, stories = [], onUpdate, onDelete, onToggleP
           </MenuItem>
         ))}
       </Menu>
+
+      <FolderPickMenu
+        kind={FOLDER_KINDS.IDEAS}
+        anchorEl={folderAnchor}
+        onClose={() => setFolderAnchor(null)}
+        folders={folderOptions}
+        value={note.folder_id}
+        onPick={(folderId) => onUpdate(note.id, { folder_id: folderId })}
+      />
     </Card>
   );
 }

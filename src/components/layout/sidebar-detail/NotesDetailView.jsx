@@ -1,4 +1,4 @@
-import React, { useState, useRef, useCallback } from 'react';
+import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import {
   Box,
@@ -28,13 +28,13 @@ import Illustration from '../../common/Illustration';
 import IdeaCard from '../../ideas/IdeaCard';
 import { useDraft } from '../../../hooks/useDraft';
 import { corkBoardSx, boardLabelSx } from '../../../constants/corkStyles';
+import { IDEA_PANEL_CAPTURE_ID } from '../../../utils/focusWhenReady';
 import { useTranslations } from 'next-intl';
 
 // ─── Ultra-Dense Row View (List Mode) ─────────────────────────────────────────
-function DenseNoteRow({ note, stories = [], onUpdate, onDelete }) {
+function DenseNoteRow({ note, onUpdate, onDelete }) {
   const t = useTranslations('notesPanel');
   const statusInfo = NOTE_STATUSES.find((s) => s.value === note.status) || NOTE_STATUSES[0];
-  const assignedStory = stories.find((s) => s.id === note.story_id);
 
   return (
     <Box
@@ -83,12 +83,6 @@ function DenseNoteRow({ note, stories = [], onUpdate, onDelete }) {
         {note.content || t('noText')}
       </Typography>
 
-      {assignedStory && (
-        <Typography variant="caption" sx={{ fontSize: '0.68rem', opacity: 0.6, flexShrink: 0 }}>
-          {assignedStory.title}
-        </Typography>
-      )}
-
       <IconAction label={t('deleteNote')}
         size="small"
         onClick={() => onDelete(note.id)}
@@ -126,7 +120,21 @@ export default function NotesDetailView({ isExpanded = false }) {
     updateNote,
     deleteNote,
     togglePin,
+    storyIdeas = [],
+    openedNoteId,
+    setOpenedNoteId,
   } = useQuickNotes();
+  const tFolders = useTranslations('contentFolders');
+
+  // La idea elegida en las carpetas de la barra lateral va arriba, completa
+  const openedNote = openedNoteId
+    ? storyIdeas.find((n) => n.id === openedNoteId) || notes.find((n) => n.id === openedNoteId) || null
+    : null;
+  const listedNotes = openedNote ? notes.filter((n) => n.id !== openedNote.id) : notes;
+  const listRef = useRef(null);
+  useEffect(() => {
+    if (openedNoteId) listRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [openedNoteId]);
 
   // Lo escrito sin enviar se conserva al cambiar de sección del panel o recargar
   const [quickText, setQuickText] = useDraft('idea_panel');
@@ -299,6 +307,7 @@ export default function NotesDetailView({ isExpanded = false }) {
         />
 
         <TextField
+          id={IDEA_PANEL_CAPTURE_ID}
           inputRef={quickInputRef}
           size="small"
           fullWidth
@@ -361,26 +370,50 @@ export default function NotesDetailView({ isExpanded = false }) {
       </Box>
 
       {/* ─── Notes List / Grid ────────────────────────────────────────────── */}
-      <Box sx={{ flexGrow: 1, overflowY: 'auto', p: 1.5, ...corkBoardSx }}>
+      <Box ref={listRef} sx={{ flexGrow: 1, overflowY: 'auto', p: 1.5, ...corkBoardSx }}>
+        {openedNote && (
+          <Box sx={{ mb: 3 }}>
+            <Box sx={{ ...boardLabelSx, display: 'flex', alignItems: 'center', gap: 1, py: 0.4, pl: 1.2, pr: 0.4, mb: 2.2 }}>
+              <Typography variant="caption" sx={{ fontWeight: 800 }}>
+                {tFolders('openedIdea')}
+              </Typography>
+              <IconAction label={tCommon('close')} size="small" onClick={() => setOpenedNoteId(null)} sx={{ p: 0.3 }}>
+                <ClearIcon sx={{ fontSize: 15 }} />
+              </IconAction>
+            </Box>
+            <Box sx={{ px: 0.5 }}>
+              <IdeaCard
+                key={openedNote.id}
+                note={openedNote}
+                stories={stories}
+                onUpdate={updateNote}
+                onDelete={deleteNote}
+                onTogglePin={togglePin}
+                defaultExpanded
+              />
+            </Box>
+          </Box>
+        )}
         {notesLoading && notes.length === 0 ? (
           <Box sx={{ ...boardLabelSx, display: 'flex', py: 2, mt: 2 }}>
             <CircularProgress size={24} />
           </Box>
-        ) : notes.length === 0 ? (
+        ) : listedNotes.length === 0 ? (
+          openedNote ? null : (
           <Box sx={{ ...boardLabelSx, textAlign: 'center', py: 3, mt: 2, color: 'text.secondary' }}>
             <Illustration name="ideas" width={180} sx={{ mb: 1 }} />
             <Typography variant="body2" sx={{ fontSize: '0.8rem' }}>
               {t('empty')}
             </Typography>
           </Box>
+          )
         ) : viewFormat === 'dense' ? (
           /* Dense List Mode */
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.6 }}>
-            {notes.map((note) => (
+            {listedNotes.map((note) => (
               <DenseNoteRow
                 key={note.id}
                 note={note}
-                stories={stories}
                 onUpdate={updateNote}
                 onDelete={deleteNote}
               />
@@ -401,7 +434,7 @@ export default function NotesDetailView({ isExpanded = false }) {
               pb: 1,
             }}
           >
-            {notes.map((note) => (
+            {listedNotes.map((note) => (
               <IdeaCard
                 key={note.id}
                 note={note}

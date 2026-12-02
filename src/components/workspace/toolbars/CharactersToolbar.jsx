@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import {
   Box,
   Button,
-  Chip,
   FormControl,
   IconButton,
   InputAdornment,
@@ -37,6 +36,7 @@ import { useTranslations } from 'next-intl';
 
 import { useWorkspaceView } from '../../../context/WorkspaceViewContext';
 import { DEFAULT_ENTITY_COLOR } from '../../../constants/constants';
+import { getMainFolder, nestUnderMainFolder } from '../../../utils/characterFolders';
 import IconAction from '../../common/IconAction';
 import { useListLabel } from '../../../i18n/lists';
 
@@ -62,6 +62,12 @@ const selectSx = {
 };
 
 const filterLabelSx = { display: 'block', mb: 0.75, fontSize: '0.75rem', fontWeight: 600, color: 'text.secondary' };
+
+// Carpetas en el orden del árbol de la barra lateral, con su nivel para la sangría
+const inTreeOrder = (folders, parentId = null, level = 0) =>
+  folders
+    .filter((folder) => (folder.parent_folder_id || null) === parentId)
+    .flatMap((folder) => [{ ...folder, level }, ...inTreeOrder(folders, folder.id, level + 1)]);
 
 const toggleSx = (active) => ({
   border: 1,
@@ -118,6 +124,8 @@ export default function CharactersToolbar() {
     setCharactersScope,
     charactersTag,
     setCharactersTag,
+    charactersFolder,
+    setCharactersFolder,
     charactersSort,
     setCharactersSort,
     charactersViewMode,
@@ -129,16 +137,14 @@ export default function CharactersToolbar() {
     charactersColorCards,
     setCharactersColorCards,
     charactersToolbar,
-    hasWorkspaceNavbar,
   } = useWorkspaceView();
 
   const {
     counts = { local: 0, global: 0, all: 0, shown: 0 },
     tags = [],
     roles = [],
+    folders = [],
     archetypesCount = 0,
-    activeFolder = null,
-    onClearFolder,
     onOpenArchetypes,
     onOpenTags,
     onOpenExport,
@@ -148,7 +154,16 @@ export default function CharactersToolbar() {
   const [manageAnchor, setManageAnchor] = useState(null);
 
   // El orden no cuenta: no oculta personajes
-  const activeFilters = (charactersTag !== 'all' ? 1 : 0) + (charactersRoleFilter !== 'all' ? 1 : 0);
+  const activeFilters = (charactersFolder !== 'all' ? 1 : 0) + (charactersTag !== 'all' ? 1 : 0) + (charactersRoleFilter !== 'all' ? 1 : 0);
+
+  // La carpeta se puede elegir aquí o en la barra lateral. La Principal es la raíz y equivale a
+  // «Todas las carpetas», así que se listan las que cuelgan de ella
+  const folderOptions = inTreeOrder(nestUnderMainFolder(folders), getMainFolder(folders)?.id ?? null);
+  const selectedFolder = folderOptions.find((folder) => folder.id === charactersFolder) || null;
+  const selectFolder = (folderId) => {
+    if (folderId !== 'all') setCharactersScope(2); // la carpeta se ve completa: locales y globales
+    setCharactersFolder(folderId);
+  };
 
   const runManageAction = (action) => {
     setManageAnchor(null);
@@ -207,20 +222,9 @@ export default function CharactersToolbar() {
     </Button>
   );
 
-  // Carpeta activa: en páginas sueltas ya la muestra el encabezado de la vista
-  const folderChip = hasWorkspaceNavbar && activeFolder ? (
-    <Chip
-      className="wb-truncate"
-      icon={<FolderIcon sx={{ fontSize: '14px !important', color: `${activeFolder.color} !important` }} />}
-      label={t('activeFolder', { name: listText('folder', activeFolder.name) })}
-      onDelete={onClearFolder}
-      sx={{ height: 34, minWidth: 0, fontWeight: 700, fontSize: '0.78rem', borderRadius: 1.8, bgcolor: 'background.paper', border: '1px solid', borderColor: activeFolder.color || 'divider' }}
-    />
-  ) : null;
-
   return (
     <>
-      {/* ── Izquierda: búsqueda, ámbito, filtros y carpeta activa ── */}
+      {/* ── Izquierda: búsqueda, ámbito y filtros ── */}
       <Box className="wb-group" sx={{ display: 'flex', alignItems: 'center', gap: 1, ...rowSx }}>
         <TextField
           className="wb-search"
@@ -296,6 +300,30 @@ export default function CharactersToolbar() {
             sx: { mt: 0.8, p: 2, width: 300, maxWidth: 'calc(100vw - 32px)', borderRadius: 2.5, display: 'flex', flexDirection: 'column', gap: 1.8 },
           }}
         >
+          {/* Carpeta */}
+          <Box>
+            <Typography variant="caption" sx={filterLabelSx}>{t('folder')}</Typography>
+            <FormControl size="small" fullWidth>
+              <Select
+                value={selectedFolder ? selectedFolder.id : 'all'}
+                onChange={(e) => selectFolder(e.target.value)}
+                SelectDisplayProps={{ 'aria-label': t('filterByFolder') }}
+                startAdornment={<FolderIcon sx={{ fontSize: 16, mr: 0.5, color: selectedFolder?.color || 'text.secondary' }} />}
+                sx={selectSx}
+              >
+                <MenuItem value="all">{t('allFolders')}</MenuItem>
+                {folderOptions.map((folder) => (
+                  <MenuItem key={folder.id} value={folder.id} sx={{ pl: 2 + folder.level * 2 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8 }}>
+                      <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: folder.color || DEFAULT_ENTITY_COLOR }} />
+                      {listText('folder', folder.name)}
+                    </Box>
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+          </Box>
+
           {/* Etiqueta */}
           <Box>
             <Typography variant="caption" sx={filterLabelSx}>{t('tag')}</Typography>
@@ -366,8 +394,6 @@ export default function CharactersToolbar() {
             </FormControl>
           </Box>
         </Popover>
-
-        {!isMobile && folderChip}
       </Box>
 
       {/* ── Derecha: total, vista y gestión ── */}
@@ -409,8 +435,6 @@ export default function CharactersToolbar() {
             </IconButton>
           </Tooltip>
         ))}
-
-        {isMobile && folderChip}
 
         <Button
           variant="outlined"

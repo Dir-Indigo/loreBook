@@ -1,6 +1,7 @@
 import React from 'react';
 import { Box, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
+import { SMALL_PHONE } from '../../constants/smallPhone';
 
 /**
  * Piezas decorativas del tablero para la presentación y el acceso: hojas de ideas, cartas de
@@ -68,9 +69,10 @@ export function PortraitCard({ name, color, sx }) {
 export function SceneCard({ number, title, color, sx }) {
   return (
     <Box sx={{ p: 1.2, borderRadius: 2, bgcolor: 'background.paper', color: 'text.primary', border: 1, borderColor: 'divider', borderTop: `4px solid ${color}`, boxShadow: PIECE_SHADOW, ...sx }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.7, minWidth: 0 }}>
+      {/* En un teléfono angosto el número va sobre el título: al lado, las palabras largas se salían */}
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.7, minWidth: 0, [SMALL_PHONE]: { flexDirection: 'column', alignItems: 'flex-start', gap: 0.4 } }}>
         <Box component="span" sx={{ px: 0.6, borderRadius: 1, bgcolor: 'custom.sidebar', fontSize: '0.66rem', fontWeight: 700, color: 'text.secondary', flexShrink: 0 }}>#{number}</Box>
-        <Typography component="span" sx={{ fontSize: { xs: '0.7rem', md: '0.8rem' }, fontWeight: 700, lineHeight: 1.25 }}>{title}</Typography>
+        <Typography component="span" sx={{ fontSize: { xs: '0.7rem', md: '0.8rem' }, fontWeight: 700, lineHeight: 1.25, [SMALL_PHONE]: { fontSize: '0.66rem', maxWidth: '100%', overflowWrap: 'break-word' } }}>{title}</Typography>
       </Box>
       <Box sx={{ mt: 0.9, display: 'flex' }}>
         {[1, 0.7, 0.45].map((strength, index) => (

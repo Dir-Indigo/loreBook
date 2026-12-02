@@ -38,7 +38,6 @@ import {
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import PeopleOutlineIcon from "@mui/icons-material/PeopleOutline";
-import LayersOutlinedIcon from "@mui/icons-material/LayersOutlined";
 import AddIcon from "@mui/icons-material/Add";
 import PhotoCameraIcon from "@mui/icons-material/PhotoCamera";
 import FileUploadOutlinedIcon from "@mui/icons-material/FileUploadOutlined";
@@ -75,8 +74,11 @@ import { useSwipeToClose } from '../../hooks/useSwipeToClose';
 import SwipeSidebar from './SwipeSidebar';
 import { APP_CONFIG, DEFAULT_ENTITY_COLOR } from '../../constants/constants';
 import { ApiService } from '../../utils/ApiService';
-import { useNotify } from '../../context/FeedbackContext';
+import { getFolderBranchIds, getMainFolder, nestUnderMainFolder } from '../../utils/characterFolders';
+import { useNotify, useConfirm } from '../../context/FeedbackContext';
 import { useListLabel } from '../../i18n/lists';
+import { useCharacterDrawer } from '../../context/CharacterDrawerContext';
+import { focusWhenReady, IDEA_PANEL_CAPTURE_ID } from '../../utils/focusWhenReady';
 
 // En el teléfono la barra abierta se superpone al contenido (en lugar de aplastarlo) y se abre y se
 // cierra deslizando el dedo
@@ -125,9 +127,11 @@ function SidebarLore({
   onDeleteCharacter,
 }) {
   const notify = useNotify();
+  const confirm = useConfirm();
   const router = useRouter();
   const t = useTranslations('sidebar');
   const tCommon = useTranslations('common');
+  const tDeletion = useTranslations('deletion');
   const tSheet = useTranslations('storySheet');
   const locale = useLocale();
   const listText = useListLabel();
@@ -150,8 +154,9 @@ function SidebarLore({
     deleteBoard: ctxDeleteBoard,
   } = useWorkspace();
   const { chapters: manuscriptChapters = [], totalManuscriptWords = 0 } = useManuscriptCore();
-  const { moveCharactersToFolder } = useWorkspaceActions();
+  const { moveCharactersToFolder, setCharacterFolders, setCharacters } = useWorkspaceActions();
   const { openCreateEvent, openCreateChar } = useGlobalActions();
+  const { prepareCreateChar } = useCharacterDrawer();
   const {
     notes,
     notesLoading,
@@ -166,6 +171,9 @@ function SidebarLore({
     setActiveView: setWorkspaceActiveView,
     tabsLinked,
     setTabsLinked,
+    charactersFolder,
+    setCharactersFolder,
+    setCharactersScope,
   } = useWorkspaceView();
 
   // Effective fallbacks so SidebarLore works anywhere without missing data
@@ -256,16 +264,21 @@ function SidebarLore({
   }, [characterFolders, effectiveStory?.id]);
 
   const effectiveFolders = characterFolders || localFolders;
+  // Los cambios van a la lista que se está pintando: la del workspace (también la usa la sección
+  // Personajes) o la propia cuando no llega por props
+  const updateCharFolders = characterFolders ? setCharacterFolders : setLocalFolders;
+  // Para no mezclar con otra historia una respuesta que llega tarde
+  const folderStoryRef = useRef(null);
+  folderStoryRef.current = effectiveStory?.id;
+
+  // La Principal es la raíz del árbol de personajes
+  const mainCharFolder = useMemo(() => getMainFolder(effectiveFolders), [effectiveFolders]);
+  const treeFolders = useMemo(() => nestUnderMainFolder(effectiveFolders), [effectiveFolders]);
 
   // Root character folders
   const rootCharacterFolders = useMemo(() => {
-    return effectiveFolders.filter((f) => !f.parent_folder_id);
-  }, [effectiveFolders]);
-
-  // Default character folder
-  const defaultCharFolder = useMemo(() => {
-    return effectiveFolders.find((f) => f.is_default || f.name?.toLowerCase() === 'principal') || effectiveFolders[0] || null;
-  }, [effectiveFolders]);
+    return treeFolders.filter((f) => !f.parent_folder_id);
+  }, [treeFolders]);
 
   // Default to collapsed on mobile/tablets upon initial mount or viewport resize
   // La barra superpuesta del teléfono solo se puede abrir después de ese ajuste, para que no parpadee al cargar
@@ -281,6 +294,20 @@ function SidebarLore({
   useEffect(() => {
     if (isMobile && isDetailOpen) setCollapsed(true);
   }, [isMobile, isDetailOpen]);
+
+  // Al abrirse el panel con la barra abierta, el botón de la línea rebota una vez hacia la izquierda: avisa
+  // de que cerrarla amplía el área de trabajo. Solo en la apertura, no cada vez que se abre o cierra la barra
+  const [edgeTap, setEdgeTap] = useState(false);
+  useEffect(() => {
+    setEdgeTap(isDetailOpen && !collapsed);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isDetailOpen]);
+
+  // Botón sobre la línea que separa la barra del panel: la cierra o la vuelve a abrir
+  const toggleFromEdge = () => {
+    setEdgeTap(false);
+    setCollapsed((value) => !value);
+  };
 
   const [storyExportOpen, setStoryExportOpen] = useState(false);
   const [quickCoverOpen, setQuickCoverOpen] = useState(false);
@@ -457,30 +484,44 @@ function SidebarLore({
   // Character folder creation handler in Sidebar
   const handleCommitCreateCharFolder = async (name, parentFolderId = null) => {
     if (!story?.id || !name.trim()) return;
-    if (onCreateCharacterFolder) {
-      await onCreateCharacterFolder(name.trim(), parentFolderId);
-    } else {
-      const result = await ApiService.characterFolders.create({
-        story_id: story.id,
-        name: name.trim(),
-        parent_folder_id: parentFolderId,
-        color: DEFAULT_ENTITY_COLOR,
-        position: effectiveFolders.length,
-      });
-      if (result.data) {
-        setLocalFolders((prev) => [...prev, result.data]);
-      }
-    }
+    // El campo se cierra ya: si siguiera abierto, al perder el foco crearía la carpeta otra vez
     setIsCreatingRootCharFolder(false);
     setCreatingCharChildInParentId(null);
+    if (onCreateCharacterFolder) {
+      await onCreateCharacterFolder(name.trim(), parentFolderId);
+      return;
+    }
+    const result = await ApiService.characterFolders.create({
+      story_id: story.id,
+      name: name.trim(),
+      parent_folder_id: parentFolderId,
+      color: DEFAULT_ENTITY_COLOR,
+      position: effectiveFolders.length,
+    });
+    if (!result.data) {
+      notify.error(t('folderSaveFailed'));
+    } else if (folderStoryRef.current === result.data.story_id) {
+      updateCharFolders((prev) => (prev.some((f) => f.id === result.data.id) ? prev : [...prev, result.data]));
+    }
+  };
+
+  // Nombre o color: se ve al instante y vuelve atrás si el servidor no lo guarda
+  const saveCharFolderChange = async (folderId, patch) => {
+    const previous = effectiveFolders.find((f) => f.id === folderId);
+    const apply = (values) => updateCharFolders((prev) => prev.map((f) => (f.id === folderId ? { ...f, ...values } : f)));
+    apply(patch);
+    const result = await ApiService.characterFolders.update(folderId, patch);
+    if (result.error) {
+      if (previous) apply(Object.fromEntries(Object.keys(patch).map((key) => [key, previous[key]])));
+      notify.error(t('folderSaveFailed'));
+    }
   };
 
   const handleRenameCharFolder = async (folderId, newName) => {
     if (onRenameCharacterFolder) {
       await onRenameCharacterFolder(folderId, newName);
     } else {
-      setLocalFolders((prev) => prev.map((f) => f.id === folderId ? { ...f, name: newName } : f));
-      await ApiService.characterFolders.update(folderId, { name: newName });
+      await saveCharFolderChange(folderId, { name: newName });
     }
   };
 
@@ -488,8 +529,7 @@ function SidebarLore({
     if (onChangeCharacterFolderColor) {
       await onChangeCharacterFolderColor(folderId, color);
     } else {
-      setLocalFolders((prev) => prev.map((f) => f.id === folderId ? { ...f, color } : f));
-      await ApiService.characterFolders.update(folderId, { color });
+      await saveCharFolderChange(folderId, { color });
     }
   };
 
@@ -500,10 +540,56 @@ function SidebarLore({
     }
     if (onDeleteCharacterFolder) {
       await onDeleteCharacterFolder(folder);
-    } else {
-      setLocalFolders((prev) => prev.filter((f) => f.id !== folder.id));
-      await ApiService.characterFolders.delete(folder.id, story.id);
+      return;
     }
+    // El servidor se lleva también las subcarpetas; sus personajes quedan sin carpeta (se ven en la Principal)
+    const removedIds = getFolderBranchIds(effectiveFolders, folder.id);
+
+    const name = listText('folder', folder.name);
+    const accepted = await confirm({
+      title: tDeletion('folderTitle'),
+      description: removedIds.size > 1
+        ? tDeletion('folderWithSubfoldersDescription', { name, count: removedIds.size - 1 })
+        : tDeletion('folderDescription', { name }),
+      confirmText: tCommon('delete'),
+      tone: 'danger',
+    });
+    if (!accepted) return;
+
+    updateCharFolders((prev) => prev.filter((f) => !removedIds.has(f.id)));
+    setCharacters((prev) => prev.map((c) => (removedIds.has(c.folder_id) ? { ...c, folder_id: null } : c)));
+    if (removedIds.has(charactersFolder)) setCharactersFolder('all');
+
+    const result = await ApiService.characterFolders.delete(folder.id, story.id);
+    if (!result.error) return;
+    notify.error(t('folderSaveFailed'));
+    // El borrado tiene dos pasos y pudo quedarse a medias: se vuelve a leer lo guardado
+    const [foldersResult, charactersResult] = await Promise.all([
+      ApiService.characterFolders.getAll(story.id),
+      ApiService.characters.getAll(story.id),
+    ]);
+    if (folderStoryRef.current !== story.id) return;
+    if (!foldersResult.error) updateCharFolders(foldersResult.data || []);
+    if (!charactersResult.error) setCharacters(charactersResult.data || []);
+  };
+
+  // Elegir una carpeta filtra la sección Personajes; la Principal, que es la raíz, los muestra todos
+  const selectedCharFolderId = onSelectCharacterFolder ? activeCharacterFolderId : charactersFolder;
+  const handleSelectCharFolder = (folderId) => {
+    if (onSelectCharacterFolder) {
+      onSelectCharacterFolder(folderId);
+      return;
+    }
+    // Al elegir en la barra se ven locales y globales, igual que cuenta su número
+    if (folderId !== charactersFolder) setCharactersScope(2);
+    setCharactersFolder(folderId === mainCharFolder?.id ? 'all' : folderId);
+    // El filtro tiene que verse: se pasa a la sección (la página suelta de personajes ya la muestra)
+    if (router.pathname === '/dashboard') {
+      setWorkspaceActiveView(WORKSPACE_VIEW_KEYS.CHARACTERS);
+    } else if (!router.pathname.startsWith('/characters')) {
+      router.push({ pathname: '/dashboard', query: { view: WORKSPACE_VIEW_KEYS.CHARACTERS } });
+    }
+    if (isMobile) setCollapsed(true);
   };
 
   const handleConfirmSidebarMoveChar = async (charIds, targetFolderId) => {
@@ -518,7 +604,7 @@ function SidebarLore({
 
   const hasCover = Boolean(effectiveStory?.cover_url);
 
-  // Pestañas de la barra angosta; en el teléfono muestran además su nombre en vertical
+  // Pestañas de la barra angosta, cada una con su nombre en vertical
   const railTabs = [
     { tab: 2, label: t('tabs.ideas'), hint: t('hints.ideas', { count: storyNotes.length }), Icon: LightbulbOutlinedIcon, active: isDetailOpen && activeView === DETAIL_VIEWS.NOTES },
     { tab: 1, label: t('tabs.characters'), hint: t('hints.characters', { count: filteredCharacters.length }), Icon: PeopleOutlineIcon, active: sidebarTab === 1 },
@@ -531,7 +617,21 @@ function SidebarLore({
     setCollapsed(false);
   };
 
+  // La idea se escribe en el panel, sin cambiar de sección; el cursor llega cuando el panel termina de abrirse
+  const handleQuickIdea = () => {
+    openDetail(DETAIL_VIEWS.NOTES);
+    setTimeout(() => focusWhenReady(IDEA_PANEL_CAPTURE_ID), 300);
+  };
+
+  // Accesos rápidos al pie de la barra angosta; el personaje y el evento necesitan dónde crearse
+  const quickCreate = [
+    { key: 'idea', label: t('createIdea'), Icon: LightbulbOutlinedIcon, onClick: handleQuickIdea },
+    effectiveStory && { key: 'character', label: t('createCharacter'), Icon: PeopleOutlineIcon, onClick: () => { prepareCreateChar(); handleOpenCharModalAction(); } },
+    effectiveActiveBoardId && { key: 'event', label: t('createEventActive'), Icon: AccountTreeOutlinedIcon, onClick: () => handleOpenCreateEventAction(effectiveActiveBoardId) },
+  ].filter(Boolean);
+
   return (
+    <>
     <Box
       data-tour="sidebar"
       sx={{
@@ -541,17 +641,17 @@ function SidebarLore({
         position: "relative",
         zIndex: 10,
         // Abrir y cerrar anima el ancho; cada estado tiene medida fija y se va descubriendo
-        width: isMobile ? 40 : collapsed ? 54 : 340,
+        width: isMobile ? 30 : collapsed ? 40 : 340,
         overflow: 'hidden',
         bgcolor: 'custom.sidebar',
         transition: animateWidth ? 'width 260ms cubic-bezier(0.4, 0, 0.2, 1)' : 'none',
       }}
     >
-      {/* ─── Collapsed Slim Sidebar View (54px; 40px en el teléfono) ────── */}
+      {/* ─── Collapsed Slim Sidebar View (40px; 30px en el teléfono) ────── */}
       {(collapsed || isMobile) && (
         <Box
           sx={{
-            width: isMobile ? 40 : 54,
+            width: isMobile ? 30 : 40,
             height: "100%",
             bgcolor: "custom.sidebar",
             borderRight: 1,
@@ -560,45 +660,27 @@ function SidebarLore({
             flexDirection: "column",
             alignItems: "center",
             py: isMobile ? 1 : 1.5,
-            gap: isMobile ? 0.6 : 1.5,
+            gap: isMobile ? 0.6 : 1,
             // En pantallas bajas los nombres en vertical pueden no caber: la barra se desplaza
-            overflowY: isMobile ? 'auto' : 'visible',
-            overflowX: isMobile ? 'hidden' : 'visible',
+            overflowY: 'auto',
+            overflowX: 'hidden',
             zIndex: 5,
             flexShrink: 0,
             animation: 'soft-fade-in 260ms ease-out',
           }}
         >
           <Tooltip title={t('expand')} placement="right">
-            <IconButton size="small" onClick={() => setCollapsed(false)}>
+            <IconButton size="small" onClick={() => setCollapsed(false)} sx={isMobile ? { p: 0.4 } : undefined}>
               <ChevronRightIcon fontSize="small" />
             </IconButton>
           </Tooltip>
 
           <Divider sx={{ width: "80%" }} />
 
-          <Tooltip title={t('storiesTooltip', { title: effectiveStory ? effectiveStory.title : t('none') })} placement="right">
-            <IconButton size="small" onClick={onOpenStorySelector}>
-              <LayersOutlinedIcon fontSize="small" color="action" />
-            </IconButton>
-          </Tooltip>
-
-          {railTabs.map(({ tab, label, hint, Icon, active }) => {
-            const icon = <Icon fontSize="small" color={active ? 'primary' : 'action'} />;
-
-            if (!isMobile) {
-              return (
-                <Tooltip key={tab} title={hint} placement="right">
-                  <IconButton size="small" onClick={() => openRailTab(tab)}>
-                    {icon}
-                  </IconButton>
-                </Tooltip>
-              );
-            }
-
-            return (
+          {railTabs.map(({ tab, label, hint, Icon, active }) => (
+            // Con cursor, la ayuda emergente añade el detalle; en el teléfono no hace falta
+            <Tooltip key={tab} title={isMobile ? '' : hint} placement="right">
               <ButtonBase
-                key={tab}
                 aria-label={hint}
                 aria-current={active ? 'true' : undefined}
                 onClick={() => openRailTab(tab)}
@@ -606,13 +688,14 @@ function SidebarLore({
                   flexShrink: 0,
                   flexDirection: 'column',
                   gap: 0.7,
-                  width: 34,
+                  width: isMobile ? 26 : 34,
                   py: 0.9,
                   borderRadius: 2,
                   bgcolor: active ? 'background.paper' : 'transparent',
+                  '&:hover': { bgcolor: active ? 'background.paper' : 'action.hover' },
                 }}
               >
-                {icon}
+                <Icon sx={{ fontSize: isMobile ? 18 : 20 }} color={active ? 'primary' : 'action'} />
                 {/* Nombre en vertical, de abajo hacia arriba; la Ficha (4) se reconoce solo por su icono */}
                 {tab !== 4 && <Typography
                   component="span"
@@ -629,20 +712,24 @@ function SidebarLore({
                   {label}
                 </Typography>}
               </ButtonBase>
-            );
-          })}
-
-          {effectiveActiveBoardId && (
-            <Tooltip title={t('createEventActive')} placement="right">
-              <IconButton
-                size="small"
-                onClick={() => handleOpenCreateEventAction(effectiveActiveBoardId)}
-                sx={{ bgcolor: "primary.main", color: "#fff", mt: 'auto', '&:hover': { bgcolor: 'primary.dark' } }}
-              >
-                <AddIcon fontSize="small" />
-              </IconButton>
             </Tooltip>
-          )}
+          ))}
+
+          {/* Accesos rápidos para crear, cada uno con el icono de su sección */}
+          <Box sx={{ mt: 'auto', pt: 0.6, flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1 }}>
+            {quickCreate.map(({ key, label, Icon, onClick }) => (
+              <Tooltip key={key} title={label} placement="right">
+                <IconButton
+                  size="small"
+                  aria-label={label}
+                  onClick={onClick}
+                  sx={{ width: isMobile ? 24 : 28, height: isMobile ? 24 : 28, p: 0, bgcolor: "primary.main", color: "#fff", '&:hover': { bgcolor: 'primary.dark' } }}
+                >
+                  <Icon sx={{ fontSize: isMobile ? 15 : 17 }} />
+                </IconButton>
+              </Tooltip>
+            ))}
+          </Box>
         </Box>
       )}
 
@@ -936,7 +1023,8 @@ function SidebarLore({
               <IconButton
                 size="small"
                 aria-label={t('createCharacterFolder')}
-                onClick={() => setIsCreatingRootCharFolder(true)}
+                // Las carpetas nuevas nacen dentro de la Principal
+                onClick={() => (mainCharFolder ? setCreatingCharChildInParentId(mainCharFolder.id) : setIsCreatingRootCharFolder(true))}
                 sx={{ ...TOOL_BUTTON_SX, color: 'text.secondary' }}
               >
                 <CreateNewFolderOutlinedIcon fontSize="small" />
@@ -955,36 +1043,36 @@ function SidebarLore({
           </Box>
 
           {/* Character Folder Tree with Characters Inside */}
-          <Box sx={{ flexGrow: 1, overflowY: "auto", px: 1, py: 1, display: 'flex', flexDirection: 'column' }}>
-            {/* Option 'Todos los personajes' */}
-            <ButtonBase
-              aria-pressed={activeCharacterFolderId === 'all'}
-              onClick={() => {
-                if (onSelectCharacterFolder) onSelectCharacterFolder('all');
-              }}
-              sx={{
-                flexShrink: 0,
-                width: '100%',
-                justifyContent: 'flex-start',
-                gap: 0.8,
-                px: 0.8,
-                minHeight: 36,
-                mb: 0.5,
-                textAlign: 'left',
-                fontFamily: 'inherit',
-                borderRadius: 1.5,
-                bgcolor: activeCharacterFolderId === 'all' ? 'action.selected' : 'transparent',
-                '&:hover': { bgcolor: activeCharacterFolderId === 'all' ? 'action.selected' : 'action.hover' },
-              }}
-            >
-              <PeopleOutlineIcon sx={{ fontSize: 18, color: 'primary.main' }} />
-              <Typography component="span" sx={{ flexGrow: 1, fontSize: '0.86rem', fontWeight: 800 }}>
-                {t('allCharacters')}
-              </Typography>
-              <Typography component="span" sx={{ fontSize: '0.72rem', fontWeight: 700, color: 'text.secondary' }}>
-                {filteredCharacters.length}
-              </Typography>
-            </ButtonBase>
+          <Box sx={{ flexGrow: 1, overflowY: "auto", px: 1, py: 1, display: 'flex', flexDirection: 'column', '& > :first-of-type': { borderTop: 0 } }}>
+            {/* 'Todos los personajes': solo mientras la historia no tenga la carpeta Principal, que hace ese papel */}
+            {!mainCharFolder && (
+              <ButtonBase
+                aria-pressed={selectedCharFolderId === 'all'}
+                onClick={() => handleSelectCharFolder('all')}
+                sx={{
+                  flexShrink: 0,
+                  width: '100%',
+                  justifyContent: 'flex-start',
+                  gap: 0.8,
+                  px: 0.8,
+                  minHeight: 36,
+                  mb: 0.5,
+                  textAlign: 'left',
+                  fontFamily: 'inherit',
+                  borderRadius: 1.5,
+                  bgcolor: selectedCharFolderId === 'all' ? 'action.selected' : 'transparent',
+                  '&:hover': { bgcolor: selectedCharFolderId === 'all' ? 'action.selected' : 'action.hover' },
+                }}
+              >
+                <PeopleOutlineIcon sx={{ fontSize: 18, color: 'primary.main' }} />
+                <Typography component="span" sx={{ flexGrow: 1, fontSize: '0.86rem', fontWeight: 800 }}>
+                  {t('allCharacters')}
+                </Typography>
+                <Typography component="span" sx={{ fontSize: '0.72rem', fontWeight: 700, color: 'text.secondary' }}>
+                  {filteredCharacters.length}
+                </Typography>
+              </ButtonBase>
+            )}
 
             {/* Inline creator for root character folder */}
             {isCreatingRootCharFolder && (
@@ -1008,15 +1096,16 @@ function SidebarLore({
                 <CharacterFolderTreeItem
                   key={folder.id}
                   folder={folder}
-                  folders={effectiveFolders}
+                  folders={treeFolders}
                   characters={filteredCharacters}
                   level={0}
-                  activeFolderId={activeCharacterFolderId}
+                  isRoot={folder.id === mainCharFolder?.id}
+                  activeFolderId={selectedCharFolderId}
                   creatingInParentId={creatingCharChildInParentId}
                   onStartCreateFolder={(parentId) => setCreatingCharChildInParentId(parentId)}
                   onCommitCreateFolder={handleCommitCreateCharFolder}
                   onCancelCreateFolder={() => setCreatingCharChildInParentId(null)}
-                  onSelectFolder={(fId) => onSelectCharacterFolder && onSelectCharacterFolder(fId)}
+                  onSelectFolder={handleSelectCharFolder}
                   onRenameFolder={handleRenameCharFolder}
                   onDeleteFolder={handleDeleteCharFolder}
                   onChangeColorFolder={handleChangeCharFolderColor}
@@ -1106,12 +1195,13 @@ function SidebarLore({
         <SidebarIdeasSection
           story={effectiveStory}
           storyNotes={storyNotes}
+          onFolderSelected={() => { if (isMobile) setCollapsed(true); }}
         />
       )}
 
       {/* ─── SECTION 3: CAPÍTULOS & MANUSCRITO ────────────────────────────── */}
       {sidebarTab === 3 && (
-        <SidebarManuscriptSection story={effectiveStory} />
+        <SidebarManuscriptSection story={effectiveStory} onFolderSelected={() => { if (isMobile) setCollapsed(true); }} />
       )}
 
       {/* ─── SECTION 4: FICHA & METADATOS DE LA HISTORIA ─────────────────── */}
@@ -1396,6 +1486,47 @@ function SidebarLore({
 
       <StoryExportModal open={storyExportOpen} onClose={() => setStoryExportOpen(false)} story={effectiveStory} />
     </Box>
+
+    {/* Va fuera de la barra, que recorta lo que sobresale, para poder montarse sobre la línea */}
+    {!isMobile && isDetailOpen && (
+      <Box sx={{ position: 'relative', width: 0, flexShrink: 0, zIndex: 11 }}>
+        <Tooltip title={collapsed ? t('expand') : t('collapseForSpace')} placement="right">
+          <ButtonBase
+            aria-label={collapsed ? t('expand') : t('collapseForSpace')}
+            onClick={toggleFromEdge}
+            onAnimationEnd={(event) => { if (event.animationName === 'edge-tap') setEdgeTap(false); }}
+            sx={{
+              position: 'absolute',
+              top: '50%',
+              left: 0,
+              transform: 'translate(-50%, -50%)',
+              // Sobre la barra cerrada va más delgado, para no tapar sus pestañas
+              width: collapsed ? 16 : 22,
+              height: 64,
+              borderRadius: '11px',
+              bgcolor: 'primary.main',
+              color: 'primary.contrastText',
+              border: '2px solid',
+              borderColor: 'background.paper',
+              boxShadow: '0 2px 8px rgba(40, 25, 10, 0.3)',
+              // La entrada se mantiene en la lista al sumar el rebote, para que no se repita
+              animation: edgeTap && !collapsed
+                ? 'soft-fade-in 260ms ease-out, edge-tap 420ms ease-in-out 320ms'
+                : 'soft-fade-in 260ms ease-out',
+              '@keyframes edge-tap': {
+                '0%, 100%': { transform: 'translate(-50%, -50%)' },
+                '50%': { transform: 'translate(calc(-50% - 3px), -50%)' },
+              },
+              transition: 'width 150ms ease, background-color 150ms ease',
+              '&:hover': { width: collapsed ? 20 : 26, bgcolor: 'primary.dark' },
+            }}
+          >
+            {collapsed ? <ChevronRightIcon sx={{ fontSize: 16 }} /> : <ChevronLeftIcon sx={{ fontSize: 20 }} />}
+          </ButtonBase>
+        </Tooltip>
+      </Box>
+    )}
+    </>
   );
 }
 

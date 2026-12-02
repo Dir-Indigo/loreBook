@@ -22,6 +22,7 @@ import { useAuth } from '../context/AuthContext';
 import BrandMark, { BrandName } from '../components/common/BrandMark';
 import { NoteSheet, PortraitCard, SceneCard } from '../components/marketing/BoardPieces';
 import { corkBoardSx, boardLabelSx, boardLineColor } from '../constants/corkStyles';
+import { SMALL_PHONE } from '../constants/smallPhone';
 
 // Los textos de cada lista están en src/i18n/messages, bajo estas claves
 const FEATURES = [
@@ -118,14 +119,15 @@ function Frame({ title, children }) {
 function CanvasBoard({ height }) {
   const t = useTranslations('landing.mock.scenes');
   return (
-    <Box sx={{ position: 'relative', height, overflow: 'hidden', ...corkBoardSx }}>
+    // En un teléfono angosto las escenas son más altas (número sobre título) y el lienzo crece con ellas
+    <Box sx={{ position: 'relative', height, [SMALL_PHONE]: { height: 285 }, overflow: 'hidden', ...corkBoardSx }}>
       <Box component="svg" viewBox="0 0 100 100" preserveAspectRatio="none" sx={{ position: 'absolute', inset: 0, width: '100%', height: '100%', color: boardLineColor }}>
         {['M32 24 C 37 24, 32 54, 37 54', 'M65 52 C 70 52, 64 21, 69 21', 'M65 58 C 70 58, 64 79, 69 79'].map((path) => (
           <path key={path} d={path} fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="5 5" vectorEffect="non-scaling-stroke" />
         ))}
       </Box>
       {SCENES.map(({ top, left, key, number, color }) => (
-        <SceneCard key={number} number={number} title={t(key)} color={color} sx={{ position: 'absolute', top, left, width: '28%' }} />
+        <SceneCard key={number} number={number} title={t(key)} color={color} sx={{ position: 'absolute', top, left, width: '28%', [SMALL_PHONE]: { width: '30%', p: 0.8 } }} />
       ))}
     </Box>
   );
@@ -294,16 +296,18 @@ export default function LandingPage() {
 
       {/* La app bloquea el scroll del body: la landing tiene su propio contenedor con scroll */}
       <Box sx={{ height: '100dvh', overflowY: 'auto', overflowX: 'hidden', bgcolor: 'background.default', color: 'text.primary' }}>
-        <LanguageSelector compact corner />
+        {/* En un teléfono angosto el selector flotante tapaba la maqueta: allí va dentro de la portada */}
+        <LanguageSelector compact corner sx={{ [SMALL_PHONE]: { display: 'none' } }} />
 
         {/* Barra superior */}
         <Box component="header" sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'background.paper', borderBottom: 1, borderColor: 'divider' }}>
           <Container maxWidth="lg" sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 1, py: 1.2 }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.2 }}>
-              <BrandMark size={34} />
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.2, [SMALL_PHONE]: { gap: 1 } }}>
+              <BrandMark size={34} sx={{ [SMALL_PHONE]: { width: 30, height: 30 } }} />
               <Typography sx={{ fontWeight: 800, letterSpacing: '-0.01em' }}><BrandName /></Typography>
             </Box>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            {/* Botones más ceñidos en un teléfono angosto, para que quepan junto al logotipo */}
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, [SMALL_PHONE]: { gap: 0.5, '& .MuiButton-root': { fontSize: '0.82rem', px: 1.2, whiteSpace: 'nowrap' } } }}>
               <Button color="inherit" onClick={goFeatures} sx={{ display: { xs: 'none', md: 'inline-flex' }, textTransform: 'none', fontWeight: 700, color: 'text.secondary' }}>
                 {t('nav.features')}
               </Button>
@@ -320,24 +324,25 @@ export default function LandingPage() {
         </Box>
 
         {/* Hero */}
-        <Container maxWidth="lg" sx={{ pt: { xs: 5, md: 8 }, pb: { xs: 6, md: 9 } }}>
+        <Container maxWidth="lg" sx={{ pt: { xs: 5, md: 8 }, pb: { xs: 6, md: 9 }, [SMALL_PHONE]: { pt: 3.5 } }}>
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1.2fr' }, gap: { xs: 5, md: 6 }, alignItems: 'center' }}>
             <Reveal>
               <Typography sx={{ ...eyebrowSx, mb: 2 }}>{t('hero.eyebrow')}</Typography>
-              <Typography component="h1" sx={{ m: 0, fontWeight: 800, fontSize: { xs: '2.2rem', md: '3.15rem' }, lineHeight: 1.1, letterSpacing: '-0.03em' }}>
+              <Typography component="h1" sx={{ m: 0, fontWeight: 800, fontSize: { xs: '2.2rem', md: '3.15rem' }, lineHeight: 1.1, letterSpacing: '-0.03em', [SMALL_PHONE]: { fontSize: '1.9rem' } }}>
                 {t('hero.title')}{' '}
                 <Box component="span" sx={{ color: 'primary.main' }}>{t('hero.titleAccent')}</Box>
               </Typography>
               <Typography sx={{ mt: 2.5, fontSize: { xs: '1rem', md: '1.1rem' }, color: 'text.secondary', maxWidth: 500, lineHeight: 1.7 }}>
                 {t('hero.text')}
               </Typography>
-              <Box sx={{ mt: 3.5, display: 'flex', flexWrap: 'wrap', gap: 1.5 }}>
+              <Box sx={{ mt: 3.5, display: 'flex', flexWrap: 'wrap', gap: 1.5, [SMALL_PHONE]: { mt: 3, flexDirection: 'column' } }}>
                 <Button variant="contained" size="large" endIcon={<ArrowForwardIcon />} onClick={goPrimary} sx={{ textTransform: 'none', fontWeight: 800, borderRadius: 2, px: 3.2, py: 1.3, fontSize: '1rem' }}>
                   {primaryLabel}
                 </Button>
                 <Button variant="outlined" size="large" color="inherit" onClick={goFeatures} sx={{ textTransform: 'none', fontWeight: 700, borderRadius: 2, px: 3, py: 1.3, borderColor: 'divider', bgcolor: 'background.paper' }}>
                   {t('hero.seeFeatures')}
                 </Button>
+                <LanguageSelector compact sx={{ display: 'none', [SMALL_PHONE]: { display: 'inline-flex', alignSelf: 'center' } }} />
               </Box>
             </Reveal>
 
@@ -467,7 +472,7 @@ export default function LandingPage() {
 
         {/* Pie */}
         <Box sx={{ borderTop: 1, borderColor: 'divider', bgcolor: 'custom.sidebar' }}>
-          <Container maxWidth="lg" sx={{ pt: 3, pb: 9, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 1.5 }}>
+          <Container maxWidth="lg" sx={{ pt: 3, pb: 9, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 1.5, [SMALL_PHONE]: { pb: 3 } }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <BrandMark size={26} />
               <Typography variant="caption" color="text.secondary">

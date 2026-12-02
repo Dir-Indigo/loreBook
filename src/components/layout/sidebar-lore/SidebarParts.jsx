@@ -20,17 +20,17 @@ export const FOOTER_BUTTON_SX = {
   fontSize: '0.74rem',
   fontWeight: 700,
   px: 0.5,
-  bgcolor: 'custom.subtle',
-  '&:hover': { bgcolor: 'action.selected' },
+  '&:hover': { bgcolor: 'action.hover' },
 };
 
+// El pie comparte el fondo de la barra: solo una línea marca dónde termina lo que se desplaza
 export const FOOTER_SX = {
   flexShrink: 0,
-  p: 1.2,
+  px: 1,
+  py: 0.8,
   display: 'flex',
   flexDirection: 'column',
   gap: 0.8,
-  bgcolor: 'background.paper',
   borderTop: 1,
   borderColor: 'divider',
 };

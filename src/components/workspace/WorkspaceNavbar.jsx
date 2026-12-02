@@ -49,7 +49,9 @@ import WritingToolbar from '../manuscript/WritingToolbar';
 import IdeasToolbar from './toolbars/IdeasToolbar';
 import { focusWhenReady, IDEA_CAPTURE_ID } from '../../utils/focusWhenReady';
 import { SUB_ROW_HEIGHT, subRowCompactSx, subRowWrapWhenNarrowSx } from '../../constants/barLayout';
+import { SMALL_PHONE, SMALL_PHONE_QUERY } from '../../constants/smallPhone';
 import ManuscriptMobileToolbar from './toolbars/ManuscriptMobileToolbar';
+import { useChapterMenu } from '../folders/chapterMenu';
 import { useListLabel } from '../../i18n/lists';
 
 // Estados narrativos del capítulo, con su punto de color para el selector
@@ -68,6 +70,7 @@ export default function WorkspaceNavbar() {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const isTablet = useMediaQuery(theme.breakpoints.down('md'));
+  const isSmallPhone = useMediaQuery(SMALL_PHONE_QUERY);
   const tBar = useTranslations('workspaceBar');
   const tCommon = useTranslations('common');
   const tStatus = useTranslations('chapterStatus');
@@ -145,6 +148,8 @@ export default function WorkspaceNavbar() {
 
   // Menu de capítulos para el subbar de manuscrito
   const [chapterMenuAnchor, setChapterMenuAnchor] = useState(null);
+  const tFolders = useTranslations('contentFolders');
+  const chapterMenu = useChapterMenu(chapters);
 
   // Avisa a las vistas que el navbar existe (así no duplican su propia barra de controles)
   useEffect(() => {
@@ -230,6 +235,7 @@ export default function WorkspaceNavbar() {
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: 1.5,
+          [SMALL_PHONE]: { px: 0.75, gap: 0.75 },
         }}
       >
         {/* Lado Izquierdo: Pestañas de Áreas de Trabajo */}
@@ -251,19 +257,24 @@ export default function WorkspaceNavbar() {
               width: '100%',
               '& .MuiTabs-flexContainer': {
                 gap: 0.5,
+                [SMALL_PHONE]: { gap: 0.25 },
               },
             }}
           >
             {views.map((v) => {
               const isSelected = activeView === v.id;
               const count = getBadgeCount(v.id);
+              // En un teléfono angosto solo la sección abierta lleva nombre; así caben las cuatro
+              const iconOnly = isSmallPhone && !isSelected;
+              const ViewIcon = v.icon;
 
               return (
                 <Tab
                   key={v.id}
                   value={v.id}
                   data-tour={`tab-${v.id}`}
-                  label={
+                  aria-label={iconOnly ? v.navShortLabel : undefined}
+                  label={iconOnly ? <ViewIcon sx={{ fontSize: 20, color: 'text.secondary' }} /> : (
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8 }}>
                       <Typography
                         variant="body2"
@@ -309,12 +320,13 @@ export default function WorkspaceNavbar() {
                         />
                       )}
                     </Box>
-                  }
+                  )}
                   sx={{
                     minHeight: 52,
                     minWidth: 0,
                     py: 0,
                     px: { xs: 1.2, sm: 2 },
+                    [SMALL_PHONE]: { px: 0.9 },
                     textTransform: 'none',
                     borderRadius: '8px 8px 0 0',
                     transition: 'all 0.2s ease',
@@ -329,7 +341,7 @@ export default function WorkspaceNavbar() {
         </Box>
 
         {/* Lado Derecho: Botón de Acción Rápida & Toggle del Piso 2 */}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexShrink: 0 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexShrink: 0, [SMALL_PHONE]: { gap: 0.75 } }}>
           {!isSubbarOpen && ideasButton}
 
           {/* Botón Principal Contextual */}
@@ -452,7 +464,8 @@ export default function WorkspaceNavbar() {
           {/* ── SUBBAR: TRAMAS & EVENTOS ─────────────────────────────────── */}
           {activeView === WORKSPACE_VIEW_KEYS.EVENTS && (
             <>
-              <Box className="wb-group" sx={{ display: 'flex', alignItems: 'center', gap: 1.2 }}>
+              {/* En el teléfono el selector de tablero cede sitio (recorta su nombre) antes que partir la barra */}
+              <Box className="wb-group" sx={{ display: 'flex', alignItems: 'center', gap: 1.2, ...(isMobile && { flex: '1 1 0', minWidth: 0 }) }}>
                 {/* Selector de Tablero */}
                 {boards.length > 0 && (
                   <>
@@ -475,18 +488,20 @@ export default function WorkspaceNavbar() {
                         display: 'flex',
                         alignItems: 'center',
                         gap: 0.8,
+                        ...(isMobile && { minWidth: 0, maxWidth: '100%' }),
                       }}
                     >
                       <Box
                         sx={{
                           width: 10,
                           height: 10,
+                          flexShrink: 0,
                           borderRadius: '50%',
                           bgcolor: activeBoard?.color || 'primary.main',
                           boxShadow: '0 0 4px rgba(0,0,0,0.2)',
                         }}
                       />
-                      <Typography variant="caption" sx={{ fontWeight: 700 }}>
+                      <Typography variant="caption" noWrap sx={{ fontWeight: 700, minWidth: 0 }}>
                         {activeBoard ? listText('board', activeBoard.name) : tBar('board')}
                       </Typography>
                     </Button>
@@ -535,7 +550,7 @@ export default function WorkspaceNavbar() {
               </Box>
 
               {/* Lado derecho de Tramas: ayuda, selector Detallada / Resumen y acceso a ideas */}
-              <Box className="wb-group" sx={{ display: 'flex', alignItems: 'center', gap: 1.5, ml: 'auto', flexWrap: 'wrap' }}>
+              <Box className="wb-group" sx={{ display: 'flex', alignItems: 'center', gap: 1.5, ml: 'auto', flexWrap: 'wrap', ...(isMobile && { flexShrink: 0, flexWrap: 'nowrap' }) }}>
                 {activeStory && (
                   <Tooltip title={tBar('doubleClickTooltip')}>
                     <Typography className="wb-l2-hide" variant="caption" sx={{ display: { xs: 'none', lg: 'block' }, fontSize: '0.8rem', color: 'text.secondary' }}>
@@ -552,7 +567,8 @@ export default function WorkspaceNavbar() {
                   >
                     {[
                       { summary: false, label: tBar('detailed') },
-                      { summary: true, label: eventsAutoCompact ? tBar('summaryAuto') : tBar('summary') },
+                      // En un teléfono angosto basta «Resumen»: el color ya avisa de que lo activó el zoom
+                      { summary: true, label: eventsAutoCompact && !isSmallPhone ? tBar('summaryAuto') : tBar('summary') },
                     ].map((option) => {
                       const active = eventsSummaryActive === option.summary;
                       const activeColor = eventsAutoCompact ? 'warning' : 'primary';
@@ -566,6 +582,7 @@ export default function WorkspaceNavbar() {
                             minWidth: 0,
                             py: 0,
                             px: 1.5,
+                            [SMALL_PHONE]: { px: 1.1 },
                             fontSize: '0.78rem',
                             fontWeight: active ? 700 : 600,
                             borderRadius: 1.2,
@@ -648,28 +665,19 @@ export default function WorkspaceNavbar() {
                     >
                       <Box sx={{ px: 2, py: 0.5, borderBottom: 1, borderColor: 'divider' }}>
                         <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary' }}>
-                          {tBar('chaptersHeading', { count: chapters.length })}
+                          {chapterMenu.activeFolder
+                            ? tFolders('folder', { name: chapterMenu.activeFolder.name })
+                            : tBar('chaptersHeading', { count: chapters.length })}
                         </Typography>
                       </Box>
-                      {chapters.map((ch, idx) => (
-                        <MenuItem
-                          key={ch.id}
-                          selected={ch.id === activeChapterId}
-                          onClick={() => {
-                            setActiveChapterId(ch.id);
-                            setChapterMenuAnchor(null);
-                          }}
-                          sx={{ display: 'flex', alignItems: 'center', gap: 1.2, py: 0.8 }}
-                        >
-                          <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary', width: 16 }}>
-                            {idx + 1}
-                          </Typography>
-                          <Typography variant="body2" sx={{ fontWeight: ch.id === activeChapterId ? 800 : 500, flexGrow: 1 }} noWrap>
-                            {ch.title}
-                          </Typography>
-                          {ch.id === activeChapterId && <CheckIcon fontSize="small" color="primary" />}
-                        </MenuItem>
-                      ))}
+                      {chapterMenu.renderEntries({
+                        activeChapterId,
+                        onPick: (chapterId) => {
+                          setActiveChapterId(chapterId);
+                          setChapterMenuAnchor(null);
+                        },
+                        itemSx: { py: 0.8 },
+                      })}
                     </Menu>
                   </>
                 )}

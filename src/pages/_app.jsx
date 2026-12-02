@@ -17,6 +17,7 @@ import { GlobalActionsProvider } from '../context/GlobalActionsContext';
 import { CharacterDrawerProvider } from '../context/CharacterDrawerContext';
 import { SidebarDetailProvider } from '../context/SidebarDetailContext';
 import { ManuscriptProvider } from '../context/ManuscriptContext';
+import { ContentFoldersProvider } from '../context/ContentFoldersContext';
 import { UserSettingsProvider } from '../context/UserSettingsContext';
 import UserScope from '../context/UserScope';
 import MainLayout from '../components/layout/MainLayout';
@@ -59,6 +60,7 @@ export default function App({ Component, pageProps }) {
             <StoryProvider>
               <WorkspaceProvider>
                 <WorkspaceViewProvider>
+                  <ContentFoldersProvider>
                   <ManuscriptProvider>
                     <QuickNotesProvider>
                       <GlobalActionsProvider>
@@ -72,6 +74,7 @@ export default function App({ Component, pageProps }) {
                       </GlobalActionsProvider>
                     </QuickNotesProvider>
                   </ManuscriptProvider>
+                  </ContentFoldersProvider>
                 </WorkspaceViewProvider>
               </WorkspaceProvider>
             </StoryProvider>

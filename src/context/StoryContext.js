@@ -1,6 +1,10 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { ApiService } from '../utils/ApiService';
 import { useAuth } from './AuthContext';
+import { useUserSettings } from './UserSettingsContext';
+import { savePreference, SYNCED_PREFERENCES } from '../utils/preferences';
+
+const ACTIVE_STORY_KEY = SYNCED_PREFERENCES.active_story;
 
 const StoryContext = createContext({
   stories: [],
@@ -16,6 +20,8 @@ const StoryContext = createContext({
 
 export const StoryProvider = ({ children }) => {
   const { user } = useAuth();
+  // Hasta que llega la configuración de la cuenta no se sabe cuál fue la última historia abierta
+  const { ready: settingsReady } = useUserSettings();
   const [stories, setStories] = useState([]);
   const [activeStoryId, setActiveStoryId] = useState(null);
   const [storiesLoading, setStoriesLoading] = useState(true); // <--- Añadido
@@ -30,11 +36,13 @@ export const StoryProvider = ({ children }) => {
         const { data } = await ApiService.getStories(user.id, null);
         if (data) {
           setStories(data);
-          const savedStoryId = typeof window !== 'undefined' ? localStorage.getItem('lorebook_active_story_id') : null;
+          const savedStoryId = typeof window !== 'undefined' ? localStorage.getItem(ACTIVE_STORY_KEY) : null;
           if (savedStoryId && data.some((s) => s.id === savedStoryId)) {
             setActiveStoryId(savedStoryId);
           } else if (data.length > 0) {
+            // Sin una guardada (o si ya se borró) se abre la primera, y esa pasa a ser la última abierta
             setActiveStoryId(data[0].id);
+            savePreference(ACTIVE_STORY_KEY, data[0].id);
           }
         }
     } catch (e) {
@@ -45,13 +53,13 @@ export const StoryProvider = ({ children }) => {
   }, [user?.id]);
 
   useEffect(() => {
-    if (user?.id) loadStories();
-  }, [user?.id, loadStories]);
+    if (user?.id && settingsReady) loadStories();
+  }, [user?.id, settingsReady, loadStories]);
 
   const changeActiveStory = useCallback((id) => {
     setActiveStoryId(id);
     if (typeof window !== 'undefined') {
-      localStorage.setItem('lorebook_active_story_id', id);
+      savePreference(ACTIVE_STORY_KEY, id);
     }
   }, []);
 
