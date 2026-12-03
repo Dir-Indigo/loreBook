@@ -21,6 +21,7 @@ import { ContentFoldersProvider } from '../context/ContentFoldersContext';
 import { UserSettingsProvider } from '../context/UserSettingsContext';
 import UserScope from '../context/UserScope';
 import MainLayout from '../components/layout/MainLayout';
+import { ProgressProvider } from '../modules/progress/ProgressContext';
 import AccountGate from '../components/admin/AccountGate';
 import '../styles/globals.css';
 
@@ -66,9 +67,11 @@ export default function App({ Component, pageProps }) {
                       <GlobalActionsProvider>
                         <CharacterDrawerProvider>
                           <SidebarDetailProvider>
-                            <MainLayout>
-                              <Component {...pageProps} />
-                            </MainLayout>
+                            <ProgressProvider>
+                              <MainLayout>
+                                <Component {...pageProps} />
+                              </MainLayout>
+                            </ProgressProvider>
                           </SidebarDetailProvider>
                         </CharacterDrawerProvider>
                       </GlobalActionsProvider>

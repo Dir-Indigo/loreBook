@@ -20,6 +20,7 @@ const ACCOUNT_KEYS = [
   'lorebook_notes_pinned',
   'lorebook_workspace_subbar',
   'lorebook_ideas_sent_today',
+  'lorebook_image_signature',
 ];
 
 /** Deja en el navegador los ajustes de `userId`. Devuelve true si cambiaron y hay que volver a leerlos. */

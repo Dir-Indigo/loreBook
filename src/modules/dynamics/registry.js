@@ -1,4 +1,5 @@
 import CasinoOutlinedIcon from '@mui/icons-material/CasinoOutlined';
+import BrushOutlinedIcon from '@mui/icons-material/BrushOutlined';
 import AltRouteOutlinedIcon from '@mui/icons-material/AltRouteOutlined';
 import MicNoneOutlinedIcon from '@mui/icons-material/MicNoneOutlined';
 import QuizOutlinedIcon from '@mui/icons-material/QuizOutlined';
@@ -10,6 +11,7 @@ import Interview from './games/Interview';
 import GuessWho from './games/GuessWho';
 import Connections from './games/Connections';
 import CastRadar from './games/CastRadar';
+import DrawingChallenge from './games/DrawingChallenge';
 
 /**
  * Registro del módulo de dinámicas. Para añadir una nueva:
@@ -51,6 +53,15 @@ export const DYNAMICS = [
     scene: 'timeline',
     missing: needsEvents(1),
     Component: WhatIf,
+  },
+  {
+    id: 'reto',
+    group: 'inspire',
+    Icon: BrushOutlinedIcon,
+    tone: 4,
+    scene: 'ideas',
+    missing: needsCharacters(1),
+    Component: DrawingChallenge,
   },
   {
     id: 'entrevista',

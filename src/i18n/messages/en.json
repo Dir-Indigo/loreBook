@@ -70,7 +70,7 @@
         "eyebrow": "Story structure",
         "title": "See the thread of your story at a glance",
         "text": "Every scene is a card on an endless canvas. Drag them, connect them and lay out parallel plots on separate boards.",
-        "bullet1": "Double-click to create a scene instantly",
+        "bullet1": "Double-click to drop a note instantly",
         "bullet2": "Links between events and the characters in them",
         "bullet3": "Several boards for parallel plots"
       },
@@ -350,8 +350,8 @@
     "board": "Board",
     "boardsHeading": "PLOT BOARDS ({count})",
     "sceneStats": "<strong>{scenes}</strong> {scenes, plural, one {scene} other {scenes}} · <strong>{connections}</strong> {connections, plural, one {connection} other {connections}}",
-    "doubleClickTooltip": "Double-click any empty spot on the canvas to create a new event instantly",
-    "doubleClickHint": "Double-click the canvas to create a scene",
+    "doubleClickTooltip": "Double-click any empty spot on the canvas to leave a note",
+    "doubleClickHint": "Double-click the canvas to leave a note",
     "zoomSummary": "You are zoomed far out, so the summary turns on by itself. Zoom in to see the detail.",
     "eventsView": "Event view",
     "detailed": "Detailed",
@@ -884,7 +884,100 @@
     "create": "Create character",
     "backToList": "Back to the list"
   },
+  "characterGallery": {
+    "title": "Gallery",
+    "count": "{count} of {max}",
+    "add": "Add",
+    "uploading": "Uploading…",
+    "imageOf": "Image {position} of {name}",
+    "caption": "Caption or credit",
+    "addCaption": "Add a caption or credit",
+    "delete": "Remove image",
+    "deleteTitle": "Remove image",
+    "deleteText": "The image will leave this character’s gallery.",
+    "invalidFile": "Choose an image up to 15 MB.",
+    "limit": "Each character holds up to {max} images.",
+    "uploadFailed": "The image could not be uploaded.",
+    "saveFailed": "The change could not be saved.",
+    "loadFailed": "The gallery could not be loaded."
+  },
+  "progress": {
+    "title": "Progress",
+    "todayAria": "{done} of {goal} steps today",
+    "goalLower": "Lower the daily goal",
+    "goalRaise": "Raise the daily goal",
+    "goalMet": "Today's goal reached!",
+    "introTitle": "Keep track of your progress",
+    "introText": "It works for anything: a chapter, a comic or a batch of sketches.",
+    "introStep1": "Write down what you're working on and how many steps it takes.",
+    "introStep2": "Press “+1 step” every time you move forward.",
+    "introStep3": "Reach your daily goal and keep the streak going.",
+    "start": "Get started",
+    "dailyGoal": "Daily goal",
+    "stepsUnit": "{count, plural, one {# step} other {# steps}}",
+    "inProgress": "In progress ({count})",
+    "addStep": "+1 step",
+    "progressLine": "{done} of {total} · {left, plural, =0 {finished} one {1 to go} other {# to go}}",
+    "isDone": "Finished",
+    "edit": "Edit “{name}”",
+    "newButton": "Add something new",
+    "totalHint": "For example: 10 pages are 10 steps.",
+    "create": "Create",
+    "goalLeft": "{count, plural, one {# step left} other {# steps left}} to reach today's goal.",
+    "streak": "{count, plural, =0 {Start your streak today} one {# day in a row} other {# days in a row}}",
+    "dayActive": "{day}: progress made",
+    "dayIdle": "{day}: no progress",
+    "count": "{done} of {total}",
+    "advance": "Add a step to “{name}”",
+    "all": "All",
+    "finished": "Finished ({count})",
+    "empty": "All finished. Add something new below.",
+    "todayCount": "Today: {done} of {goal, plural, one {# step} other {# steps}}",
+    "streakShort": "Streak: {count, plural, one {# day} other {# days}}",
+    "startHint": "Write it down and add a step each time you work on it.",
+    "startPlaceholder": "E.g. Chapter 3",
+    "name": "Name",
+    "kind": "Type (optional)",
+    "kindPlaceholder": "E.g. Writing, Drawing",
+    "total": "Steps",
+    "newName": "What do you want to work on?",
+    "add": "Add",
+    "undo": "Remove a step",
+    "delete": "Delete",
+    "deleteTitle": "Delete “{name}”",
+    "deleteText": "It will be deleted along with its progress. Your streak is kept. This cannot be undone.",
+    "completed": "You finished “{name}”.",
+    "loading": "Loading your progress…",
+    "loadFailed": "Your progress couldn't be loaded.",
+    "retry": "Retry",
+    "saveFailed": "The change couldn't be saved.",
+    "workshop": "Workshop",
+    "workshopAria": "Workshop: {done} of {goal} steps today",
+    "workshopAriaPlain": "Workshop",
+    "seeAll": "See all my progress",
+    "dynamicsHint": "Games to inspire you"
+  },
+  "characterImage": {
+    "format": "Format",
+    "formats": {
+      "square": "Square",
+      "portrait": "Portrait",
+      "story": "Story"
+    },
+    "include": "Texts to include",
+    "signature": "Your signature",
+    "signaturePlaceholder": "@yourhandle",
+    "download": "Download image",
+    "failed": "The image could not be created.",
+    "photoFailed": "The picture could not be included: the image shows the character’s initial.",
+    "truncated": "Some text does not fit. Remove a block or use a taller format.",
+    "preview": "Preview of the image of {name}"
+  },
   "characterSheet": {
+    "createImage": "Create image",
+    "imageTitle": "Character image",
+    "imageHint": "To download and share",
+    "backToSheet": "View profile",
     "edit": "Edit",
     "noRole": "No role",
     "special": "Special",
@@ -1184,6 +1277,16 @@
     "emptyText": "Add the first event of this story. Connect events by dragging lines between the dots on their sides.",
     "createFirst": "Create the first event"
   },
+  "canvasNotes": {
+    "placeholder": "Note…",
+    "empty": "Note",
+    "color": "Note color",
+    "delete": "Delete note",
+    "deleteTitle": "Delete note?",
+    "deleteDescription": "The note and its text will be removed.",
+    "needBoard": "Create a story board first to leave notes.",
+    "saveFailed": "The note could not be saved."
+  },
   "eventsView": {
     "quickTitle": "Event #{number}",
     "needBoard": "Create a story board first to save events.",
@@ -1352,7 +1455,7 @@
       },
       "create-event": {
         "title": "An event",
-        "body": "Click “New scene” and save, or double-click the canvas.",
+        "body": "Click “New scene” and save.",
         "done": "Your plot has begun! Link events by dragging their dots.",
         "editHint": "You can edit the event again whenever you like.",
         "skip": "You won't practise creating an event."
@@ -1415,6 +1518,10 @@
     "panel": {
       "label": "Open the details panel",
       "words": "side"
+    },
+    "progress": {
+      "label": "Open Progress",
+      "words": "progress goal streak workshop"
     },
     "dynamics": {
       "label": "Open Games",
@@ -1527,6 +1634,74 @@
     }
   },
   "dynamics": {
+    "challenge": {
+      "reshuffle": "New challenge",
+      "who": "Who you draw",
+      "expression": "The expression",
+      "anotherExpression": "Another expression",
+      "pose": "The pose",
+      "anotherPose": "Another pose",
+      "scene": "The scene",
+      "anotherScene": "Another scene",
+      "time": "Time",
+      "free": "No limit",
+      "minutes": "{count} min",
+      "start": "Start",
+      "pause": "Pause",
+      "resume": "Resume",
+      "restart": "Restart",
+      "timeUp": "Time is up!",
+      "yourTurn": "Your turn",
+      "notes": "Notes",
+      "notesPlaceholder": "What you want to try, what worked…",
+      "ideaTitle": "Drawing challenge: {name}",
+      "ideaExpression": "Expression: {text}",
+      "ideaPose": "Pose: {text}",
+      "ideaScene": "Scene: {text}",
+      "ideaTime": "Time: {count} min",
+      "expressions": {
+        "e01": "Laughter they cannot hold back",
+        "e02": "Silent anger",
+        "e03": "Total surprise",
+        "e04": "Hidden pride",
+        "e05": "Utter exhaustion",
+        "e06": "Embarrassment",
+        "e07": "Distrust",
+        "e08": "Relief",
+        "e09": "Sadness they try to hide",
+        "e10": "Determination",
+        "e11": "Absolute boredom",
+        "e12": "Unexpected tenderness"
+      },
+      "poses": {
+        "p01": "From behind, looking over the shoulder",
+        "p02": "In mid jump",
+        "p03": "Sitting on the floor, hugging their knees",
+        "p04": "Leaning against a wall",
+        "p05": "Running without looking back",
+        "p06": "Reaching out towards the viewer",
+        "p07": "Lying down, looking at the sky",
+        "p08": "Crouching, about to act",
+        "p09": "Arms crossed",
+        "p10": "Carrying something far too big",
+        "p11": "Seen from above",
+        "p12": "Seen from far below"
+      },
+      "scenes": {
+        "s01": "In a sudden downpour",
+        "s02": "In a kitchen at midnight",
+        "s03": "On a rooftop at sunset",
+        "s04": "In the middle of a crowded market",
+        "s05": "On an almost empty train",
+        "s06": "Between shelves that reach the ceiling",
+        "s07": "In a foggy forest",
+        "s08": "In front of a lit shop window",
+        "s09": "At a party they did not want to attend",
+        "s10": "In their room, with everything upside down",
+        "s11": "On the shore, facing the wind",
+        "s12": "In a place that no longer exists"
+      }
+    },
     "cast": {
       "noName": "Unnamed",
       "bond": "Bond",
@@ -1584,6 +1759,11 @@
       "discover": "To discover"
     },
     "list": {
+      "reto": {
+        "title": "Drawing challenge",
+        "description": "One of your characters, an expression, a pose and a scene. Against the clock or at your own pace.",
+        "meta": "One character at a time"
+      },
       "encuentro": {
         "title": "Unexpected encounter",
         "description": "Put characters in a place, add a twist and see what sparks.",
@@ -2074,7 +2254,7 @@
       },
       "scenes": {
         "title": "Arrange your scenes",
-        "text": "On the “Story Structure” tab, create scenes with “New scene” or by double-clicking the canvas, and link them by dragging from one dot to another."
+        "text": "On the “Story Structure” tab, create scenes with “New scene” and link them by dragging from one dot to another. Double-click the canvas to leave a note."
       }
     },
     "faqEyebrow": "Frequently asked questions",

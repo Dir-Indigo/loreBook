@@ -5,6 +5,7 @@ import {
   Tooltip,
   SwipeableDrawer,
   Button,
+  Typography,
   useMediaQuery,
   useTheme,
   Collapse,
@@ -19,6 +20,7 @@ import { useSidebarDetail, DETAIL_VIEWS } from '../../../context/SidebarDetailCo
 import CharactersDetailView from './CharactersDetailView';
 import NotesDetailView from './NotesDetailView';
 import PlotsDetailView from './PlotsDetailView';
+import ProgressPanel from '../../../modules/progress/ProgressPanel';
 import { TOP_ROW_HEIGHT, SUB_ROW_HEIGHT } from '../../../constants/barLayout';
 import { useTranslations } from 'next-intl';
 
@@ -67,6 +69,7 @@ function SidebarDetail({
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const t = useTranslations('detailPanel');
+  const tProgress = useTranslations('progress');
   const tCommon = useTranslations('common');
 
   const {
@@ -142,7 +145,12 @@ function SidebarDetail({
           gap: 1,
         }}
       >
-        {/* El conmutador de secciones hace de título y está siempre presente */}
+        {/* El conmutador de secciones hace de título; Progreso va aparte y solo lleva su nombre */}
+        {view === DETAIL_VIEWS.PROGRESS ? (
+          <Typography component="h2" noWrap sx={{ flex: 1, minWidth: 0, pl: 0.5, fontWeight: 800, fontSize: '1rem', lineHeight: '36px' }}>
+            {tProgress('title')}
+          </Typography>
+        ) : (
         <Box
           role="group"
           data-tour="panel-sections"
@@ -179,6 +187,7 @@ function SidebarDetail({
             );
           })}
         </Box>
+        )}
 
         {/* Action Controls: Pin / Close */}
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.6, flexShrink: 0 }}>
@@ -279,6 +288,12 @@ function SidebarDetail({
           }}
         >
           <PlotsDetailView />
+        </Box>
+      )}
+
+      {view === DETAIL_VIEWS.PROGRESS && (
+        <Box sx={{ display: 'flex', flexDirection: 'column', flexGrow: 1, minHeight: 0, animation: 'detail-fade-in 220ms ease-out' }}>
+          <ProgressPanel />
         </Box>
       )}
     </Box>

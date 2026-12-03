@@ -70,7 +70,7 @@
         "eyebrow": "Estructura narrativa",
         "title": "Ve el hilo de tu historia de un vistazo",
         "text": "Cada escena es una carta en un lienzo infinito. Arrástralas, conéctalas y organiza tramas paralelas en distintos tableros.",
-        "bullet1": "Doble clic para crear una escena al instante",
+        "bullet1": "Doble clic para dejar una nota al instante",
         "bullet2": "Conexiones entre eventos y personajes presentes",
         "bullet3": "Varios tableros para tramas paralelas"
       },
@@ -350,8 +350,8 @@
     "board": "Tablero",
     "boardsHeading": "TABLEROS DE TRAMA ({count})",
     "sceneStats": "<strong>{scenes}</strong> escenas · <strong>{connections}</strong> conexiones",
-    "doubleClickTooltip": "Haz doble click en cualquier lugar vacío del canvas para crear un evento nuevo al instante",
-    "doubleClickHint": "Doble clic en el lienzo para crear una escena",
+    "doubleClickTooltip": "Haz doble clic en cualquier lugar vacío del lienzo para dejar una nota",
+    "doubleClickHint": "Doble clic en el lienzo para dejar una nota",
     "zoomSummary": "El zoom está muy alejado: el resumen se activa solo. Acércalo para ver el detalle.",
     "eventsView": "Vista de los eventos",
     "detailed": "Detallada",
@@ -884,7 +884,100 @@
     "create": "Crear Personaje",
     "backToList": "Volver a la lista"
   },
+  "characterGallery": {
+    "title": "Galería",
+    "count": "{count} de {max}",
+    "add": "Añadir",
+    "uploading": "Subiendo…",
+    "imageOf": "Imagen {position} de {name}",
+    "caption": "Pie o crédito",
+    "addCaption": "Añade un pie o crédito",
+    "delete": "Quitar imagen",
+    "deleteTitle": "Quitar imagen",
+    "deleteText": "La imagen saldrá de la galería de este personaje.",
+    "invalidFile": "Elige una imagen de hasta 15 MB.",
+    "limit": "Cada personaje admite hasta {max} imágenes.",
+    "uploadFailed": "No se pudo subir la imagen.",
+    "saveFailed": "No se pudo guardar el cambio.",
+    "loadFailed": "No se pudo cargar la galería."
+  },
+  "progress": {
+    "title": "Progreso",
+    "todayAria": "{done} de {goal} pasos hoy",
+    "goalLower": "Bajar la meta del día",
+    "goalRaise": "Subir la meta del día",
+    "goalMet": "¡Meta de hoy cumplida!",
+    "goalLeft": "{count, plural, one {Te falta # paso} other {Te faltan # pasos}} para tu meta de hoy.",
+    "introTitle": "Lleva la cuenta de lo que avanzas",
+    "introText": "Sirve para cualquier cosa: un capítulo, un cómic o una tanda de bocetos.",
+    "introStep1": "Anota en qué trabajas y en cuántos pasos lo divides.",
+    "introStep2": "Pulsa «+1 paso» cada vez que avances.",
+    "introStep3": "Cumple tu meta diaria y mantén la racha.",
+    "start": "Empezar",
+    "dailyGoal": "Meta diaria",
+    "stepsUnit": "{count, plural, one {# paso} other {# pasos}}",
+    "inProgress": "En marcha ({count})",
+    "addStep": "+1 paso",
+    "progressLine": "{done} de {total} · {left, plural, =0 {terminado} one {falta 1} other {faltan #}}",
+    "isDone": "Terminado",
+    "edit": "Editar «{name}»",
+    "newButton": "Añadir algo nuevo",
+    "totalHint": "Por ejemplo: 10 páginas son 10 pasos.",
+    "create": "Crear",
+    "streak": "{count, plural, =0 {Empieza tu racha hoy} one {# día seguido} other {# días seguidos}}",
+    "dayActive": "{day}: con avance",
+    "dayIdle": "{day}: sin avance",
+    "count": "{done} de {total}",
+    "advance": "Sumar un paso a «{name}»",
+    "all": "Todo",
+    "finished": "Terminados ({count})",
+    "empty": "Todo terminado. Añade algo nuevo abajo.",
+    "todayCount": "Hoy: {done} de {goal, plural, one {# paso} other {# pasos}}",
+    "streakShort": "Racha: {count, plural, one {# día} other {# días}}",
+    "startHint": "Anótalo y súmale un paso cada vez que trabajes en ello.",
+    "startPlaceholder": "Ej.: Capítulo 3",
+    "name": "Nombre",
+    "kind": "Tipo (opcional)",
+    "kindPlaceholder": "Ej.: Escritura, Dibujo",
+    "total": "Pasos",
+    "newName": "¿En qué quieres avanzar?",
+    "add": "Añadir",
+    "undo": "Quitar un paso",
+    "delete": "Eliminar",
+    "deleteTitle": "Eliminar «{name}»",
+    "deleteText": "Se borrará con su avance. Tu racha se conserva. No se puede deshacer.",
+    "completed": "Terminaste «{name}».",
+    "loading": "Cargando tu progreso…",
+    "loadFailed": "No se pudo cargar tu progreso.",
+    "retry": "Reintentar",
+    "saveFailed": "No se pudo guardar el cambio.",
+    "workshop": "Taller",
+    "workshopAria": "Taller: {done} de {goal} pasos hoy",
+    "workshopAriaPlain": "Taller",
+    "seeAll": "Ver todo mi progreso",
+    "dynamicsHint": "Juegos para inspirarte"
+  },
+  "characterImage": {
+    "format": "Formato",
+    "formats": {
+      "square": "Cuadrada",
+      "portrait": "Vertical",
+      "story": "Historia"
+    },
+    "include": "Textos que se incluyen",
+    "signature": "Tu firma",
+    "signaturePlaceholder": "@tuusuario",
+    "download": "Descargar imagen",
+    "failed": "No se pudo crear la imagen.",
+    "photoFailed": "No se pudo incluir la foto: la imagen lleva la inicial del personaje.",
+    "truncated": "Parte del texto no cabe. Quita algún bloque o usa un formato más alto.",
+    "preview": "Vista previa de la imagen de {name}"
+  },
   "characterSheet": {
+    "createImage": "Crear imagen",
+    "imageTitle": "Imagen del personaje",
+    "imageHint": "Para descargar y compartir",
+    "backToSheet": "Ver ficha",
     "edit": "Editar",
     "noRole": "Sin rol",
     "special": "Especial",
@@ -1184,6 +1277,16 @@
     "emptyText": "Comienza agregando el primer evento narrativo de esta historia. Conecta eventos arrastrando cables entre sus conectores laterales.",
     "createFirst": "Crear Primer Evento"
   },
+  "canvasNotes": {
+    "placeholder": "Nota…",
+    "empty": "Nota",
+    "color": "Color de la nota",
+    "delete": "Eliminar nota",
+    "deleteTitle": "¿Eliminar nota?",
+    "deleteDescription": "Se borrará la nota y su texto.",
+    "needBoard": "Primero crea un tablero narrativo para dejar notas.",
+    "saveFailed": "No se pudo guardar la nota."
+  },
   "eventsView": {
     "quickTitle": "Evento #{number}",
     "needBoard": "Primero crea un tablero narrativo para guardar eventos.",
@@ -1352,7 +1455,7 @@
       },
       "create-event": {
         "title": "Un evento",
-        "body": "Pulsa «Nueva Escena» y guarda, o haz doble clic en el lienzo.",
+        "body": "Pulsa «Nueva Escena» y guarda.",
         "done": "¡Tu trama ha empezado! Une eventos arrastrando sus círculos.",
         "editHint": "Podrás volver a editar el evento cuando quieras.",
         "skip": "No practicarás cómo crear un evento."
@@ -1415,6 +1518,10 @@
     "panel": {
       "label": "Abrir panel de detalles",
       "words": "lateral"
+    },
+    "progress": {
+      "label": "Abrir Progreso",
+      "words": "progreso avance meta racha taller"
     },
     "dynamics": {
       "label": "Abrir Dinámicas",
@@ -1527,6 +1634,74 @@
     }
   },
   "dynamics": {
+    "challenge": {
+      "reshuffle": "Nuevo reto",
+      "who": "A quién dibujas",
+      "expression": "La expresión",
+      "anotherExpression": "Otra expresión",
+      "pose": "La pose",
+      "anotherPose": "Otra pose",
+      "scene": "La escena",
+      "anotherScene": "Otra escena",
+      "time": "Tiempo",
+      "free": "Sin límite",
+      "minutes": "{count} min",
+      "start": "Empezar",
+      "pause": "Pausar",
+      "resume": "Continuar",
+      "restart": "Reiniciar",
+      "timeUp": "¡Se acabó el tiempo!",
+      "yourTurn": "Tu turno",
+      "notes": "Anotaciones",
+      "notesPlaceholder": "Qué quieres probar, qué salió bien…",
+      "ideaTitle": "Reto de dibujo: {name}",
+      "ideaExpression": "Expresión: {text}",
+      "ideaPose": "Pose: {text}",
+      "ideaScene": "Escena: {text}",
+      "ideaTime": "Tiempo: {count} min",
+      "expressions": {
+        "e01": "Risa que no puede contener",
+        "e02": "Enfado en silencio",
+        "e03": "Sorpresa total",
+        "e04": "Orgullo disimulado",
+        "e05": "Cansancio extremo",
+        "e06": "Vergüenza",
+        "e07": "Desconfianza",
+        "e08": "Alivio",
+        "e09": "Tristeza que intenta ocultar",
+        "e10": "Determinación",
+        "e11": "Aburrimiento absoluto",
+        "e12": "Ternura inesperada"
+      },
+      "poses": {
+        "p01": "De espaldas, mirando por encima del hombro",
+        "p02": "En pleno salto",
+        "p03": "Sentado en el suelo, abrazando las rodillas",
+        "p04": "Apoyado contra una pared",
+        "p05": "Corriendo sin mirar atrás",
+        "p06": "Con un brazo extendido hacia quien mira",
+        "p07": "Tumbado mirando al cielo",
+        "p08": "Agachado, a punto de actuar",
+        "p09": "De brazos cruzados",
+        "p10": "Cargando algo demasiado grande",
+        "p11": "Visto desde arriba",
+        "p12": "Visto desde muy abajo"
+      },
+      "scenes": {
+        "s01": "Bajo una lluvia repentina",
+        "s02": "En una cocina a medianoche",
+        "s03": "En un tejado al atardecer",
+        "s04": "En medio de un mercado lleno",
+        "s05": "En un tren casi vacío",
+        "s06": "Entre estanterías que llegan al techo",
+        "s07": "En un bosque con niebla",
+        "s08": "Delante de un escaparate iluminado",
+        "s09": "En una fiesta a la que no quería ir",
+        "s10": "En su habitación, con todo revuelto",
+        "s11": "En la orilla, con el viento en contra",
+        "s12": "En un lugar que ya no existe"
+      }
+    },
     "cast": {
       "noName": "Sin nombre",
       "bond": "Vínculo",
@@ -1584,6 +1759,11 @@
       "discover": "Para descubrir"
     },
     "list": {
+      "reto": {
+        "title": "Reto de dibujo",
+        "description": "Un personaje tuyo, una expresión, una pose y una escena. A contrarreloj o con calma.",
+        "meta": "Un personaje a la vez"
+      },
       "encuentro": {
         "title": "Encuentro inesperado",
         "description": "Junta personajes en un lugar, añade un giro y mira qué salta.",
@@ -2074,7 +2254,7 @@
       },
       "scenes": {
         "title": "Organiza tus escenas",
-        "text": "En la pestaña «Estructura Narrativa», crea escenas con «Nueva Escena» o con doble clic en el lienzo, y únelas arrastrando de un círculo a otro."
+        "text": "En la pestaña «Estructura Narrativa», crea escenas con «Nueva Escena» y únelas arrastrando de un círculo a otro. Con doble clic en el lienzo dejas una nota."
       }
     },
     "faqEyebrow": "Preguntas frecuentes",

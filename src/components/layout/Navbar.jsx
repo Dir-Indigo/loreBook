@@ -37,6 +37,7 @@ import CustomButton from '../common/CustomButton';
 import BrandMark, { BrandName } from '../common/BrandMark';
 import IconAction from '../common/IconAction';
 import { rememberOrigin } from '../../modules/dynamics/navigation';
+import ProgressBox from '../../modules/progress/ProgressBox';
 import { useTranslations } from 'next-intl';
 
 // Se descarga solo la primera vez que se abre
@@ -197,7 +198,7 @@ function Navbar({ activeStory, onOpenStorySelector, onShowStoryGuide, onStartTou
           columnGap: { xs: 1, sm: 1.5 },
         }}
       >
-        <Box sx={{ justifySelf: 'start', display: 'flex', alignItems: 'center', gap: { xs: 1, sm: 1.5 }, minWidth: 0 }}>
+        <Box sx={{ justifySelf: 'start', display: 'flex', alignItems: 'center', gap: { xs: 0.5, sm: 1.5 }, minWidth: 0 }}>
           {/* Brand */}
           <Box
             sx={{
@@ -222,6 +223,13 @@ function Navbar({ activeStory, onOpenStorySelector, onShowStoryGuide, onStartTou
               <BrandName />
             </Typography>
           </Box>
+
+          {/* En el teléfono el Taller va junto a la marca, para no estrechar el nombre de la historia */}
+          {user && (
+            <Box sx={{ display: { xs: 'flex', sm: 'none' } }}>
+              <ProgressBox compact dynamicsActive={isDynamicsPage} onOpenDynamics={handleOpenDynamics} />
+            </Box>
+          )}
 
           {/* Universe Context */}
           {activeStory?.universe && (
@@ -261,21 +269,8 @@ function Navbar({ activeStory, onOpenStorySelector, onShowStoryGuide, onStartTou
             </IconButton>
           </Tooltip>
 
-          {/* Módulo de dinámicas; el nombre se muestra cuando hay ancho de sobra */}
-          <Tooltip title={t('dynamicsTooltip')}>
-            <CustomButton
-              data-tour="dynamics"
-              variant={isDynamicsPage ? 'contained' : 'outlined'}
-              color="secondary"
-              size="small"
-              aria-label={t('dynamics')}
-              startIcon={<ExtensionOutlinedIcon fontSize="small" />}
-              onClick={handleOpenDynamics}
-              sx={{ py: 0.5, px: { xs: 1, lg: 1.5 }, minWidth: 0, '& .MuiButton-startIcon': { ml: 0, mr: { xs: 0, lg: 0.8 } } }}
-            >
-              <Box component="span" sx={{ display: { xs: 'none', lg: 'inline' } }}>{t('dynamics')}</Box>
-            </CustomButton>
-          </Tooltip>
+          {/* Taller: progreso del día siempre a la vista, y las dinámicas dentro */}
+          {user && <ProgressBox dynamicsActive={isDynamicsPage} onOpenDynamics={handleOpenDynamics} />}
 
           {/* Admin Switcher */}
           {isSuperAdmin && (

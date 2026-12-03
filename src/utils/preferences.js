@@ -27,6 +27,7 @@ export const SYNCED_PREFERENCES = {
   ideas_view_mode: 'lorebook_ideas_view_mode',
   notes_panel_view: 'lorebook_notes_panel_view',
   events_summary: 'lorebook_events_summary',
+  progress_daily_goal: 'lorebook_progress_daily_goal',
   active_story: 'lorebook_active_story_id', // última historia abierta, también desde otro dispositivo
 };
 

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Box, Typography, Avatar, Chip, Divider } from '@mui/material';
 import { alpha } from '@mui/material/styles';
@@ -9,6 +9,10 @@ import PublicOutlinedIcon from '@mui/icons-material/PublicOutlined';
 import BookmarkBorderIcon from '@mui/icons-material/BookmarkBorder';
 import FolderOutlinedIcon from '@mui/icons-material/FolderOutlined';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import ImageOutlinedIcon from '@mui/icons-material/ImageOutlined';
+import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined';
+import CharacterImageComposer from './CharacterImageComposer';
+import CharacterGallery from './CharacterGallery';
 import CustomModal from '../common/CustomModal';
 import CustomButton from '../common/CustomButton';
 import IconAction from '../common/IconAction';
@@ -55,7 +59,10 @@ export default function CharacterReadModal({
   const t = useTranslations('characterSheet');
   const tCommon = useTranslations('common');
   const listText = useListLabel();
+  // Personaje cuya ficha se está preparando como imagen; con otro se vuelve a la lectura
+  const [imageFor, setImageFor] = useState(null);
   if (!character) return null;
+  const asImage = imageFor === character.id;
   const isPanel = variant === 'panel';
   const narrow = isPanel && !wide;
 
@@ -77,12 +84,31 @@ export default function CharacterReadModal({
     (v) => v && String(v).trim()
   );
 
+  const close = () => {
+    setImageFor(null);
+    onClose?.();
+  };
+
+  // Convierte la ficha en una imagen para compartir; no es una acción de la ficha, así que va aparte
+  const imageButton = (
+    <CustomButton
+      variant="outlined"
+      size="small"
+      startIcon={asImage ? <DescriptionOutlinedIcon /> : <ImageOutlinedIcon />}
+      onClick={() => setImageFor(asImage ? null : character.id)}
+      sx={{ flexShrink: 0, whiteSpace: 'nowrap', bgcolor: 'background.paper' }}
+    >
+      {asImage ? t('backToSheet') : t('createImage')}
+    </CustomButton>
+  );
+
   const actions = (
-    <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end', width: '100%' }}>
-      <CustomButton variant="outlined" onClick={onClose}>
+    <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1, justifyContent: 'flex-end', width: '100%' }}>
+      {!isPanel && <Box sx={{ mr: 'auto' }}>{imageButton}</Box>}
+      <CustomButton variant="outlined" onClick={close}>
         {tCommon('close')}
       </CustomButton>
-      {onEdit && (
+      {onEdit && !asImage && (
         <CustomButton startIcon={<EditOutlinedIcon />} onClick={() => onEdit(character)}>
           {t('edit')}
         </CustomButton>
@@ -90,7 +116,24 @@ export default function CharacterReadModal({
     </Box>
   );
 
-  const content = (
+  const content = asImage ? (
+      <CharacterImageComposer
+        key={character.id}
+        name={character.name || ''}
+        role={listText('role', character.role_archetype) || ''}
+        chips={[...traitChips, ...charTags.map((tag) => tag.name)]}
+        // Las notas quedan fuera: suelen guardar secretos que no se quieren publicar
+        sections={[
+          { key: 'biography', title: t('biography'), text: character.biography },
+          { key: 'goal', title: t('goal'), text: attr.goal },
+          { key: 'conflict', title: t('conflict'), text: attr.conflict },
+          { key: 'strengths', title: t('strengths'), text: attr.strengths },
+          { key: 'flaws', title: t('flaws'), text: attr.flaws },
+        ].filter((section) => section.text && String(section.text).trim())}
+        avatarUrl={character.avatar_url}
+        color={color}
+      />
+  ) : (
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
         {/* Cabecera: foto + nombre + rol */}
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2.5, flexWrap: { xs: 'wrap', sm: 'nowrap' } }}>
@@ -162,6 +205,8 @@ export default function CharacterReadModal({
 
         <Divider />
 
+        <CharacterGallery key={character.id} characterId={character.id} characterName={character.name} color={color} />
+
         <ReadSection title={t('biography')} text={character.biography} />
         <ReadSection title={t('goal')} text={attr.goal} />
         <ReadSection title={t('conflict')} text={attr.conflict} />
@@ -183,17 +228,19 @@ export default function CharacterReadModal({
       // La clave cambia con el personaje: así se repite la animación al pasar de una ficha a otra
       <Box key={character.id} sx={{ display: 'flex', flexDirection: 'column', flexGrow: 1, minHeight: 0, animation: 'detail-panel-in 260ms cubic-bezier(0.2, 0, 0, 1)' }}>
         <Box className="detail-panel-bar detail-subheader" sx={{ display: 'flex', alignItems: 'center', gap: 1.2, px: 1.5, py: 1.2, borderBottom: 1, borderColor: 'divider', flexShrink: 0 }}>
-          <IconAction label={t('back')} size="small" onClick={onClose} sx={{ border: 1, borderColor: 'divider', borderRadius: 1.5, bgcolor: 'background.paper' }}>
+          <IconAction label={t('back')} size="small" onClick={asImage ? () => setImageFor(null) : close} sx={{ border: 1, borderColor: 'divider', borderRadius: 1.5, bgcolor: 'background.paper' }}>
             <ArrowBackIcon fontSize="small" />
           </IconAction>
-          <Box sx={{ minWidth: 0 }}>
-            <Typography component="h2" sx={{ m: 0, fontWeight: 800, fontSize: '0.95rem', lineHeight: 1.3 }}>
-              {t('title')}
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <Typography component="h2" noWrap sx={{ m: 0, fontWeight: 800, fontSize: '0.95rem', lineHeight: 1.3 }}>
+              {t(asImage ? 'imageTitle' : 'title')}
             </Typography>
-            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.3 }}>
-              {t('readMode')}
+            <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block', lineHeight: 1.3 }}>
+              {t(asImage ? 'imageHint' : 'readMode')}
             </Typography>
           </Box>
+          {/* Dentro de la imagen basta la flecha para volver */}
+          {!asImage && imageButton}
         </Box>
         <Box sx={{ flexGrow: 1, minHeight: 0, overflowY: 'auto', p: 2 }}>{content}</Box>
         <Box className="detail-panel-bar" sx={{ px: 2, py: 1.5, borderTop: 1, borderColor: 'divider', flexShrink: 0 }}>{actions}</Box>
@@ -205,7 +252,7 @@ export default function CharacterReadModal({
   return (
     <CustomModal
       open={open}
-      onClose={onClose}
+      onClose={close}
       title={t('title')}
       subtitle={t('readMode')}
       icon={PersonIcon}

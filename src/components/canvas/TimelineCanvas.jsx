@@ -22,6 +22,7 @@ import AutoStoriesIcon from '@mui/icons-material/AutoStories';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import ContentPasteIcon from '@mui/icons-material/ContentPaste';
 import EventNode from './EventNode';
+import NoteNode from './NoteNode';
 import CustomButton from '../common/CustomButton';
 import Illustration from '../common/Illustration';
 import { APP_CONFIG } from '../../constants/constants';
@@ -33,6 +34,7 @@ import { useTranslations } from 'next-intl';
 
 const nodeTypes = {
   eventNode: EventNode,
+  noteNode: NoteNode,
 };
 
 // Medidas de referencia para colocar una carta nueva junto a otra
@@ -81,7 +83,12 @@ export default function TimelineCanvas({
   onDuplicateEvents,
   onInlineUpdateEvent,
   onUpdateEventCharacters,
-  onQuickCreateEventAtPosition,
+  notes = [],
+  onCreateNoteAtPosition,
+  onUpdateNote,
+  onDeleteNote,
+  onNoteFocused,
+  onMoveNotes,
   onQuickCreateConnectedEvent,
   hasStory = true,
   onOpenStorySelector,
@@ -116,7 +123,7 @@ export default function TimelineCanvas({
   const computedOrderMap = useEventOrder(events, eventConnections);
 
   // Transform events into React Flow nodes
-  const initialNodes = useMemo(() => {
+  const eventNodes = useMemo(() => {
     return events.map((ev, index) => {
       const eventChars = (ev.event_characters || [])
         .map((ec) => ec.character)
@@ -175,6 +182,29 @@ export default function TimelineCanvas({
     onUpdateEventCharacters,
     onQuickCreateConnectedEvent,
   ]);
+
+  // Notas sueltas: comparten el lienzo con las cartas, sin cables ni orden
+  const noteNodes = useMemo(() => notes.map((note) => ({
+    id: note.id,
+    type: 'noteNode',
+    deletable: false,
+    connectable: false,
+    position: { x: note.pos_x, y: note.pos_y },
+    // Sin tamaño guardado, la caja se ajusta al texto. El alto no se fija: la caja crece con lo escrito
+    width: note.width ?? undefined,
+    data: {
+      content: note.content || '',
+      colorTag: note.color,
+      isNew: note.isNew,
+      sized: note.width != null,
+      boxHeight: note.height,
+      onUpdate: onUpdateNote,
+      onDelete: onDeleteNote,
+      onFocused: onNoteFocused,
+    },
+  })), [notes, onUpdateNote, onDeleteNote, onNoteFocused]);
+
+  const initialNodes = useMemo(() => [...eventNodes, ...noteNodes], [eventNodes, noteNodes]);
 
   // Generate DAG cable vector edges from eventConnections
   const initialEdges = useMemo(() => {
@@ -356,17 +386,17 @@ export default function TimelineCanvas({
       target?.classList?.contains('react-flow__background');
     if (!isPaneClick) return;
 
-    if (onQuickCreateEventAtPosition && reactFlowInstanceRef.current) {
+    if (onCreateNoteAtPosition && reactFlowInstanceRef.current) {
       const position = reactFlowInstanceRef.current.screenToFlowPosition({
         x: event.clientX,
         y: event.clientY,
       });
-      onQuickCreateEventAtPosition({
+      onCreateNoteAtPosition({
         x: Math.round(position.x),
         y: Math.round(position.y),
       });
     }
-  }, [onQuickCreateEventAtPosition]);
+  }, [onCreateNoteAtPosition]);
 
   // Handle Ctrl+C and Ctrl+V keyboard shortcuts
   useEffect(() => {
@@ -439,11 +469,14 @@ export default function TimelineCanvas({
         })
       );
 
-      if (onNodeDragStop) {
-        onNodeDragStop(draggedNodes);
+      const movedNotes = draggedNodes.filter((item) => item.type === 'noteNode');
+      const movedEvents = draggedNodes.filter((item) => item.type !== 'noteNode');
+      if (movedNotes.length && onMoveNotes) onMoveNotes(movedNotes);
+      if (movedEvents.length && onNodeDragStop) {
+        onNodeDragStop(movedEvents);
       }
     },
-    [onNodeDragStop, setNodes]
+    [onNodeDragStop, onMoveNotes, setNodes]
   );
 
   // El corcho acompaña a las cartas al desplazar el lienzo; al hacer zoom se queda quieto
@@ -513,7 +546,7 @@ export default function TimelineCanvas({
             {t('selectStory')}
           </CustomButton>
         </Box>
-      ) : events.length === 0 ? (
+      ) : events.length === 0 && notes.length === 0 ? (
         <Box
           sx={{
             position: 'absolute',
@@ -601,6 +634,8 @@ export default function TimelineCanvas({
           pannable
           zoomable
           nodeColor={(node) => {
+            // Las notas suelen ser blancas y no se verían en el minimapa
+            if (node.type === 'noteNode') return '#b9aa94';
             return node.data?.colorTag || currentThemeConfig.palette.primary.main;
           }}
           nodeStrokeWidth={2}

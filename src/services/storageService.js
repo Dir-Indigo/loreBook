@@ -87,3 +87,26 @@ export async function uploadStoryCover(fileBlob, storyId = 'temp') {
   }
 }
 
+/**
+ * Sube una imagen de la galería de un personaje (ya reducida). Va a la misma carpeta que las fotos.
+ * @returns {Promise<{ url: string|null, path?: string, error: any }>}
+ */
+export async function uploadCharacterImage(fileBlob, characterId) {
+  const fileExt = fileBlob.type === 'image/jpeg' ? 'jpg' : 'webp';
+  const filePath = `characters/gallery_${characterId}_${uuidv4().slice(0, 8)}_${Date.now()}.${fileExt}`;
+  const { error } = await supabase.storage
+    .from('avatars')
+    .upload(filePath, fileBlob, { contentType: fileBlob.type || 'image/webp', cacheControl: '360000' });
+  if (error) {
+    console.error('Error uploading gallery image:', error);
+    return { url: null, error };
+  }
+  const { data } = supabase.storage.from('avatars').getPublicUrl(filePath);
+  return { url: data.publicUrl, path: filePath, error: null };
+}
+
+/** Quita un archivo que ya no se usa. Si no se puede, solo se anota: no interrumpe a quien escribe. */
+export async function deleteStoredImage(filePath) {
+  const { error } = await supabase.storage.from('avatars').remove([filePath]);
+  if (error) console.warn('Stored image was not removed:', error);
+}

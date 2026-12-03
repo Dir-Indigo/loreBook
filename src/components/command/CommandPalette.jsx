@@ -9,6 +9,7 @@ import AccountTreeOutlinedIcon from '@mui/icons-material/AccountTreeOutlined';
 import AutoStoriesIcon from '@mui/icons-material/AutoStories';
 import ViewSidebarOutlinedIcon from '@mui/icons-material/ViewSidebarOutlined';
 import ExtensionOutlinedIcon from '@mui/icons-material/ExtensionOutlined';
+import TimelineOutlinedIcon from '@mui/icons-material/TimelineOutlined';
 import LayersOutlinedIcon from '@mui/icons-material/LayersOutlined';
 import ExploreOutlinedIcon from '@mui/icons-material/ExploreOutlined';
 import AddIcon from '@mui/icons-material/Add';
@@ -91,6 +92,7 @@ export default function CommandPalette({ open, onClose, onOpenStories, onStartTo
       { id: 'go-chapters', label: t('goChapters.label'), words: t('goChapters.words'), Icon: AutoStoriesIcon, run: () => goToView(WORKSPACE_VIEW_KEYS.MANUSCRIPT) },
       { id: 'panel', label: t('panel.label'), words: t('panel.words'), Icon: ViewSidebarOutlinedIcon, run: () => openDetail(DETAIL_VIEWS.NOTES) },
       { id: 'dynamics', label: t('dynamics.label'), words: t('dynamics.words'), Icon: ExtensionOutlinedIcon, run: () => { rememberOrigin(); router.push('/dinamicas'); } },
+      { id: 'progress', label: t('progress.label'), words: t('progress.words'), Icon: TimelineOutlinedIcon, run: () => openDetail(DETAIL_VIEWS.PROGRESS) },
       onOpenStories && { id: 'stories', label: t('stories.label'), words: t('stories.words'), Icon: LayersOutlinedIcon, run: onOpenStories },
       onStartTour && { id: 'tour', label: t('tour.label'), words: t('tour.words'), Icon: ExploreOutlinedIcon, run: onStartTour },
     ].filter((action) => action && (!term || matches(action.label, action.words)))

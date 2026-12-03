@@ -63,7 +63,7 @@ const CHAPTER_STATUSES = [
 
 /**
  * WorkspaceNavbar — Barra de herramientas dedicada de 2 pisos para el área de trabajo / lienzo.
- * Piso 1: Navegación entre áreas de trabajo (Tramas, Personajes, Ideas, Manuscrito) y botón de acción principal.
+ * Piso 1: Navegación entre áreas de trabajo (Ideas, Personajes, Tramas, Capítulos) y botón de acción principal.
  * Piso 2: Barra de herramientas contextual dinámica según la vista activa.
  */
 export default function WorkspaceNavbar() {
@@ -230,118 +230,135 @@ export default function WorkspaceNavbar() {
         sx={{
           height: 52,
           minHeight: 52,
-          px: { xs: 1, sm: 2 },
+          pr: { xs: 1, sm: 2 },
           display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
+          alignItems: 'stretch',
           gap: 1.5,
-          [SMALL_PHONE]: { px: 0.75, gap: 0.75 },
+          // Mide su ancho para compactarse cuando el panel de detalles le quita sitio
+          containerType: 'inline-size',
+          [SMALL_PHONE]: { pr: 0.75, gap: 0.75 },
         }}
       >
-        {/* Lado Izquierdo: Pestañas de Áreas de Trabajo */}
-        <Box sx={{ display: 'flex', alignItems: 'center', minWidth: 0, flex: 1 }}>
-          <Tabs
-            value={activeView}
-            onChange={(e, val) => setActiveView(val)}
-            variant="scrollable"
-            scrollButtons="auto"
-            TabIndicatorProps={{
-              sx: {
-                height: 3,
-                borderRadius: '3px 3px 0 0',
-                bgcolor: 'primary.main',
-              },
-            }}
-            sx={{
-              minHeight: 52,
-              width: '100%',
-              '& .MuiTabs-flexContainer': {
-                gap: 0.5,
-                [SMALL_PHONE]: { gap: 0.25 },
-              },
-            }}
-          >
-            {views.map((v) => {
-              const isSelected = activeView === v.id;
-              const count = getBadgeCount(v.id);
-              // En un teléfono angosto solo la sección abierta lleva nombre; así caben las cuatro
-              const iconOnly = isSmallPhone && !isSelected;
-              const ViewIcon = v.icon;
+        {/* Lado Izquierdo: las secciones, en columnas iguales que llenan la fila */}
+        <Tabs
+          value={activeView}
+          onChange={(e, val) => setActiveView(val)}
+          variant="fullWidth"
+          TabIndicatorProps={{ sx: { height: 3, bgcolor: 'primary.main' } }}
+          sx={{ flex: 1, minWidth: 0, minHeight: 52 }}
+        >
+          {views.map((v) => {
+            const isSelected = activeView === v.id;
+            const count = getBadgeCount(v.id);
+            const ViewIcon = v.icon;
+            // En el teléfono solo la sección abierta lleva nombre; las demás quedan en icono y número
+            const iconOnly = isMobile && !isSelected;
 
-              return (
-                <Tab
-                  key={v.id}
-                  value={v.id}
-                  data-tour={`tab-${v.id}`}
-                  aria-label={iconOnly ? v.navShortLabel : undefined}
-                  label={iconOnly ? <ViewIcon sx={{ fontSize: 20, color: 'text.secondary' }} /> : (
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8 }}>
+            return (
+              <Tab
+                key={v.id}
+                value={v.id}
+                data-tour={`tab-${v.id}`}
+                aria-label={iconOnly ? v.navShortLabel : undefined}
+                label={(
+                  <Box
+                    sx={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 1,
+                      width: '100%',
+                      minWidth: 0,
+                      '& .line-short': { display: 'none' },
+                      // Sin sitio para los nombres completos se usan los cortos
+                      '@container (max-width: 1230px)': {
+                        '& .line-long': { display: 'none' },
+                        '& .line-short': { display: 'inline' },
+                      },
+                      // En una barra angosta (el teléfono) el nombre baja bajo el icono
+                      '@container (max-width: 790px)': {
+                        flexWrap: 'wrap',
+                        columnGap: 0.5,
+                        rowGap: '2px',
+                        '& .line-icon': { fontSize: 17 },
+                        '& .line-name': { order: 3, flexBasis: '100%', textAlign: 'center', fontSize: '0.74rem', lineHeight: 1.25 },
+                        '& .line-count': { minWidth: 17, px: 0.5, fontSize: '0.65rem', lineHeight: '16px' },
+                      },
+                    }}
+                  >
+                    <ViewIcon className="line-icon" sx={{ fontSize: 19, color: isSelected ? 'primary.main' : 'text.secondary' }} />
+                    {!iconOnly && (
                       <Typography
-                        variant="body2"
+                        className="line-name"
                         component="span"
+                        noWrap
+                        sx={{ minWidth: 0, fontWeight: isSelected ? 800 : 600, fontSize: '0.94rem', color: isSelected ? 'text.primary' : 'text.secondary' }}
+                      >
+                        <span className="line-long">{v.navLabel}</span>
+                        <span className="line-short">{v.navShortLabel}</span>
+                      </Typography>
+                    )}
+                    {count > 0 && (
+                      <Box
+                        component="span"
+                        className="line-count"
                         sx={{
-                          fontWeight: isSelected ? 700 : 500,
-                          fontSize: { xs: '0.8rem', sm: '0.875rem' },
-                          color: isSelected ? 'text.primary' : 'text.secondary',
-                          whiteSpace: 'nowrap',
+                          flexShrink: 0,
+                          minWidth: 22,
+                          px: 0.75,
+                          borderRadius: '10px',
+                          fontSize: '0.75rem',
+                          fontWeight: 700,
+                          lineHeight: '20px',
+                          bgcolor: isSelected ? (t) => alpha(t.palette.primary.main, 0.14) : 'action.hover',
+                          color: isSelected ? 'primary.main' : 'text.secondary',
                         }}
                       >
-                        {isTablet ? v.navShortLabel : v.navLabel}
-                      </Typography>
-                      {count > 0 && (
-                        <Box
-                          component="span"
-                          sx={{
-                            minWidth: 22,
-                            px: 0.75,
-                            borderRadius: '10px',
-                            fontSize: '0.75rem',
-                            fontWeight: 600,
-                            lineHeight: '20px',
-                            bgcolor: isSelected ? (t) => alpha(t.palette.primary.main, 0.12) : 'action.hover',
-                            color: isSelected ? 'primary.main' : 'text.secondary',
-                          }}
-                        >
-                          {count > 99 ? '99+' : count}
-                        </Box>
-                      )}
-                      {v.isUpcoming && (
-                        <Chip
-                          label={tBar('soon')}
-                          size="small"
-                          sx={{
-                            height: 16,
-                            fontSize: '0.6rem',
-                            fontWeight: 700,
-                            bgcolor: 'action.hover',
-                            color: 'text.secondary',
-                            borderRadius: 1,
-                          }}
-                        />
-                      )}
-                    </Box>
-                  )}
-                  sx={{
-                    minHeight: 52,
-                    minWidth: 0,
-                    py: 0,
-                    px: { xs: 1.2, sm: 2 },
-                    [SMALL_PHONE]: { px: 0.9 },
-                    textTransform: 'none',
-                    borderRadius: '8px 8px 0 0',
-                    transition: 'all 0.2s ease',
-                    '&:hover': {
-                      bgcolor: 'action.hover',
-                    },
-                  }}
-                />
-              );
-            })}
-          </Tabs>
-        </Box>
+                        {count > 99 ? '99+' : count}
+                      </Box>
+                    )}
+                    {v.isUpcoming && (
+                      <Chip
+                        label={tBar('soon')}
+                        size="small"
+                        sx={{ height: 16, fontSize: '0.6rem', fontWeight: 700, bgcolor: 'action.hover', color: 'text.secondary', borderRadius: 1 }}
+                      />
+                    )}
+                  </Box>
+                )}
+                sx={{
+                  minHeight: 52,
+                  minWidth: 0,
+                  py: 0,
+                  px: 1,
+                  [SMALL_PHONE]: { px: 0 },
+                  textTransform: 'none',
+                  borderRight: '1px solid',
+                  borderRightColor: (t) => alpha(t.palette.divider, 0.6),
+                  transition: 'background-color 0.2s ease',
+                  '&:hover': { bgcolor: 'action.hover' },
+                  // En el teléfono la abierta se ensancha para que su nombre quepa entero
+                  '&.Mui-selected': { bgcolor: (t) => alpha(t.palette.primary.main, 0.08), flexGrow: { xs: 2, sm: 1 } },
+                }}
+              />
+            );
+          })}
+        </Tabs>
 
-        {/* Lado Derecho: Botón de Acción Rápida & Toggle del Piso 2 */}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexShrink: 0, [SMALL_PHONE]: { gap: 0.75 } }}>
+        {/* Lado Derecho: Botón de Acción Rápida & Toggle del Piso 2. Su ancho mínimo evita que las
+            secciones se muevan al cambiar el texto del botón */}
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'flex-end',
+            gap: 1,
+            flexShrink: 0,
+            minWidth: { sm: 216, md: 236 },
+            '@container (max-width: 900px)': { minWidth: 0 },
+            [SMALL_PHONE]: { gap: 0.75 },
+          }}
+        >
           {!isSubbarOpen && ideasButton}
 
           {/* Botón Principal Contextual */}
@@ -351,8 +368,7 @@ export default function WorkspaceNavbar() {
               variant="contained"
               color="primary"
               size="small"
-              aria-label={isMobile ? primaryActionLabel : undefined}
-              startIcon={isMobile ? undefined : <AddIcon fontSize="small" />}
+              aria-label={primaryActionLabel}
               onClick={handlePrimaryAction}
               sx={{
                 fontWeight: 700,
@@ -360,13 +376,16 @@ export default function WorkspaceNavbar() {
                 textTransform: 'none',
                 borderRadius: showEventsActions ? '20px 0 0 20px' : 2,
                 height: 36,
-                px: { xs: 1.2, sm: 2 },
+                gap: 0.75,
+                px: 2,
                 py: 0,
-                // En el teléfono queda solo la cruz, para dejar sitio a las pestañas
-                ...(isMobile && { minWidth: 0, width: 36, px: 0 }),
+                whiteSpace: 'nowrap',
+                // En una barra angosta queda solo la cruz, para dejar sitio a las secciones
+                '@container (max-width: 900px)': { minWidth: 0, width: 36, px: 0, '& .primary-label': { display: 'none' } },
               }}
             >
-              {isMobile ? <AddIcon fontSize="small" /> : primaryActionLabel}
+              <AddIcon fontSize="small" />
+              <span className="primary-label">{primaryActionLabel}</span>
             </Button>
             {showEventsActions && (
               <Tooltip title={tBar('moreCreate')}>

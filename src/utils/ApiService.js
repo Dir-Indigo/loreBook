@@ -11,6 +11,9 @@ import { chapterController } from '../controllers/chapterController';
 import { adminController } from '../controllers/adminController';
 import { feedbackController } from '../controllers/feedbackController';
 import { contentFolderController } from '../controllers/contentFolderController';
+import { canvasNoteController } from '../controllers/canvasNoteController';
+import { characterImageController } from '../controllers/characterImageController';
+import { progressController } from '../controllers/progressController';
 
 /**
  * ApiService Facade (RF-5.1, RF-5.2)
@@ -80,6 +83,29 @@ export const ApiService = {
     create: (data, setLoading) => bridge('CREATE_CONTENT_FOLDER', 'public.content_folders', contentFolderController.create, setLoading, data),
     update: (id, data, setLoading) => bridge('UPDATE_CONTENT_FOLDER', 'public.content_folders', contentFolderController.update, setLoading, id, data),
     delete: (id, setLoading) => bridge('DELETE_CONTENT_FOLDER', 'public.content_folders', contentFolderController.delete, setLoading, id),
+  },
+
+  characterImages: {
+    getAll: (characterId, setLoading) => bridge('GET_CHAR_IMAGES', 'public.character_images', characterImageController.getAll, setLoading, characterId),
+    create: (data, setLoading) => bridge('CREATE_CHAR_IMAGE', 'public.character_images', characterImageController.create, setLoading, data),
+    update: (id, data, setLoading) => bridge('UPDATE_CHAR_IMAGE', 'public.character_images', characterImageController.update, setLoading, id, data),
+    delete: (id, setLoading) => bridge('DELETE_CHAR_IMAGE', 'public.character_images', characterImageController.delete, setLoading, id),
+  },
+
+  progress: {
+    getGoals: (userId, setLoading) => bridge('GET_PROGRESS', 'public.progress_goals', progressController.getGoals, setLoading, userId),
+    getDays: (userId, setLoading) => bridge('GET_PROGRESS_DAYS', 'public.progress_days', progressController.getDays, setLoading, userId),
+    create: (data, setLoading) => bridge('CREATE_PROGRESS', 'public.progress_goals', progressController.create, setLoading, data),
+    update: (id, data, setLoading) => bridge('UPDATE_PROGRESS', 'public.progress_goals', progressController.update, setLoading, id, data),
+    delete: (id, setLoading) => bridge('DELETE_PROGRESS', 'public.progress_goals', progressController.delete, setLoading, id),
+    advance: (id, delta, day, setLoading) => bridge('ADVANCE_PROGRESS', 'rpc.progress_advance', progressController.advance, setLoading, id, delta, day),
+  },
+
+  canvasNotes: {
+    getAll: (storyId, setLoading) => bridge('GET_CANVAS_NOTES', 'public.canvas_notes', canvasNoteController.getAll, setLoading, storyId),
+    create: (data, setLoading) => bridge('CREATE_CANVAS_NOTE', 'public.canvas_notes', canvasNoteController.create, setLoading, data),
+    update: (id, data, setLoading) => bridge('UPDATE_CANVAS_NOTE', 'public.canvas_notes', canvasNoteController.update, setLoading, id, data),
+    delete: (id, setLoading) => bridge('DELETE_CANVAS_NOTE', 'public.canvas_notes', canvasNoteController.delete, setLoading, id),
   },
 
   characterTags: {

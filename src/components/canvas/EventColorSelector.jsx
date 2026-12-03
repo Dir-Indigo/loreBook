@@ -114,8 +114,8 @@ export default function EventColorSelector({
           </Tooltip>
         </Box>
 
-        <Box sx={{ mt: 1.5, pt: 1.2, borderTop: 1, borderColor: 'divider' }}>
-          <Button
+        {(onSetDefault || (onClear && value)) && <Box sx={{ mt: 1.5, pt: 1.2, borderTop: 1, borderColor: 'divider' }}>
+          {onSetDefault && <Button
             type="button"
             fullWidth
             size="small"
@@ -126,13 +126,13 @@ export default function EventColorSelector({
             sx={{ fontWeight: 700, fontSize: '0.78rem' }}
           >
             {isDefault ? t('removeDefault') : t('setDefault')}
-          </Button>
+          </Button>}
           {onClear && value && (
             <Button type="button" fullWidth size="small" color="inherit" onClick={onClear} sx={{ mt: 0.6, fontSize: '0.76rem', color: 'text.secondary' }}>
               {t('noColor')}
             </Button>
           )}
-        </Box>
+        </Box>}
       </Popover>
     </>
   );

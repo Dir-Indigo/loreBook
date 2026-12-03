@@ -10,12 +10,15 @@ import { useGlobalActions } from '../../../context/GlobalActionsContext';
 import { useConfirm } from '../../../context/FeedbackContext';
 import { useWorkspaceView } from '../../../context/WorkspaceViewContext';
 import TimelineCanvas from '../../canvas/TimelineCanvas';
+import { useCanvasNotes } from '../../../hooks/useCanvasNotes';
+import { CANVAS_NOTE_COLOR } from '../../canvas/NoteNode';
 import { useTranslations } from 'next-intl';
 
 export default function EventsWorkspaceView({ onOpenStorySelector }) {
   const t = useTranslations('eventsView');
   const tDelete = useTranslations('deletion');
   const tCommon = useTranslations('common');
+  const tNotes = useTranslations('canvasNotes');
   const { activeStory, activeStoryId } = useStory();
   // Crear, editar, historial y respaldo se muestran en el panel de detalles (EventPanelHost)
   const { requestEventPanel, eventFocusRequest, clearEventFocus } = useGlobalActions();
@@ -89,19 +92,23 @@ export default function EventsWorkspaceView({ onOpenStorySelector }) {
     saveEvent({ storyId: activeStoryId, eventData: {}, characterIds, selectedEventId: eventId })
   );
 
-  const handleQuickCreateEventAtPosition = async ({ x, y, orderIndex }) => {
-    const result = await saveEvent({
-      storyId: activeStoryId,
-      eventData: {
-        title: t('quickTitle', { number: orderIndex || events.length + 1 }),
-        pos_x: x,
-        pos_y: y,
-        order_index: orderIndex || events.length + 1,
-        ...defaultColorFields(),
-      },
-      selectedEventId: null,
-    });
-    if (result?.error) setFeedback(t('needBoard'));
+  // Notas del lienzo: el doble clic deja una en el punto pulsado
+  const { notes, addNote, updateNote, deleteNote, clearNewNote } = useCanvasNotes(
+    activeStoryId,
+    activeBoardId,
+    () => setFeedback(tNotes('saveFailed'))
+  );
+
+  const handleCreateNoteAtPosition = ({ x, y }) => {
+    if (!activeStoryId || !activeBoardId) {
+      setFeedback(tNotes('needBoard'));
+      return;
+    }
+    addNote({ x, y, color: CANVAS_NOTE_COLOR });
+  };
+
+  const handleMoveNotes = (movedNotes) => {
+    movedNotes.forEach((node) => updateNote(node.id, { pos_x: node.position.x, pos_y: node.position.y }));
   };
 
   const handleQuickCreateConnectedEvent = async ({ sourceEventId, sourcePosition, x, y, orderIndex }) => {
@@ -183,7 +190,12 @@ export default function EventsWorkspaceView({ onOpenStorySelector }) {
           onDuplicateEvents={handleDuplicateEvents}
           onInlineUpdateEvent={handleInlineUpdateEvent}
           onUpdateEventCharacters={handleUpdateEventCharacters}
-          onQuickCreateEventAtPosition={handleQuickCreateEventAtPosition}
+          notes={notes}
+          onCreateNoteAtPosition={handleCreateNoteAtPosition}
+          onUpdateNote={updateNote}
+          onDeleteNote={deleteNote}
+          onNoteFocused={clearNewNote}
+          onMoveNotes={handleMoveNotes}
           onQuickCreateConnectedEvent={handleQuickCreateConnectedEvent}
           focusEventId={eventFocusRequest}
           onEventFocused={clearEventFocus}

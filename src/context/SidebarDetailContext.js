@@ -11,6 +11,7 @@ export const DETAIL_VIEWS = {
   CHARACTERS: 'characters',
   NOTES: 'notes',
   PLOTS: 'plots', // Preparado para la gestión de capítulos, partes y tramas a futuro
+  PROGRESS: 'progress', // Apartado propio: se abre desde el Taller, fuera del conmutador de secciones
 };
 
 /**
@@ -33,7 +34,7 @@ export function SidebarDetailProvider({ children }) {
     setSearchQuery,
   } = useQuickNotes();
 
-  // Active detail view: 'characters' | 'notes' | 'plots' | null
+  // Active detail view: 'characters' | 'notes' | 'plots' | 'progress' | null
   const [activeView, setActiveViewState] = useState(null);
 
   // Growth / Expansion state (360px <-> 560px)
@@ -80,8 +81,8 @@ export function SidebarDetailProvider({ children }) {
     } else if (isNotesOpen && !charDrawerOpen) {
       setActiveViewState(DETAIL_VIEWS.NOTES);
     } else if (!charDrawerOpen && !isNotesOpen) {
-      // Tramas no depende de estas banderas: al pasar a ella desde Notas o Personajes debe quedarse abierta
-      setActiveViewState((current) => (current === DETAIL_VIEWS.PLOTS ? current : null));
+      // Tramas y Progreso no dependen de estas banderas: al pasar a ellas desde Notas o Personajes deben quedarse abiertas
+      setActiveViewState((current) => (current === DETAIL_VIEWS.PLOTS || current === DETAIL_VIEWS.PROGRESS ? current : null));
     }
   }, [charDrawerOpen, isNotesOpen]);
 
@@ -106,10 +107,10 @@ export function SidebarDetailProvider({ children }) {
       }
       setNotesOpen(true);
       setActiveViewState(DETAIL_VIEWS.NOTES);
-    } else if (view === DETAIL_VIEWS.PLOTS) {
+    } else if (view === DETAIL_VIEWS.PLOTS || view === DETAIL_VIEWS.PROGRESS) {
       closeCharacterDrawer();
       setNotesOpen(false);
-      setActiveViewState(DETAIL_VIEWS.PLOTS);
+      setActiveViewState(view);
     }
   }, [closeCharacterDrawer, openCharacterDrawer, setFocusedCharacterId, setNotesOpen, setSearchQuery, setStatusFilter]);
 
@@ -151,7 +152,8 @@ export function SidebarDetailProvider({ children }) {
 
   // Última sección consultada, para volver a ella al reabrir el panel desde la cabecera de la historia
   const lastViewRef = useRef(DETAIL_VIEWS.NOTES);
-  if (activeView) lastViewRef.current = activeView;
+  // Progreso no cuenta: ese botón abre el panel de la historia
+  if (activeView && activeView !== DETAIL_VIEWS.PROGRESS) lastViewRef.current = activeView;
 
   const toggleDetail = useCallback(() => {
     if (activeViewRef.current) closeDetail();
